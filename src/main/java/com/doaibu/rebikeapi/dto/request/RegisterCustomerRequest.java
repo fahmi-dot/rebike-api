@@ -1,12 +1,11 @@
 package com.doaibu.rebikeapi.dto.request;
 
-import lombok.*;
+import lombok.Getter;
 
-@Data
-@Builder
-public class RegisterLesseeRequest {
-    private String name;
-    private String username;
+@Getter
+public class RegisterCustomerRequest {
+    private String firstName;
+    private String lastName;
     private String email;
     private String password;
     private String phoneNumber;

@@ -1,0 +1,129 @@
+package com.doaibu.rebikeapi.service.impl;
+
+import com.doaibu.rebikeapi.constant.BikeStatus;
+import com.doaibu.rebikeapi.dto.request.BikeRequest;
+import com.doaibu.rebikeapi.dto.response.BikeDetailResponse;
+import com.doaibu.rebikeapi.dto.response.BikeResponse;
+import com.doaibu.rebikeapi.entity.Bike;
+import com.doaibu.rebikeapi.entity.User;
+import com.doaibu.rebikeapi.repository.BikeRepository;
+import com.doaibu.rebikeapi.repository.UserRepository;
+import com.doaibu.rebikeapi.service.BikeService;
+import com.doaibu.rebikeapi.util.TokenHolder;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class BikeServiceImpl implements BikeService {
+
+    private final BikeRepository bikeRepository;
+    private final UserRepository userRepository;
+    private final TokenHolder tokenHolder;
+
+    @Override
+    @Transactional
+    public BikeResponse addBike(BikeRequest bikeRequest) {
+        User partner = userRepository.findByUsername(tokenHolder.getUsername())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Bike bike = mapToBike(bikeRequest);
+        bike.setPartner(partner);
+        bike.setStatus(BikeStatus.AVAILABLE);
+        bikeRepository.save(bike);
+
+        return mapToBikeResponse(bike);
+    }
+
+    @Override
+    public List<BikeResponse> getAllBikes() {
+        return bikeRepository.findAll().stream()
+                .map(this::mapToBikeResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public BikeDetailResponse getBikeById(String id) {
+        Bike bike = bikeRepository.findById(id).orElseThrow(() -> new RuntimeException("Bike not found"));
+
+        return mapToBikeDetailResponse(bike);
+    }
+
+    @Override
+    @Transactional
+    public BikeResponse updateBike(String id, BikeRequest bikeRequest) {
+        Bike bike = bikeRepository.findById(id).orElseThrow(() -> new RuntimeException("Bike not found"));
+
+        bike.setName(bikeRequest.getName());
+        bike.setPhotoURL(bikeRequest.getPhotoURL());
+        bike.setBrand(bikeRequest.getBrand());
+        bike.setPlateNumber(bikeRequest.getPlateNumber());
+        bike.setYear(bikeRequest.getYear());
+        bike.setMachineCapacity(bikeRequest.getMachineCapacity());
+        bike.setTransmissionType(bikeRequest.getTransmissionType());
+        bike.setWeekdayPricePerDay(bikeRequest.getWeekdayPricePerDay());
+        bike.setWeekendPricePerDay(bikeRequest.getWeekendPricePerDay());
+        bikeRepository.save(bike);
+
+        return mapToBikeResponse(bike);
+    }
+
+    @Override
+    @Transactional
+    public void deleteBike(String id) {
+        bikeRepository.deleteById(id);
+    }
+
+    private Bike mapToBike(BikeRequest bikeRequest) {
+        return Bike.builder()
+                .name(bikeRequest.getName())
+                .photoURL(bikeRequest.getPhotoURL())
+                .brand(bikeRequest.getBrand())
+                .plateNumber(bikeRequest.getPlateNumber())
+                .year(bikeRequest.getYear())
+                .machineCapacity(bikeRequest.getMachineCapacity())
+                .transmissionType(bikeRequest.getTransmissionType())
+                .weekdayPricePerDay(bikeRequest.getWeekdayPricePerDay())
+                .weekendPricePerDay(bikeRequest.getWeekendPricePerDay())
+                .build();
+    }
+
+    private BikeResponse mapToBikeResponse(Bike bike) {
+        return BikeResponse.builder()
+                .bikeID(bike.getId())
+                .name(bike.getName())
+                .photoURL(bike.getPhotoURL())
+                .brand(bike.getBrand())
+                .weekdayPricePerDay(bike.getWeekdayPricePerDay())
+                .build();
+    }
+
+    private BikeDetailResponse mapToBikeDetailResponse(Bike bike) {
+        return BikeDetailResponse.builder()
+                .bikeID(bike.getId())
+                .name(bike.getName())
+                .photoURL(bike.getPhotoURL())
+                .brand(bike.getBrand())
+                .plateNumber(bike.getPlateNumber())
+                .year(bike.getYear())
+                .transmissionType(bike.getTransmissionType())
+                .machineCapacity(bike.getMachineCapacity())
+                .weekdayPricePerDay(bike.getWeekdayPricePerDay())
+                .weekendPricePerDay(bike.getWeekendPricePerDay())
+                .status(bike.getStatus())
+                .usagePolicies(
+                        bike.getUsagePolicies().stream()
+                                .map(policy -> BikeDetailResponse.UsagePolicyResponse.builder()
+                                        .policyID(policy.getId())
+                                        .policyName(policy.getPolicyName())
+                                        .description(policy.getDescription())
+                                        .isPermitted(policy.isPermitted()) // if such field exists
+                                        .build())
+                                .collect(Collectors.toSet()))
+                .build();
+    }
+}

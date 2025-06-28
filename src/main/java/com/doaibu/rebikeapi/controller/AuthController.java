@@ -2,9 +2,9 @@ package com.doaibu.rebikeapi.controller;
 
 import com.doaibu.rebikeapi.constant.Endpoint;
 import com.doaibu.rebikeapi.dto.request.LoginRequest;
-import com.doaibu.rebikeapi.dto.request.RegisterLesseeRequest;
-import com.doaibu.rebikeapi.dto.request.RegisterLessorRequest;
-import com.doaibu.rebikeapi.dto.response.LoginLesseeResponse;
+import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
+import com.doaibu.rebikeapi.dto.request.RegisterPartnerRequest;
+import com.doaibu.rebikeapi.dto.response.LoginResponse;
 import com.doaibu.rebikeapi.service.UserService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 
@@ -24,41 +24,36 @@ public class AuthController {
 
     private final UserService userService;
 
-    @PostMapping("/register/lessee")
-    public ResponseEntity<?> registerLessee(@Valid @RequestBody RegisterLesseeRequest registerLesseeRequest) {
-        String result = userService.registerLessee(registerLesseeRequest);
+    @PostMapping("/register/customer")
+    public ResponseEntity<?> registerCustomer(@Valid @RequestBody RegisterCustomerRequest registerCustomerRequest) {
+        String registerResponse = userService.registerCustomer(registerCustomerRequest);
 
         return ResponseUtil.response(
-                (result.equals("Success")) ? HttpStatus.CREATED : HttpStatus.BAD_REQUEST,
-                (result.equals("Success")) ? "Register as a Lessee successful" : "Register failed",
-                result
-        );
+                (registerResponse.equals("Success")) ? HttpStatus.CREATED : HttpStatus.BAD_REQUEST,
+                (registerResponse.equals("Success")) ? "User registered as a Customer successfully"
+                        : "User register failed",
+                registerResponse);
     }
 
-    @PostMapping("/register/lessor")
-    public ResponseEntity<?> registerLessor(@Valid @RequestBody RegisterLessorRequest registerLessorRequest) {
-        String result = userService.registerLessor(registerLessorRequest);
+    @PostMapping("/register/partner")
+    public ResponseEntity<?> registerPartner(@Valid @RequestBody RegisterPartnerRequest registerPartnerRequest) {
+        String registerResponse = userService.registerPartner(registerPartnerRequest);
 
         return ResponseUtil.response(
-                (result.equals("Success")) ? HttpStatus.CREATED : HttpStatus.BAD_REQUEST,
-                (result.equals("Success")) ? "Register as a Lessor successful" : "Register failed",
-                result
-        );
+                (registerResponse.equals("Success")) ? HttpStatus.CREATED : HttpStatus.BAD_REQUEST,
+                (registerResponse.equals("Success")) ? "User registered as a Partner successfully"
+                        : "User register failed",
+                registerResponse);
     }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest loginRequest) {
-        LoginLesseeResponse authResponse = userService.login(loginRequest);
+        LoginResponse loginResponse = userService.login(loginRequest);
 
-        if (authResponse != null) {
-            return ResponseUtil.response(
-                    HttpStatus.OK,
-                    "Login successful",
-                    authResponse
-            );
-        }
-
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseUtil.response(
+                (loginResponse != null) ? HttpStatus.OK : HttpStatus.UNAUTHORIZED,
+                (loginResponse != null) ? "Login successful" : "Invalid credentials",
+                loginResponse);
     }
 
 }

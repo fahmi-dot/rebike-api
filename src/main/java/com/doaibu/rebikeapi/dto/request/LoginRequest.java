@@ -1,9 +1,8 @@
 package com.doaibu.rebikeapi.dto.request;
 
-import lombok.*;
+import lombok.Getter;
 
-@Data
-@Builder
+@Getter
 public class LoginRequest {
     private String email;
     private String password;

@@ -1,10 +1,18 @@
 package com.doaibu.rebikeapi.service;
 
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
+import com.doaibu.rebikeapi.dto.request.TransactionRequest;
+import com.doaibu.rebikeapi.dto.response.TransactionDetailResponse;
+import com.doaibu.rebikeapi.dto.response.TransactionResponse;
+import java.util.List;
 
-@Service
-@RequiredArgsConstructor
-public class TransactionService {
+public interface TransactionService {
+    TransactionDetailResponse createBooking(TransactionRequest request);
 
+    List<TransactionResponse> getTransactionHistory();
+
+    TransactionDetailResponse getTransactionDetails(String transactionId);
+
+    void uploadPaymentProof(String transactionId, String paymentProofUrl);
+
+    void verifyPayment(String transactionId, boolean isValid, String reason);
 }

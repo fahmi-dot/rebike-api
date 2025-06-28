@@ -9,7 +9,7 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 @Entity
-@Table(name = "mst_roles")
+@Table(name = "mst_role")
 public class Role {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -18,4 +18,12 @@ public class Role {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private UserRole name;
+
+    public UserRole getName() {
+        return name;
+    }
+
+    public void setName(UserRole name) {
+        this.name = name;
+    }
 }

@@ -1,4 +1,4 @@
-package com.doaibu.rebikeapi.service;
+package com.doaibu.rebikeapi.service.impl;
 
 import com.doaibu.rebikeapi.repository.UserRepository;
 
@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class UserDetailService implements UserDetailsService {
+public class UserDetailsServiceImpl implements UserDetailsService {
 
     private final UserRepository userRepository;
 
