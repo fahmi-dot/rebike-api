@@ -30,8 +30,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorizeRequests -> {
                     authorizeRequests
                             .requestMatchers(Endpoint.AUTH + "/**").permitAll()
-//                            .requestMatchers(Endpoint.LESSOR + "/**").hasAnyRole("LESSOR", "ADMIN")
-//                            .requestMatchers(Endpoint.ADMIN + "/**").hasRole("ADMIN")
+                            .requestMatchers(Endpoint.PUBLIC + "/**").permitAll()
+                            .requestMatchers(Endpoint.CUSTOMER + "/**").hasAuthority("CUSTOMER")
+                            .requestMatchers(Endpoint.PARTNER + "/**").hasAuthority("PARTNER")
+                            .requestMatchers(Endpoint.ADMIN + "/**").hasAuthority("ADMIN")
                             .anyRequest().authenticated();
                 })
                 .authenticationProvider(authenticationProvider())

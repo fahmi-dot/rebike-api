@@ -8,8 +8,8 @@ import lombok.*;
 @NoArgsConstructor
 @Builder
 @Entity
-@Table(name = "mst_lessors")
-public class Lessor {
+@Table(name = "mst_partner")
+public class Partner {
     @Id
     private String id;
 
@@ -18,15 +18,19 @@ public class Lessor {
     @JoinColumn(name = "id")
     private User user;
 
-    @Column(name = "bank_name", nullable = false)
+    @Column(name = "location_name", nullable = false)
+    private String locationName;
+
+    @Column(name = "bank_name", nullable = true)
     private String bankName;
 
-    @Column(name = "bank_account_name", nullable = false)
+    @Column(name = "bank_account_name", nullable = true)
     private String bankAccountName;
 
-    @Column(name = "bank_account_number", nullable = false)
+    @Column(name = "bank_account_number", nullable = true)
     private String bankAccountNumber;
 
+    @Column(name = "is_verified", nullable = false)
     private boolean isVerified;
 }
 

@@ -1,5 +1,7 @@
 package com.doaibu.rebikeapi.entity;
 
+import com.doaibu.rebikeapi.constant.BookingStatus;
+import com.doaibu.rebikeapi.constant.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -11,7 +13,7 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @Builder
 @Entity
-@Table(name = "trx_transactions")
+@Table(name = "trx_transaction")
 public class Transaction {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -22,26 +24,32 @@ public class Transaction {
     private Bike bike;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "lessee_id", nullable = false)
-    private User lessee;
+    @JoinColumn(name = "customer_id", nullable = false)
+    private User customer;
 
     @Column(name = "start_date", nullable = false)
     private LocalDate startDate;
 
-    @Column(nullable = false)
-    private int duration;
+    @Column(name = "end_date", nullable = false)
+    private LocalDate endDate;
 
-    @Column(name = "total_price", nullable = false)
-    private BigDecimal totalPrice;
+    @Column(name = "base_cost", nullable = false)
+    private BigDecimal baseCost;
+
+    @Column(name = "additional_costs", nullable = false)
+    private BigDecimal additionalCosts;
+
+    @Column(name = "total_cost", nullable = false)
+    private BigDecimal totalCost;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "transaction_status", nullable = false)
-    private Status transactionStatus;
+    @Column(name = "booking_status", nullable = false)
+    private BookingStatus bookingStatus;
 
-    public enum Status {
-        RESERVED,
-        ONGOING,
-        COMPLETED,
-        CANCELED
-    }
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_status", nullable = false)
+    private PaymentStatus paymentStatus;
+
+    @Column(name = "payment_proof_url", nullable = false)
+    private String paymentProofUrl;
 }
