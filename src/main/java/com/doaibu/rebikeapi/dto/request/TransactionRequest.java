@@ -9,5 +9,4 @@ public class TransactionRequest {
     private String bikeID;
     private LocalDate startDate;
     private LocalDate endDate;
-    private String pickupPointID;
 }

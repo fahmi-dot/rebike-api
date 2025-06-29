@@ -14,7 +14,7 @@ import java.util.Set;
 @Builder
 @Entity
 @Table(name = "mst_bike")
-public class Bike {
+public class    Bike {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private String id;

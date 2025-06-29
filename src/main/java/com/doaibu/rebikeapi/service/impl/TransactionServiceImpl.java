@@ -55,9 +55,11 @@ public class TransactionServiceImpl implements TransactionService {
                 .startDate(request.getStartDate())
                 .endDate(request.getEndDate())
                 .baseCost(baseCost)
+                .additionalCosts(baseCost)
                 .totalCost(baseCost)
                 .paymentStatus(PaymentStatus.UNPAID)
                 .bookingStatus(BookingStatus.PENDING)
+                .paymentProofUrl(null)
                 .build();
 
         transactionRepository.save(transaction);

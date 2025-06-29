@@ -31,9 +31,9 @@ public class SecurityConfig {
                     authorizeRequests
                             .requestMatchers(Endpoint.AUTH + "/**").permitAll()
                             .requestMatchers(Endpoint.PUBLIC + "/**").permitAll()
-                            .requestMatchers(Endpoint.CUSTOMER + "/**").hasAuthority("CUSTOMER")
-                            .requestMatchers(Endpoint.PARTNER + "/**").hasAuthority("PARTNER")
-                            .requestMatchers(Endpoint.ADMIN + "/**").hasAuthority("ADMIN")
+                            .requestMatchers(Endpoint.CUSTOMER + "/**").hasRole("CUSTOMER")
+                            .requestMatchers(Endpoint.PARTNER + "/**").hasRole("PARTNER")
+                            .requestMatchers(Endpoint.ADMIN + "/**").hasRole("ADMIN")
                             .anyRequest().authenticated();
                 })
                 .authenticationProvider(authenticationProvider())

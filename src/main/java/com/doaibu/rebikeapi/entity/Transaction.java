@@ -50,6 +50,6 @@ public class Transaction {
     @Column(name = "payment_status", nullable = false)
     private PaymentStatus paymentStatus;
 
-    @Column(name = "payment_proof_url", nullable = false)
+    @Column(name = "payment_proof_url", nullable = true)
     private String paymentProofUrl;
 }
