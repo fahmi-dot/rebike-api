@@ -149,4 +149,21 @@ public class TransactionServiceImpl implements TransactionService {
                 .phoneNumber(user.getPhoneNumber())
                 .build();
     }
+
+    @Override
+    public List<TransactionDetailResponse> getTransactionsForPartner() {
+        User partner = userRepository.findByUsername(tokenHolder.getUsername())
+                .orElseThrow(() -> new RuntimeException("Partner not found"));
+
+        return transactionRepository.findByBike_Partner(partner).stream()
+                .map(this::mapToTransactionDetailedResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<TransactionDetailResponse> getAllTransactions() {
+        return transactionRepository.findAll().stream()
+                .map(this::mapToTransactionDetailedResponse)
+                .collect(Collectors.toList());
+    }
 }

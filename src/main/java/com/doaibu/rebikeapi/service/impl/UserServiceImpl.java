@@ -4,6 +4,7 @@ import com.doaibu.rebikeapi.constant.UserRole;
 import com.doaibu.rebikeapi.dto.request.LoginRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterPartnerRequest;
+import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
 import com.doaibu.rebikeapi.dto.response.LoginResponse;
 import com.doaibu.rebikeapi.entity.Partner;
 import com.doaibu.rebikeapi.entity.Role;
@@ -21,7 +22,9 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -74,7 +77,7 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new RuntimeException("Username or password is incorrect"));
 
         if (passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {
-            String token = jwtUtil.generateToken(user.getUsername());
+            String token = jwtUtil.generateToken(user.getUsername(), user.getAuthorities());
             return LoginResponse.builder().token(token).build();
         }
         return null;
@@ -140,5 +143,25 @@ public class UserServiceImpl implements UserService {
             return "Email already exists";
         }
         return "Pass";
+    }
+
+    @Override
+    public List<AdminPartnerResponse> getAllPartners() {
+        return userRepository.findAll().stream()
+                .filter(user -> user.getRoles().stream().anyMatch(role -> role.getName().equals(UserRole.PARTNER)))
+                .map(this::mapToAdminPartnerResponse)
+                .collect(Collectors.toList());
+    }
+
+    private AdminPartnerResponse mapToAdminPartnerResponse(User user) {
+        Partner partnerDetails = user.getPartnerDetail();
+        return AdminPartnerResponse.builder()
+                .id(user.getId())
+                .name(user.getFirstName() + " " + user.getLastName())
+                .email(user.getEmail())
+                .locationName(partnerDetails != null ? partnerDetails.getLocationName() : "N/A")
+                .totalBikes(user.getOwnedBikes() != null ? user.getOwnedBikes().size() : 0)
+                .isVerified(partnerDetails != null && partnerDetails.isVerified())
+                .build();
     }
 }
