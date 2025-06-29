@@ -1,0 +1,64 @@
+### ==================================
+###      VARIABLES
+### ==================================
+@baseUrl = http://localhost:8083
+@contentType = application/json
+
+# Simpan token JWT di sini setelah login
+@authToken = Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJidWRpLmN1c3RvbWVyQGV4YW1wbGUuY29tIiwiaWF0IjoxNzUwOTk1MjM1LCJleHAiOjE3NTEwODE2MzV9.SYbRZPsucS74vGp_GrVATBW-dpvM5mZvd1A5Ch6STpQ
+
+### ==================================
+###      1. AUTHENTICATION
+### ==================================
+
+### [AUTH-01] Register a new Customer
+# @name registerCustomer
+POST {{baseUrl}}/api/auth/register
+Content-Type: {{contentType}}
+
+{
+  "name": "Budi Customer",
+  "email": "budi.customer@example.com",
+  "password": "password123",
+  "role": "ROLE_CUSTOMER"
+}
+
+### [AUTH-02] Register a new Partner
+# @name registerPartner
+POST {{baseUrl}}/api/auth/register
+Content-Type: {{contentType}}
+
+{
+  "name": "Rental Maju Jaya",
+  "email": "partner.jaya@example.com",
+  "password": "password123",
+  "role": "ROLE_PARTNER"
+}
+
+### [AUTH-03] Login as Customer
+# @name loginCustomer
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "budi.customer@example.com",
+  "password": "password123"
+}
+
+> {%
+    client.global.set("authToken", "Bearer " + response.body.accessToken);
+%}
+
+### [AUTH-04] Login as Partner
+# @name loginPartner
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "partner.jaya@example.com",
+  "password": "password123"
+}
+
+> {%
+    client.global.set("authToken", "Bearer " + response.body.accessToken);
+%}
