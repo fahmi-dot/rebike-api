@@ -7,8 +7,10 @@ import com.doaibu.rebikeapi.dto.request.PartnerUpdateRequest;
 import com.doaibu.rebikeapi.dto.response.BikeDetailResponse;
 import com.doaibu.rebikeapi.dto.response.BikeResponse;
 import com.doaibu.rebikeapi.dto.response.PartnerDetailResponse;
+import com.doaibu.rebikeapi.dto.response.TransactionDetailResponse;
 import com.doaibu.rebikeapi.service.BikeService;
 import com.doaibu.rebikeapi.service.PartnerService;
+import com.doaibu.rebikeapi.service.TransactionService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,6 +26,7 @@ public class PartnerController {
 
     private final BikeService bikeService;
     private final PartnerService partnerService;
+    private final TransactionService transactionService;
 
     @GetMapping("/hello")
     public String hello() {
@@ -78,5 +81,11 @@ public class PartnerController {
     public ResponseEntity<?> deleteBike(@PathVariable String bikeId) {
         bikeService.deleteBike(bikeId);
         return ResponseUtil.response(HttpStatus.NO_CONTENT, "Bike deleted successfully", null);
+    }
+
+    @GetMapping("/transactions") // New Endpoint
+    public ResponseEntity<?> getTransactions() {
+        List<TransactionDetailResponse> response = transactionService.getTransactionsForPartner();
+        return ResponseUtil.response(HttpStatus.OK, "Partner transactions retrieved successfully", response);
     }
 }
