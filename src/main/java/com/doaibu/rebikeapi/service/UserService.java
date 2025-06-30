@@ -1,5 +1,6 @@
 package com.doaibu.rebikeapi.service;
 
+import com.doaibu.rebikeapi.dto.request.ChangePasswordRequest;
 import com.doaibu.rebikeapi.dto.request.LoginRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterPartnerRequest;
@@ -18,4 +19,8 @@ public interface UserService {
     void verifyPartner(String partnerId, boolean isVerified);
 
     List<AdminPartnerResponse> getAllPartners();
+
+    AdminPartnerResponse getPartnerById(String partnerId);
+
+    void changePassword(String username, ChangePasswordRequest request);
 }

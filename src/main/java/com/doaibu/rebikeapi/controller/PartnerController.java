@@ -1,13 +1,8 @@
 package com.doaibu.rebikeapi.controller;
 
 import com.doaibu.rebikeapi.constant.Endpoint;
-import com.doaibu.rebikeapi.dto.request.BikeRequest;
-import com.doaibu.rebikeapi.dto.request.PartnerDetailUpdateRequest;
-import com.doaibu.rebikeapi.dto.request.PartnerUpdateRequest;
-import com.doaibu.rebikeapi.dto.response.BikeDetailResponse;
-import com.doaibu.rebikeapi.dto.response.BikeResponse;
-import com.doaibu.rebikeapi.dto.response.PartnerDetailResponse;
-import com.doaibu.rebikeapi.dto.response.TransactionDetailResponse;
+import com.doaibu.rebikeapi.dto.request.*;
+import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.service.BikeService;
 import com.doaibu.rebikeapi.service.PartnerService;
 import com.doaibu.rebikeapi.service.TransactionService;
@@ -27,11 +22,6 @@ public class PartnerController {
     private final BikeService bikeService;
     private final PartnerService partnerService;
     private final TransactionService transactionService;
-
-    @GetMapping("/hello")
-    public String hello() {
-        return "Hello World";
-    }
 
     @PutMapping("/profile")
     public ResponseEntity<?> updatePartnerProfile(@RequestBody PartnerDetailUpdateRequest request) {
@@ -70,9 +60,7 @@ public class PartnerController {
     }
 
     @PutMapping("/bikes/{bikeId}")
-    public ResponseEntity<?> updateBike(@PathVariable String bikeId, @RequestBody BikeRequest bikeRequest) { // Changed
-                                                                                                             // parameter
-                                                                                                             // name
+    public ResponseEntity<?> updateBike(@PathVariable String bikeId, @RequestBody BikeRequest bikeRequest) {
         BikeResponse bikeResponse = bikeService.updateBike(bikeId, bikeRequest);
         return ResponseUtil.response(HttpStatus.OK, "Bike updated successfully", bikeResponse);
     }
@@ -83,9 +71,27 @@ public class PartnerController {
         return ResponseUtil.response(HttpStatus.NO_CONTENT, "Bike deleted successfully", null);
     }
 
-    @GetMapping("/transactions") // New Endpoint
+    @PostMapping("/transactions/{transactionId}/confirm")
+    public ResponseEntity<?> confirmTransaction(@PathVariable String transactionId, @RequestBody ConfirmTransactionRequest request) {
+        transactionService.confirmTransaction(transactionId, request.getStatus());
+        return ResponseUtil.response(HttpStatus.OK, "Transaction status updated successfully", null);
+    }
+
+    @GetMapping("/transactions")
     public ResponseEntity<?> getTransactions() {
         List<TransactionDetailResponse> response = transactionService.getTransactionsForPartner();
         return ResponseUtil.response(HttpStatus.OK, "Partner transactions retrieved successfully", response);
+    }
+
+    @GetMapping("/financial-summary")
+    public ResponseEntity<?> getFinancialSummary() {
+        FinancialSummaryResponse response = transactionService.getFinancialSummaryForPartner();
+        return ResponseUtil.response(HttpStatus.OK, "Financial summary retrieved successfully", response);
+    }
+
+    @PutMapping("/bikes/{bikeId}/status")
+    public ResponseEntity<?> updateBikeStatus(@PathVariable String bikeId, @RequestBody UpdateBikeStatusRequest request) {
+        BikeResponse response = bikeService.updateBikeStatus(bikeId, request.getStatus());
+        return ResponseUtil.response(HttpStatus.OK, "Bike status updated successfully", response);
     }
 }

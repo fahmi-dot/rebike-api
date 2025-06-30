@@ -1,10 +1,13 @@
 package com.doaibu.rebikeapi.controller;
 
 import com.doaibu.rebikeapi.constant.Endpoint;
+import com.doaibu.rebikeapi.dto.request.PickupPointRequest;
 import com.doaibu.rebikeapi.dto.request.VerifyPartnerRequest;
 import com.doaibu.rebikeapi.dto.request.VerifyPaymentRequest;
 import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
+import com.doaibu.rebikeapi.dto.response.PickupPointResponse;
 import com.doaibu.rebikeapi.dto.response.TransactionDetailResponse;
+import com.doaibu.rebikeapi.service.PickupPointService;
 import com.doaibu.rebikeapi.service.UserService;
 import com.doaibu.rebikeapi.service.TransactionService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
@@ -22,6 +25,7 @@ public class AdminController {
 
     private final UserService userService;
     private final TransactionService transactionService;
+    private final PickupPointService pickupPointService;
 
     @PostMapping("/partners/{partnerId}/verify")
     public ResponseEntity<?> verifyPartner(@PathVariable String partnerId, @RequestBody VerifyPartnerRequest request) {
@@ -31,20 +35,44 @@ public class AdminController {
 
     @PostMapping("/transactions/{transactionId}/verify-payment")
     public ResponseEntity<?> verifyPayment(@PathVariable String transactionId,
-            @RequestBody VerifyPaymentRequest request) {
+                                           @RequestBody VerifyPaymentRequest request) {
         transactionService.verifyPayment(transactionId, request.isValid(), request.getReason());
         return ResponseUtil.response(HttpStatus.OK, "Payment verification processed", null);
     }
 
-    @GetMapping("/partners") // New Endpoint
+    @GetMapping("/partners")
     public ResponseEntity<?> getAllPartners() {
         List<AdminPartnerResponse> response = userService.getAllPartners();
         return ResponseUtil.response(HttpStatus.OK, "All partners retrieved successfully", response);
     }
 
-    @GetMapping("/transactions") // New Endpoint
+    @GetMapping("/partners/{partnerId}")
+    public ResponseEntity<?> getPartnerById(@PathVariable String partnerId) {
+        AdminPartnerResponse response = userService.getPartnerById(partnerId);
+        return ResponseUtil.response(HttpStatus.OK, "Partner details retrieved successfully", response);
+    }
+
+    @GetMapping("/transactions")
     public ResponseEntity<?> getAllTransactions() {
         List<TransactionDetailResponse> response = transactionService.getAllTransactions();
         return ResponseUtil.response(HttpStatus.OK, "All transactions retrieved successfully", response);
+    }
+
+    @PostMapping("/pickup-points")
+    public ResponseEntity<?> createPickupPoint(@RequestBody PickupPointRequest request) {
+        PickupPointResponse response = pickupPointService.createPickupPoint(request);
+        return ResponseUtil.response(HttpStatus.CREATED, "Pickup point created successfully", response);
+    }
+
+    @PutMapping("/pickup-points/{pointId}")
+    public ResponseEntity<?> updatePickupPoint(@PathVariable String pointId, @RequestBody PickupPointRequest request) {
+        PickupPointResponse response = pickupPointService.updatePickupPoint(pointId, request);
+        return ResponseUtil.response(HttpStatus.OK, "Pickup point updated successfully", response);
+    }
+
+    @DeleteMapping("/pickup-points/{pointId}")
+    public ResponseEntity<?> deletePickupPoint(@PathVariable String pointId) {
+        pickupPointService.deletePickupPoint(pointId);
+        return ResponseUtil.response(HttpStatus.OK, "Pickup point deleted successfully", null);
     }
 }
