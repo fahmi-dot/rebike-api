@@ -16,9 +16,9 @@ import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.orm.ObjectOptimisticLockingFailureException; // <-- Import ditambahkan
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-
 import java.math.BigDecimal;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -37,30 +37,39 @@ public class TransactionServiceImpl implements TransactionService {
     @Override
     @Transactional
     public TransactionDetailResponse createBooking(TransactionRequest request) {
-        User customer = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new RuntimeException("Lessee not found"));
-        Bike bike = bikeRepository.findById(request.getBikeID().toString())
-                .orElseThrow(() -> new RuntimeException("Bike not found"));
-        if (bike.getStatus() != BikeStatus.AVAILABLE) {
-            throw new RuntimeException("Bike is not available for booking");
-        }
+        try {
+            User customer = userRepository.findByUsername(tokenHolder.getUsername())
+                    .orElseThrow(() -> new RuntimeException("Lessee not found"));
 
-        long days = ChronoUnit.DAYS.between(request.getStartDate(), request.getEndDate()) + 1;
-        BigDecimal baseCost = bike.getWeekdayPricePerDay().multiply(BigDecimal.valueOf(days));
-        Transaction transaction = Transaction.builder()
-                .bike(bike)
-                .customer(customer)
-                .startDate(request.getStartDate())
-                .endDate(request.getEndDate())
-                .baseCost(baseCost)
-                .additionalCosts(baseCost)
-                .totalCost(baseCost)
-                .paymentStatus(PaymentStatus.UNPAID)
-                .bookingStatus(BookingStatus.PENDING)
-                .paymentProofUrl(null)
-                .build();
-        transactionRepository.save(transaction);
-        return mapToTransactionDetailedResponse(transaction);
+            Bike bike = bikeRepository.findById(request.getBikeID().toString())
+                    .orElseThrow(() -> new RuntimeException("Bike not found"));
+
+            if (bike.getStatus() != BikeStatus.AVAILABLE) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bike is not available for booking");
+            }
+
+            long days = ChronoUnit.DAYS.between(request.getStartDate(), request.getEndDate()) + 1;
+            BigDecimal baseCost = bike.getWeekdayPricePerDay().multiply(BigDecimal.valueOf(days));
+
+            Transaction transaction = Transaction.builder()
+                    .bike(bike)
+                    .customer(customer)
+                    .startDate(request.getStartDate())
+                    .endDate(request.getEndDate())
+                    .baseCost(baseCost)
+                    .additionalCosts(BigDecimal.ZERO)
+                    .totalCost(baseCost)
+                    .paymentStatus(PaymentStatus.UNPAID)
+                    .bookingStatus(BookingStatus.PENDING)
+                    .paymentProofUrl(null)
+                    .build();
+
+            transactionRepository.save(transaction);
+            return mapToTransactionDetailedResponse(transaction);
+
+        } catch (ObjectOptimisticLockingFailureException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Maaf, motor ini baru saja dipesan oleh orang lain. Silakan coba lagi.");
+        }
     }
 
     @Override
@@ -150,7 +159,6 @@ public class TransactionServiceImpl implements TransactionService {
     public FinancialSummaryResponse getFinancialSummaryForPartner() {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Partner not found"));
-
         List<Transaction> transactions = transactionRepository.findByBike_Partner(partner);
 
         BigDecimal totalRevenue = transactions.stream()

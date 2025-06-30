@@ -1,13 +1,12 @@
 package com.doaibu.rebikeapi.controller;
 
 import com.doaibu.rebikeapi.constant.Endpoint;
-import com.doaibu.rebikeapi.dto.request.LoginRequest;
-import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
-import com.doaibu.rebikeapi.dto.request.RegisterPartnerRequest;
+import com.doaibu.rebikeapi.dto.request.*;
 import com.doaibu.rebikeapi.dto.response.LoginResponse;
 import com.doaibu.rebikeapi.service.UserService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -54,6 +53,22 @@ public class AuthController {
                 (loginResponse != null) ? HttpStatus.OK : HttpStatus.UNAUTHORIZED,
                 (loginResponse != null) ? "Login successful" : "Invalid credentials",
                 loginResponse);
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest servletRequest) {
+        String feBaseUrl = servletRequest.getHeader("Origin");
+        if (feBaseUrl == null) {
+            feBaseUrl = "http://localhost:5175"; // Fallback untuk development
+        }
+        userService.processForgotPassword(request.getEmail(), feBaseUrl);
+        return ResponseUtil.response(HttpStatus.OK, "Link reset password telah dikirim ke email Anda.", null);
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        userService.resetPassword(request.getToken(), request.getNewPassword());
+        return ResponseUtil.response(HttpStatus.OK, "Password berhasil direset.", null);
     }
 
 }

@@ -1,10 +1,8 @@
 package com.doaibu.rebikeapi.entity;
 
 import com.doaibu.rebikeapi.constant.BikeStatus;
-
 import jakarta.persistence.*;
 import lombok.*;
-
 import java.math.BigDecimal;
 import java.util.Set;
 
@@ -14,7 +12,7 @@ import java.util.Set;
 @Builder
 @Entity
 @Table(name = "mst_bike")
-public class    Bike {
+public class Bike {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
@@ -64,4 +62,7 @@ public class    Bike {
             inverseJoinColumns = @JoinColumn(name = "usage_policy_id")
     )
     private Set<UsagePolicy> usagePolicies;
+
+    @Version
+    private Long version;
 }

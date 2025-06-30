@@ -9,6 +9,7 @@ import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
 import com.doaibu.rebikeapi.dto.response.PayoutResponse;
 import com.doaibu.rebikeapi.dto.response.PickupPointResponse;
 import com.doaibu.rebikeapi.dto.response.TransactionDetailResponse;
+import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.service.PayoutService;
 import com.doaibu.rebikeapi.service.PickupPointService;
 import com.doaibu.rebikeapi.service.UserService;
@@ -45,8 +46,10 @@ public class AdminController {
     }
 
     @GetMapping("/partners")
-    public ResponseEntity<?> getAllPartners() {
-        List<AdminPartnerResponse> response = userService.getAllPartners();
+    public ResponseEntity<?> getAllPartners(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int limit) {
+        PagedResponse<AdminPartnerResponse> response = userService.getAllPartners(page, limit);
         return ResponseUtil.response(HttpStatus.OK, "All partners retrieved successfully", response);
     }
 

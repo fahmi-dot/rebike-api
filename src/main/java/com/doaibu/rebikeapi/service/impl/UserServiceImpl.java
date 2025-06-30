@@ -7,17 +7,22 @@ import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterPartnerRequest;
 import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
 import com.doaibu.rebikeapi.dto.response.LoginResponse;
+import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.entity.Partner;
 import com.doaibu.rebikeapi.entity.Role;
 import com.doaibu.rebikeapi.entity.User;
 import com.doaibu.rebikeapi.repository.PartnerRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.security.JwtUtil;
+import com.doaibu.rebikeapi.service.EmailService;
 import com.doaibu.rebikeapi.service.RoleService;
 import com.doaibu.rebikeapi.service.UserService;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -27,6 +32,7 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -37,6 +43,7 @@ public class UserServiceImpl implements UserService {
     private final RoleService roleService;
     private final PasswordEncoder passwordEncoder;
     private final PartnerRepository partnerRepository;
+    private final EmailService emailService;
 
     private final JwtUtil jwtUtil;
 
@@ -92,11 +99,25 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public List<AdminPartnerResponse> getAllPartners() {
-        return userRepository.findAll().stream()
-                .filter(user -> user.getRoles().stream().anyMatch(role -> role.getName().equals(UserRole.PARTNER)))
+    public PagedResponse<AdminPartnerResponse> getAllPartners(int page, int limit) {
+        Pageable pageable = PageRequest.of(page, limit);
+        Role partnerRole = roleService.getOrCreate(UserRole.PARTNER);
+        Set<Role> roles = new HashSet<>();
+        roles.add(partnerRole);
+
+        Page<User> userPage = userRepository.findByRolesIn(roles, pageable);
+
+        List<AdminPartnerResponse> partnerResponses = userPage.getContent().stream()
                 .map(this::mapToAdminPartnerResponse)
                 .collect(Collectors.toList());
+
+        return PagedResponse.<AdminPartnerResponse>builder()
+                .data(partnerResponses)
+                .page(userPage.getNumber())
+                .limit(userPage.getSize())
+                .totalElements(userPage.getTotalElements())
+                .totalPages(userPage.getTotalPages())
+                .build();
     }
 
     @Override
@@ -115,7 +136,6 @@ public class UserServiceImpl implements UserService {
     public void changePassword(String username, ChangePasswordRequest request) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password lama tidak sesuai.");
         }
@@ -125,6 +145,45 @@ public class UserServiceImpl implements UserService {
         }
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+    }
+
+    @Override
+    @Transactional
+    public void processForgotPassword(String email, String feBaseUrl) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Email tidak ditemukan"));
+
+        String token = UUID.randomUUID().toString();
+        user.setResetPasswordToken(token);
+        user.setResetPasswordTokenExpiry(LocalDateTime.now().plusHours(1));
+        userRepository.save(user);
+
+        String resetLink = feBaseUrl + "/reset-password/" + token;
+        String emailText = "Anda menerima email ini karena Anda (atau orang lain) meminta untuk mereset password akun Rebike Anda.\n\n"
+                + "Silakan klik link di bawah ini, atau salin dan tempel ke browser Anda untuk menyelesaikan proses:\n\n"
+                + resetLink + "\n\n"
+                + "Jika Anda tidak meminta ini, abaikan email ini dan password Anda akan tetap tidak berubah.";
+
+        emailService.sendEmail(user.getEmail(), "Reset Password Akun Rebike", emailText);
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(String token, String newPassword) {
+        User user = userRepository.findByResetPasswordToken(token)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token tidak valid atau telah digunakan."));
+
+        if (user.getResetPasswordTokenExpiry().isBefore(LocalDateTime.now())) {
+            user.setResetPasswordToken(null);
+            user.setResetPasswordTokenExpiry(null);
+            userRepository.save(user);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token telah kedaluwarsa.");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setResetPasswordToken(null);
+        user.setResetPasswordTokenExpiry(null);
         userRepository.save(user);
     }
 
