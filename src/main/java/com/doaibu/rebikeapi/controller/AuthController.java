@@ -51,7 +51,7 @@ public class AuthController {
 
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "Login successful" ,
+                "Login successfully" ,
                 response);
     }
 

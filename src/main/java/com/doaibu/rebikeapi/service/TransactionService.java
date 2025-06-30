@@ -15,4 +15,8 @@ public interface TransactionService {
     void uploadPaymentProof(String transactionId, String paymentProofUrl);
 
     void verifyPayment(String transactionId, boolean isValid, String reason);
+
+    List<TransactionDetailResponse> getTransactionsForPartner();
+
+    List<TransactionDetailResponse> getAllTransactions();
 }

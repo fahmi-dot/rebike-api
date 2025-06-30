@@ -48,7 +48,8 @@ public class BikeServiceImpl implements BikeService {
 
     @Override
     public BikeDetailResponse getBikeById(String id) {
-        Bike bike = bikeRepository.findById(id).orElseThrow(() -> new RuntimeException("Bike not found"));
+        Bike bike = bikeRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Bike not found"));
 
         return mapToBikeDetailResponse(bike);
     }
@@ -56,7 +57,8 @@ public class BikeServiceImpl implements BikeService {
     @Override
     @Transactional
     public BikeResponse updateBike(String id, BikeRequest request) {
-        Bike bike = bikeRepository.findById(id).orElseThrow(() -> new RuntimeException("Bike not found"));
+        Bike bike = bikeRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Bike not found"));
 
         bike.setName(request.getName());
         bike.setPhotoURL(request.getPhotoURL());
@@ -75,7 +77,10 @@ public class BikeServiceImpl implements BikeService {
     @Override
     @Transactional
     public void deleteBike(String id) {
-        bikeRepository.deleteById(id);
+        Bike bike = bikeRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Bike not found"));
+
+        bikeRepository.delete(bike);
     }
 
     private Bike mapToBike(BikeRequest request) {
@@ -121,7 +126,7 @@ public class BikeServiceImpl implements BikeService {
                                         .policyID(policy.getId())
                                         .policyName(policy.getPolicyName())
                                         .description(policy.getDescription())
-                                        .isPermitted(policy.isPermitted()) // if such field exists
+                                        .isPermitted(policy.isPermitted())
                                         .build())
                                 .collect(Collectors.toSet()))
                 .build();

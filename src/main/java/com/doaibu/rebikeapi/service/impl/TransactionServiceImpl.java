@@ -38,7 +38,7 @@ public class TransactionServiceImpl implements TransactionService {
     @Transactional
     public TransactionDetailResponse createBooking(TransactionRequest request) {
         User customer = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new RuntimeException("Lessee not found"));
+                .orElseThrow(() -> new RuntimeException("Partner not found"));
         Bike bike = bikeRepository.findById(request.getBikeID().toString())
                 .orElseThrow(() -> new RuntimeException("Bike not found"));
 
@@ -55,9 +55,11 @@ public class TransactionServiceImpl implements TransactionService {
                 .startDate(request.getStartDate())
                 .endDate(request.getEndDate())
                 .baseCost(baseCost)
+                .additionalCosts(baseCost)
                 .totalCost(baseCost)
                 .paymentStatus(PaymentStatus.UNPAID)
                 .bookingStatus(BookingStatus.PENDING)
+                .paymentProofUrl(null)
                 .build();
 
         transactionRepository.save(transaction);
@@ -67,7 +69,7 @@ public class TransactionServiceImpl implements TransactionService {
     @Override
     public List<TransactionResponse> getTransactionHistory() {
         User customer = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new RuntimeException("Lessee not found"));
+                .orElseThrow(() -> new RuntimeException("Customer not found"));
         return transactionRepository.findByCustomer(customer).stream()
                 .map(this::mapToTransactionResponse)
                 .collect(Collectors.toList());
@@ -103,6 +105,23 @@ public class TransactionServiceImpl implements TransactionService {
             transaction.setBookingStatus(BookingStatus.CANCELLED);
         }
         transactionRepository.save(transaction);
+    }
+
+    @Override
+    public List<TransactionDetailResponse> getTransactionsForPartner() {
+        User partner = userRepository.findByUsername(tokenHolder.getUsername())
+                .orElseThrow(() -> new RuntimeException("Partner not found"));
+
+        return transactionRepository.findByBike_Partner(partner).stream()
+                .map(this::mapToTransactionDetailedResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<TransactionDetailResponse> getAllTransactions() {
+        return transactionRepository.findAll().stream()
+                .map(this::mapToTransactionDetailedResponse)
+                .collect(Collectors.toList());
     }
 
     private TransactionResponse mapToTransactionResponse(Transaction transaction) {
