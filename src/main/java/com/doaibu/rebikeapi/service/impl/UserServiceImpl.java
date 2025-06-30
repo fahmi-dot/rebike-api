@@ -1,6 +1,7 @@
 package com.doaibu.rebikeapi.service.impl;
 
 import com.doaibu.rebikeapi.constant.UserRole;
+import com.doaibu.rebikeapi.dto.request.ChangePasswordRequest;
 import com.doaibu.rebikeapi.dto.request.LoginRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterPartnerRequest;
@@ -17,8 +18,10 @@ import com.doaibu.rebikeapi.service.UserService;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -41,11 +44,9 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public String registerCustomer(RegisterCustomerRequest registerCustomerRequest) {
         String result = existChecker(registerCustomerRequest.getEmail());
-
         if (result.equals("Pass")) {
             Set<Role> roles = new HashSet<>();
             roles.add(roleService.getOrCreate(UserRole.CUSTOMER));
-
             User user = mapToCustomer(registerCustomerRequest, roles);
             userRepository.save(user);
 
@@ -58,11 +59,9 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public String registerPartner(RegisterPartnerRequest registerPartnerRequest) {
         String result = existChecker(registerPartnerRequest.getEmail());
-
         if (result.equals("Pass")) {
             Set<Role> roles = new HashSet<>();
             roles.add(roleService.getOrCreate(UserRole.PARTNER));
-
             User user = mapToPartner(registerPartnerRequest, roles);
             userRepository.save(user);
 
@@ -75,7 +74,6 @@ public class UserServiceImpl implements UserService {
     public LoginResponse login(LoginRequest loginRequest) {
         User user = userRepository.findByEmail(loginRequest.getEmail())
                 .orElseThrow(() -> new RuntimeException("Username or password is incorrect"));
-
         if (passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {
             String token = jwtUtil.generateToken(user.getUsername(), user.getAuthorities());
             return LoginResponse.builder().token(token).build();
@@ -90,6 +88,44 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new RuntimeException("Partner not found"));
         partner.setVerified(isVerified);
         partnerRepository.save(partner);
+    }
+
+    @Override
+    @Transactional
+    public List<AdminPartnerResponse> getAllPartners() {
+        return userRepository.findAll().stream()
+                .filter(user -> user.getRoles().stream().anyMatch(role -> role.getName().equals(UserRole.PARTNER)))
+                .map(this::mapToAdminPartnerResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public AdminPartnerResponse getPartnerById(String partnerId) {
+        User user = userRepository.findById(partnerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Partner not found"));
+
+        if (user.getRoles().stream().noneMatch(role -> role.getName().equals(UserRole.PARTNER))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User is not a partner");
+        }
+        return mapToAdminPartnerResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(String username, ChangePasswordRequest request) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password lama tidak sesuai.");
+        }
+
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password baru dan konfirmasi password tidak cocok.");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
     }
 
     private User mapToCustomer(RegisterCustomerRequest registerCustomerRequest, Set<Role> roles) {
@@ -124,7 +160,6 @@ public class UserServiceImpl implements UserService {
                 .isCredentialsNonExpired(true)
                 .isEnabled(true)
                 .build();
-
         Partner partner = Partner.builder()
                 .user(user)
                 .locationName(registerPartnerRequest.getLocationName())
@@ -132,7 +167,6 @@ public class UserServiceImpl implements UserService {
                 .bankAccountNumber(registerPartnerRequest.getBankAccountNumber())
                 .bankName(registerPartnerRequest.getBankName())
                 .build();
-
         user.setPartnerDetail(partner);
 
         return user;
@@ -143,14 +177,6 @@ public class UserServiceImpl implements UserService {
             return "Email already exists";
         }
         return "Pass";
-    }
-
-    @Override
-    public List<AdminPartnerResponse> getAllPartners() {
-        return userRepository.findAll().stream()
-                .filter(user -> user.getRoles().stream().anyMatch(role -> role.getName().equals(UserRole.PARTNER)))
-                .map(this::mapToAdminPartnerResponse)
-                .collect(Collectors.toList());
     }
 
     private AdminPartnerResponse mapToAdminPartnerResponse(User user) {
