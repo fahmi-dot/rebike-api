@@ -12,6 +12,7 @@ public class JwtProperties {
 
     public JwtProperties() {
         Dotenv dotenv = Dotenv.load();
+        
         this.secretKey = dotenv.get("JWT_SECRET_KEY");
         this.expirationMs = Long.parseLong(dotenv.get("JWT_EXPIRATION_MS"));
     }

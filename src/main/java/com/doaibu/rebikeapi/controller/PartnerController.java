@@ -25,58 +25,83 @@ public class PartnerController {
     private final BikeService bikeService;
     private final PartnerService partnerService;
 
-    @GetMapping("/hello")
-    public String hello() {
-        return "Hello World";
-    }
-
     @PutMapping("/profile")
     public ResponseEntity<?> updatePartnerProfile(@RequestBody PartnerDetailUpdateRequest request) {
         partnerService.updatePartnerProfile(request);
-        return ResponseUtil.response(HttpStatus.OK, "Profile updated successfully", null);
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Profile updated successfully",
+                null);
     }
 
     @GetMapping("/bank-info")
     public ResponseEntity<?> getBankInformation() {
         PartnerDetailResponse response = partnerService.getBankInformation();
-        return ResponseUtil.response(HttpStatus.OK, "Bank information retrieved successfully", response);
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Bank information retrieved successfully",
+                response);
     }
 
     @PutMapping("/bank-info")
     public ResponseEntity<?> updateBankInformation(@RequestBody PartnerUpdateRequest request) {
         partnerService.updateBankInformation(request);
-        return ResponseUtil.response(HttpStatus.OK, "Bank information updated successfully", null);
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Bank information updated successfully",
+                null);
     }
 
     @PostMapping("/bikes")
     public ResponseEntity<?> addBike(@RequestBody BikeRequest bikeRequest) {
-        BikeResponse bikeResponse = bikeService.addBike(bikeRequest);
-        return ResponseUtil.response(HttpStatus.CREATED, "Bike added successfully", bikeResponse);
+        BikeResponse response = bikeService.addBike(bikeRequest);
+
+        return ResponseUtil.response(
+                HttpStatus.CREATED,
+                "Bike added successfully",
+                response);
     }
 
     @GetMapping("/bikes")
     public ResponseEntity<?> getAllBikes() {
-        List<BikeResponse> bikeResponses = bikeService.getAllBikes();
-        return ResponseUtil.response(HttpStatus.OK, "All bikes retrieved successfully", bikeResponses);
+        List<BikeResponse> response = bikeService.getAllBikes();
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "All bikes retrieved successfully",
+                response);
     }
 
     @GetMapping("/bikes/{bikeId}")
     public ResponseEntity<?> getBikeById(@PathVariable String bikeId) {
-        BikeDetailResponse bikeDetailResponse = bikeService.getBikeById(bikeId);
-        return ResponseUtil.response(HttpStatus.OK, "Bike retrieved successfully", bikeDetailResponse);
+        BikeDetailResponse response = bikeService.getBikeById(bikeId);
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Bike retrieved successfully",
+                response);
     }
 
     @PutMapping("/bikes/{bikeId}")
-    public ResponseEntity<?> updateBike(@PathVariable String bikeId, @RequestBody BikeRequest bikeRequest) { // Changed
-                                                                                                             // parameter
-                                                                                                             // name
-        BikeResponse bikeResponse = bikeService.updateBike(bikeId, bikeRequest);
-        return ResponseUtil.response(HttpStatus.OK, "Bike updated successfully", bikeResponse);
+    public ResponseEntity<?> updateBike(@PathVariable String bikeId, @RequestBody BikeRequest bikeRequest) {
+        BikeResponse response = bikeService.updateBike(bikeId, bikeRequest);
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Bike updated successfully",
+                response);
     }
 
     @DeleteMapping("/bikes/{bikeId}")
     public ResponseEntity<?> deleteBike(@PathVariable String bikeId) {
         bikeService.deleteBike(bikeId);
-        return ResponseUtil.response(HttpStatus.NO_CONTENT, "Bike deleted successfully", null);
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Bike deleted successfully",
+                null);
     }
 }

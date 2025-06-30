@@ -4,13 +4,14 @@ import com.doaibu.rebikeapi.dto.request.LoginRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterPartnerRequest;
 import com.doaibu.rebikeapi.dto.response.LoginResponse;
+import com.doaibu.rebikeapi.dto.response.RegisterResponse;
 
 public interface UserService {
-    String registerCustomer(RegisterCustomerRequest registerCustomerRequest);
+    RegisterResponse registerCustomer(RegisterCustomerRequest request);
 
-    String registerPartner(RegisterPartnerRequest registerPartnerRequest);
+    RegisterResponse registerPartner(RegisterPartnerRequest request);
 
-    LoginResponse login(LoginRequest loginRequest);
+    LoginResponse login(LoginRequest request);
 
     void verifyPartner(String partnerId, boolean isVerified);
 }

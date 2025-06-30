@@ -24,15 +24,24 @@ public class AdminController {
     private final TransactionService transactionService;
 
     @PostMapping("/partners/{partnerId}/verify")
-    public ResponseEntity<?> verifyPartner(@PathVariable String partnerId, @RequestBody VerifyPartnerRequest request) {
+    public ResponseEntity<?> verifyPartner(@PathVariable String partnerId,
+            @RequestBody VerifyPartnerRequest request) {
         userService.verifyPartner(partnerId, request.isVerified());
-        return ResponseUtil.response(HttpStatus.OK, "Partner verified successfully", null);
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Partner verified successfully",
+                null);
     }
 
     @PostMapping("/transactions/{transactionId}/verify-payment")
     public ResponseEntity<?> verifyPayment(@PathVariable String transactionId,
             @RequestBody VerifyPaymentRequest request) {
         transactionService.verifyPayment(transactionId, request.isValid(), request.getReason());
-        return ResponseUtil.response(HttpStatus.OK, "Payment verification processed", null);
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Payment verification processed",
+                null);
     }
 }

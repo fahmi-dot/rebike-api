@@ -5,6 +5,7 @@ import com.doaibu.rebikeapi.dto.request.LoginRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterPartnerRequest;
 import com.doaibu.rebikeapi.dto.response.LoginResponse;
+import com.doaibu.rebikeapi.dto.response.RegisterResponse;
 import com.doaibu.rebikeapi.entity.Partner;
 import com.doaibu.rebikeapi.entity.Role;
 import com.doaibu.rebikeapi.entity.User;
@@ -36,45 +37,42 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public String registerCustomer(RegisterCustomerRequest registerCustomerRequest) {
-        String result = existChecker(registerCustomerRequest.getEmail());
-
-        if (result.equals("Pass")) {
+    public RegisterResponse registerCustomer(RegisterCustomerRequest request) {
+        if (!existChecker(request.getEmail())) {
             Set<Role> roles = new HashSet<>();
             roles.add(roleService.getOrCreate(UserRole.CUSTOMER));
 
-            User user = mapToCustomer(registerCustomerRequest, roles);
+            User user = mapToCustomer(request, roles);
             userRepository.save(user);
 
-            return "Success";
+            return mapToRegisterResponse(user);
         }
-        return result;
+        return null;
     }
 
     @Override
     @Transactional
-    public String registerPartner(RegisterPartnerRequest registerPartnerRequest) {
-        String result = existChecker(registerPartnerRequest.getEmail());
-
-        if (result.equals("Pass")) {
+    public RegisterResponse registerPartner(RegisterPartnerRequest request) {
+        if (!existChecker(request.getEmail())) {
             Set<Role> roles = new HashSet<>();
             roles.add(roleService.getOrCreate(UserRole.PARTNER));
 
-            User user = mapToPartner(registerPartnerRequest, roles);
+            User user = mapToPartner(request, roles);
             userRepository.save(user);
 
-            return "Success";
+            return mapToRegisterResponse(user);
         }
-        return result;
+        return null;
     }
 
     @Override
-    public LoginResponse login(LoginRequest loginRequest) {
-        User user = userRepository.findByEmail(loginRequest.getEmail())
+    public LoginResponse login(LoginRequest request) {
+        User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("Username or password is incorrect"));
 
-        if (passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {
+        if (passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             String token = jwtUtil.generateToken(user.getUsername());
+
             return LoginResponse.builder().token(token).build();
         }
         return null;
@@ -89,14 +87,14 @@ public class UserServiceImpl implements UserService {
         partnerRepository.save(partner);
     }
 
-    private User mapToCustomer(RegisterCustomerRequest registerCustomerRequest, Set<Role> roles) {
+    private User mapToCustomer(RegisterCustomerRequest request, Set<Role> roles) {
         return User.builder()
-                .firstName(registerCustomerRequest.getFirstName())
-                .lastName(registerCustomerRequest.getLastName())
-                .username(registerCustomerRequest.getEmail().split("@")[0])
-                .email(registerCustomerRequest.getEmail())
-                .password(passwordEncoder.encode(registerCustomerRequest.getPassword()))
-                .phoneNumber(registerCustomerRequest.getPhoneNumber())
+                .firstName(request.getFirstName())
+                .lastName(request.getLastName())
+                .username(request.getEmail().split("@")[0])
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .phoneNumber(request.getPhoneNumber())
                 .roles(roles)
                 .createdAt(LocalDateTime.now())
                 .isAccountNonExpired(true)
@@ -106,14 +104,14 @@ public class UserServiceImpl implements UserService {
                 .build();
     }
 
-    private User mapToPartner(RegisterPartnerRequest registerPartnerRequest, Set<Role> roles) {
+    private User mapToPartner(RegisterPartnerRequest request, Set<Role> roles) {
         User user = User.builder()
-                .firstName(registerPartnerRequest.getFirstName())
-                .lastName(registerPartnerRequest.getLastName())
-                .username(registerPartnerRequest.getEmail().split("@")[0])
-                .email(registerPartnerRequest.getEmail())
-                .password(passwordEncoder.encode(registerPartnerRequest.getPassword()))
-                .phoneNumber(registerPartnerRequest.getPhoneNumber())
+                .firstName(request.getFirstName())
+                .lastName(request.getLastName())
+                .username(request.getEmail().split("@")[0])
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .phoneNumber(request.getPhoneNumber())
                 .roles(roles)
                 .createdAt(LocalDateTime.now())
                 .isAccountNonExpired(true)
@@ -124,10 +122,10 @@ public class UserServiceImpl implements UserService {
 
         Partner partner = Partner.builder()
                 .user(user)
-                .locationName(registerPartnerRequest.getLocationName())
-                .bankAccountName(registerPartnerRequest.getBankAccountName())
-                .bankAccountNumber(registerPartnerRequest.getBankAccountNumber())
-                .bankName(registerPartnerRequest.getBankName())
+                .locationName(request.getLocationName())
+                .bankAccountName(request.getBankAccountName())
+                .bankAccountNumber(request.getBankAccountNumber())
+                .bankName(request.getBankName())
                 .build();
 
         user.setPartnerDetail(partner);
@@ -135,10 +133,17 @@ public class UserServiceImpl implements UserService {
         return user;
     }
 
-    private String existChecker(String email) {
+    private RegisterResponse mapToRegisterResponse(User user) {
+        return RegisterResponse.builder()
+                .userID(user.getId())
+                .email(user.getEmail())
+                .build();
+    }
+
+    private boolean existChecker(String email) {
         if (userRepository.existsByEmail(email)) {
-            return "Email already exists";
+            throw new RuntimeException("Email already exists");
         }
-        return "Pass";
+        return false;
     }
 }

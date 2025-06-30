@@ -5,6 +5,7 @@ import com.doaibu.rebikeapi.dto.request.LoginRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterPartnerRequest;
 import com.doaibu.rebikeapi.dto.response.LoginResponse;
+import com.doaibu.rebikeapi.dto.response.RegisterResponse;
 import com.doaibu.rebikeapi.service.UserService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 
@@ -25,35 +26,33 @@ public class AuthController {
     private final UserService userService;
 
     @PostMapping("/register/customer")
-    public ResponseEntity<?> registerCustomer(@Valid @RequestBody RegisterCustomerRequest registerCustomerRequest) {
-        String registerResponse = userService.registerCustomer(registerCustomerRequest);
+    public ResponseEntity<?> registerCustomer(@Valid @RequestBody RegisterCustomerRequest request) {
+        RegisterResponse response = userService.registerCustomer(request);
 
         return ResponseUtil.response(
-                (registerResponse.equals("Success")) ? HttpStatus.CREATED : HttpStatus.BAD_REQUEST,
-                (registerResponse.equals("Success")) ? "User registered as a Customer successfully"
-                        : "User register failed",
-                registerResponse);
+                HttpStatus.CREATED ,
+                "User registered as a Customer successfully",
+                response);
     }
 
     @PostMapping("/register/partner")
-    public ResponseEntity<?> registerPartner(@Valid @RequestBody RegisterPartnerRequest registerPartnerRequest) {
-        String registerResponse = userService.registerPartner(registerPartnerRequest);
+    public ResponseEntity<?> registerPartner(@Valid @RequestBody RegisterPartnerRequest request) {
+        RegisterResponse response = userService.registerPartner(request);
 
         return ResponseUtil.response(
-                (registerResponse.equals("Success")) ? HttpStatus.CREATED : HttpStatus.BAD_REQUEST,
-                (registerResponse.equals("Success")) ? "User registered as a Partner successfully"
-                        : "User register failed",
-                registerResponse);
+                HttpStatus.CREATED,
+                "User registered as a Partner successfully",
+                response);
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest loginRequest) {
-        LoginResponse loginResponse = userService.login(loginRequest);
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+        LoginResponse response = userService.login(request);
 
         return ResponseUtil.response(
-                (loginResponse != null) ? HttpStatus.OK : HttpStatus.UNAUTHORIZED,
-                (loginResponse != null) ? "Login successful" : "Invalid credentials",
-                loginResponse);
+                HttpStatus.OK,
+                "Login successful" ,
+                response);
     }
 
 }
