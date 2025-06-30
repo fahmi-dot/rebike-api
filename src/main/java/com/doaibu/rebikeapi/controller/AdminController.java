@@ -2,11 +2,14 @@ package com.doaibu.rebikeapi.controller;
 
 import com.doaibu.rebikeapi.constant.Endpoint;
 import com.doaibu.rebikeapi.dto.request.PickupPointRequest;
+import com.doaibu.rebikeapi.dto.request.ProcessPayoutRequest;
 import com.doaibu.rebikeapi.dto.request.VerifyPartnerRequest;
 import com.doaibu.rebikeapi.dto.request.VerifyPaymentRequest;
 import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
+import com.doaibu.rebikeapi.dto.response.PayoutResponse;
 import com.doaibu.rebikeapi.dto.response.PickupPointResponse;
 import com.doaibu.rebikeapi.dto.response.TransactionDetailResponse;
+import com.doaibu.rebikeapi.service.PayoutService;
 import com.doaibu.rebikeapi.service.PickupPointService;
 import com.doaibu.rebikeapi.service.UserService;
 import com.doaibu.rebikeapi.service.TransactionService;
@@ -26,6 +29,7 @@ public class AdminController {
     private final UserService userService;
     private final TransactionService transactionService;
     private final PickupPointService pickupPointService;
+    private final PayoutService payoutService;
 
     @PostMapping("/partners/{partnerId}/verify")
     public ResponseEntity<?> verifyPartner(@PathVariable String partnerId, @RequestBody VerifyPartnerRequest request) {
@@ -74,5 +78,17 @@ public class AdminController {
     public ResponseEntity<?> deletePickupPoint(@PathVariable String pointId) {
         pickupPointService.deletePickupPoint(pointId);
         return ResponseUtil.response(HttpStatus.OK, "Pickup point deleted successfully", null);
+    }
+
+    @GetMapping("/payouts")
+    public ResponseEntity<?> getAllPayouts() {
+        List<PayoutResponse> response = payoutService.getAllPayouts();
+        return ResponseUtil.response(HttpStatus.OK, "All payout requests retrieved", response);
+    }
+
+    @PostMapping("/payouts/{payoutId}/process")
+    public ResponseEntity<?> processPayout(@PathVariable String payoutId, @RequestBody ProcessPayoutRequest request) {
+        payoutService.processPayout(payoutId, request);
+        return ResponseUtil.response(HttpStatus.OK, "Payout processed successfully", null);
     }
 }

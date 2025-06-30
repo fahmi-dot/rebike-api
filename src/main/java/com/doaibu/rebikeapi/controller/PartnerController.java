@@ -5,6 +5,7 @@ import com.doaibu.rebikeapi.dto.request.*;
 import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.service.BikeService;
 import com.doaibu.rebikeapi.service.PartnerService;
+import com.doaibu.rebikeapi.service.PayoutService;
 import com.doaibu.rebikeapi.service.TransactionService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ public class PartnerController {
     private final BikeService bikeService;
     private final PartnerService partnerService;
     private final TransactionService transactionService;
+    private final PayoutService payoutService;
 
     @PutMapping("/profile")
     public ResponseEntity<?> updatePartnerProfile(@RequestBody PartnerDetailUpdateRequest request) {
@@ -93,5 +95,17 @@ public class PartnerController {
     public ResponseEntity<?> updateBikeStatus(@PathVariable String bikeId, @RequestBody UpdateBikeStatusRequest request) {
         BikeResponse response = bikeService.updateBikeStatus(bikeId, request.getStatus());
         return ResponseUtil.response(HttpStatus.OK, "Bike status updated successfully", response);
+    }
+
+    @GetMapping("/payouts")
+    public ResponseEntity<?> getPayoutHistory() {
+        List<PayoutResponse> response = payoutService.getPayoutsForPartner();
+        return ResponseUtil.response(HttpStatus.OK, "Payout history retrieved", response);
+    }
+
+    @PostMapping("/payouts")
+    public ResponseEntity<?> requestPayout(@RequestBody PayoutRequest request) {
+        PayoutResponse response = payoutService.requestPayout(request);
+        return ResponseUtil.response(HttpStatus.CREATED, "Payout request submitted", response);
     }
 }
