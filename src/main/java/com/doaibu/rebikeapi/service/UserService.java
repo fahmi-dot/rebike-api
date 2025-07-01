@@ -6,9 +6,8 @@ import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterPartnerRequest;
 import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
 import com.doaibu.rebikeapi.dto.response.LoginResponse;
+import com.doaibu.rebikeapi.dto.response.RegisterResponse;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
-
-import java.util.List;
 
 public interface UserService {
     RegisterResponse registerCustomer(RegisterCustomerRequest request);

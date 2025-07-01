@@ -7,6 +7,7 @@ import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
 import com.doaibu.rebikeapi.dto.request.RegisterPartnerRequest;
 import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
 import com.doaibu.rebikeapi.dto.response.LoginResponse;
+import com.doaibu.rebikeapi.dto.response.RegisterResponse;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.entity.Partner;
 import com.doaibu.rebikeapi.entity.Role;
@@ -50,12 +51,25 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public String registerCustomer(RegisterCustomerRequest registerCustomerRequest) {
-        String result = existChecker(registerCustomerRequest.getEmail());
-        if (result.equals("Pass")) {
-            Set<Role> roles = new HashSet<>();
+    public RegisterResponse registerCustomer(RegisterCustomerRequest request) {
+        if (request.getEmail() == null || request.getEmail().isBlank() ||
+                request.getPassword() == null || request.getPassword().isBlank()) {
+            throw new CustomException.BadRequestException("Email and password are required");
+        }
+
+        if (userRepository.existsByEmail(request.getEmail())) {
+            User user = userRepository.findByEmail(request.getEmail());
+            Set<Role> roles = user.getRoles();
+            Set<UserRole> roleNames = roles.stream()
+                    .map(Role::getName)
+                    .collect(Collectors.toSet());
+
+            if (roleNames.contains(UserRole.CUSTOMER)) {
+                throw new CustomException.ConflictException("Email already in use as customer");
+            }
+
             roles.add(roleService.getOrCreate(UserRole.CUSTOMER));
-            User user = mapToCustomer(registerCustomerRequest, roles);
+            user.setRoles(roles);
             userRepository.save(user);
 
             return mapToRegisterResponse(user);
@@ -72,12 +86,37 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public String registerPartner(RegisterPartnerRequest registerPartnerRequest) {
-        String result = existChecker(registerPartnerRequest.getEmail());
-        if (result.equals("Pass")) {
-            Set<Role> roles = new HashSet<>();
+    public RegisterResponse registerPartner(RegisterPartnerRequest request) {
+        if (request.getEmail() == null || request.getEmail().isBlank() ||
+                request.getPassword() == null || request.getPassword().isBlank()) {
+            throw new CustomException.BadRequestException("Email and password are required");
+        }
+
+        if (userRepository.existsByEmail(request.getEmail())) {
+            User user = userRepository.findByEmail(request.getEmail());
+            Set<Role> roles = user.getRoles();
+            Set<UserRole> roleNames = roles.stream()
+                    .map(Role::getName)
+                    .collect(Collectors.toSet());
+
+            System.out.println(roleNames);
+
+            if (roleNames.contains(UserRole.PARTNER)) {
+                throw new CustomException.ConflictException("Email already in use as partner");
+            }
+
             roles.add(roleService.getOrCreate(UserRole.PARTNER));
-            User user = mapToPartner(registerPartnerRequest, roles);
+            user.setRoles(roles);
+
+            Partner partner = Partner.builder()
+                    .user(user)
+                    .locationName(request.getLocationName())
+                    .bankAccountName(request.getBankAccountName())
+                    .bankAccountNumber(request.getBankAccountNumber())
+                    .bankName(request.getBankName())
+                    .build();
+
+            user.setPartnerDetail(partner);
             userRepository.save(user);
 
             return mapToRegisterResponse(user);
@@ -93,12 +132,15 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public LoginResponse login(LoginRequest loginRequest) {
-        User user = userRepository.findByEmail(loginRequest.getEmail())
-                .orElseThrow(() -> new RuntimeException("Username or password is incorrect"));
-        if (passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {
-            String token = jwtUtil.generateToken(user.getUsername(), user.getAuthorities());
-            return LoginResponse.builder().token(token).build();
+    public LoginResponse login(LoginRequest request) {
+        if (request.getEmail() == null || request.getEmail().isBlank() ||
+                request.getPassword() == null || request.getPassword().isBlank()) {
+            throw new CustomException.BadRequestException("Email and password are required");
+        }
+
+        User user = userRepository.findByEmail(request.getEmail());
+        if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new CustomException.AuthenticationException("Invalid credentials");
         }
 
         String token = jwtUtil.generateToken(user.getUsername(), user.getAuthorities());
@@ -173,8 +215,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public void processForgotPassword(String email, String feBaseUrl) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Email tidak ditemukan"));
+        User user = userRepository.findByEmail(email);
 
         String token = UUID.randomUUID().toString();
         user.setResetPasswordToken(token);
@@ -209,7 +250,7 @@ public class UserServiceImpl implements UserService {
         userRepository.save(user);
     }
 
-    private User mapToCustomer(RegisterCustomerRequest registerCustomerRequest, Set<Role> roles) {
+    private User mapToCustomer(RegisterCustomerRequest request, Set<Role> roles) {
         return User.builder()
                 .firstName(request.getFirstName())
                 .lastName(request.getLastName())
@@ -262,18 +303,6 @@ public class UserServiceImpl implements UserService {
     private AdminPartnerResponse mapToAdminPartnerResponse(User user) {
         Partner partnerDetails = user.getPartnerDetail();
 
-        return AdminPartnerResponse.builder()
-                .id(user.getId())
-                .name(user.getFirstName() + " " + user.getLastName())
-                .email(user.getEmail())
-                .locationName(partnerDetails != null ? partnerDetails.getLocationName() : "N/A")
-                .totalBikes(user.getOwnedBikes() != null ? user.getOwnedBikes().size() : 0)
-                .isVerified(partnerDetails != null && partnerDetails.isVerified())
-                .build();
-    }
-
-    private AdminPartnerResponse mapToAdminPartnerResponse(User user) {
-        Partner partnerDetails = user.getPartnerDetail();
         return AdminPartnerResponse.builder()
                 .id(user.getId())
                 .name(user.getFirstName() + " " + user.getLastName())
