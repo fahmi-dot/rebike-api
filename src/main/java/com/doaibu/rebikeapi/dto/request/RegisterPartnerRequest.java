@@ -11,9 +11,7 @@ public class RegisterPartnerRequest {
     private String firstName;
 
     private String lastName;
-
-    @NotBlank(message = "Email tidak boleh kosong")
-    @Email(message = "Format email tidak valid")
+    private String username;
     private String email;
 
     @NotBlank(message = "Password tidak boleh kosong")

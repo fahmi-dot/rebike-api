@@ -75,7 +75,7 @@ public class TransactionServiceImpl implements TransactionService {
     @Override
     public List<TransactionResponse> getTransactionHistory() {
         User customer = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new RuntimeException("Lessee not found"));
+                .orElseThrow(() -> new RuntimeException("Customer not found"));
         return transactionRepository.findByCustomer(customer).stream()
                 .map(this::mapToTransactionResponse)
                 .collect(Collectors.toList());

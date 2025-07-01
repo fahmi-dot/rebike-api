@@ -16,6 +16,9 @@ import com.doaibu.rebikeapi.service.UserService;
 import com.doaibu.rebikeapi.service.TransactionService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
+
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -33,16 +36,25 @@ public class AdminController {
     private final PayoutService payoutService;
 
     @PostMapping("/partners/{partnerId}/verify")
-    public ResponseEntity<?> verifyPartner(@PathVariable String partnerId, @RequestBody VerifyPartnerRequest request) {
+    public ResponseEntity<?> verifyPartner(@PathVariable String partnerId,
+            @RequestBody VerifyPartnerRequest request) {
         userService.verifyPartner(partnerId, request.isVerified());
-        return ResponseUtil.response(HttpStatus.OK, "Partner verified successfully", null);
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Partner verified successfully",
+                null);
     }
 
     @PostMapping("/transactions/{transactionId}/verify-payment")
     public ResponseEntity<?> verifyPayment(@PathVariable String transactionId,
                                            @RequestBody VerifyPaymentRequest request) {
         transactionService.verifyPayment(transactionId, request.isValid(), request.getReason());
-        return ResponseUtil.response(HttpStatus.OK, "Payment verification processed", null);
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Payment verification processed",
+                null);
     }
 
     @GetMapping("/partners")

@@ -11,6 +11,7 @@ import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.entity.Partner;
 import com.doaibu.rebikeapi.entity.Role;
 import com.doaibu.rebikeapi.entity.User;
+import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.PartnerRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.security.JwtUtil;
@@ -57,9 +58,16 @@ public class UserServiceImpl implements UserService {
             User user = mapToCustomer(registerCustomerRequest, roles);
             userRepository.save(user);
 
-            return "Success";
+            return mapToRegisterResponse(user);
         }
-        return result;
+
+        Set<Role> customerRole = new HashSet<>();
+        customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
+
+        User user = mapToCustomer(request, customerRole);
+        userRepository.save(user);
+
+        return mapToRegisterResponse(user);
     }
 
     @Override
@@ -72,9 +80,16 @@ public class UserServiceImpl implements UserService {
             User user = mapToPartner(registerPartnerRequest, roles);
             userRepository.save(user);
 
-            return "Success";
+            return mapToRegisterResponse(user);
         }
-        return result;
+
+        Set<Role> partnerRole = new HashSet<>();
+        partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
+
+        User user = mapToPartner(request, partnerRole);
+        userRepository.save(user);
+
+        return mapToRegisterResponse(user);
     }
 
     @Override
@@ -85,7 +100,13 @@ public class UserServiceImpl implements UserService {
             String token = jwtUtil.generateToken(user.getUsername(), user.getAuthorities());
             return LoginResponse.builder().token(token).build();
         }
-        return null;
+
+        String token = jwtUtil.generateToken(user.getUsername(), user.getAuthorities());
+
+        return LoginResponse.builder()
+                .roles(user.getRoles().stream().map(Role::getName).collect(Collectors.toSet()))
+                .token(token)
+                .build();
     }
 
     @Override
@@ -93,6 +114,7 @@ public class UserServiceImpl implements UserService {
     public void verifyPartner(String partnerId, boolean isVerified) {
         Partner partner = partnerRepository.findById(partnerId)
                 .orElseThrow(() -> new RuntimeException("Partner not found"));
+
         partner.setVerified(isVerified);
         partnerRepository.save(partner);
     }
@@ -189,12 +211,12 @@ public class UserServiceImpl implements UserService {
 
     private User mapToCustomer(RegisterCustomerRequest registerCustomerRequest, Set<Role> roles) {
         return User.builder()
-                .firstName(registerCustomerRequest.getFirstName())
-                .lastName(registerCustomerRequest.getLastName())
-                .username(registerCustomerRequest.getEmail().split("@")[0])
-                .email(registerCustomerRequest.getEmail())
-                .password(passwordEncoder.encode(registerCustomerRequest.getPassword()))
-                .phoneNumber(registerCustomerRequest.getPhoneNumber())
+                .firstName(request.getFirstName())
+                .lastName(request.getLastName())
+                .username(request.getUsername())
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .phoneNumber(request.getPhoneNumber())
                 .roles(roles)
                 .createdAt(LocalDateTime.now())
                 .isAccountNonExpired(true)
@@ -204,14 +226,14 @@ public class UserServiceImpl implements UserService {
                 .build();
     }
 
-    private User mapToPartner(RegisterPartnerRequest registerPartnerRequest, Set<Role> roles) {
+    private User mapToPartner(RegisterPartnerRequest request, Set<Role> roles) {
         User user = User.builder()
-                .firstName(registerPartnerRequest.getFirstName())
-                .lastName(registerPartnerRequest.getLastName())
-                .username(registerPartnerRequest.getEmail().split("@")[0])
-                .email(registerPartnerRequest.getEmail())
-                .password(passwordEncoder.encode(registerPartnerRequest.getPassword()))
-                .phoneNumber(registerPartnerRequest.getPhoneNumber())
+                .firstName(request.getFirstName())
+                .lastName(request.getLastName())
+                .username(request.getUsername())
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .phoneNumber(request.getPhoneNumber())
                 .roles(roles)
                 .createdAt(LocalDateTime.now())
                 .isAccountNonExpired(true)
@@ -221,21 +243,33 @@ public class UserServiceImpl implements UserService {
                 .build();
         Partner partner = Partner.builder()
                 .user(user)
-                .locationName(registerPartnerRequest.getLocationName())
-                .bankAccountName(registerPartnerRequest.getBankAccountName())
-                .bankAccountNumber(registerPartnerRequest.getBankAccountNumber())
-                .bankName(registerPartnerRequest.getBankName())
+                .locationName(request.getLocationName())
+                .bankAccountName(request.getBankAccountName())
+                .bankAccountNumber(request.getBankAccountNumber())
+                .bankName(request.getBankName())
                 .build();
         user.setPartnerDetail(partner);
-
         return user;
     }
 
-    private String existChecker(String email) {
-        if (userRepository.existsByEmail(email)) {
-            return "Email already exists";
-        }
-        return "Pass";
+    private RegisterResponse mapToRegisterResponse(User user) {
+        return RegisterResponse.builder()
+                .userID(user.getId())
+                .email(user.getEmail())
+                .build();
+    }
+
+    private AdminPartnerResponse mapToAdminPartnerResponse(User user) {
+        Partner partnerDetails = user.getPartnerDetail();
+
+        return AdminPartnerResponse.builder()
+                .id(user.getId())
+                .name(user.getFirstName() + " " + user.getLastName())
+                .email(user.getEmail())
+                .locationName(partnerDetails != null ? partnerDetails.getLocationName() : "N/A")
+                .totalBikes(user.getOwnedBikes() != null ? user.getOwnedBikes().size() : 0)
+                .isVerified(partnerDetails != null && partnerDetails.isVerified())
+                .build();
     }
 
     private AdminPartnerResponse mapToAdminPartnerResponse(User user) {

@@ -30,11 +30,11 @@ public class BikeServiceImpl implements BikeService {
 
     @Override
     @Transactional
-    public BikeResponse addBike(BikeRequest bikeRequest) {
+    public BikeResponse addBike(BikeRequest request) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Bike bike = mapToBike(bikeRequest);
+        Bike bike = mapToBike(request);
         bike.setPartner(partner);
         bike.setStatus(BikeStatus.AVAILABLE);
         bikeRepository.save(bike);
@@ -51,25 +51,27 @@ public class BikeServiceImpl implements BikeService {
 
     @Override
     public BikeDetailResponse getBikeById(String id) {
-        Bike bike = bikeRepository.findById(id).orElseThrow(() -> new RuntimeException("Bike not found"));
+        Bike bike = bikeRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Bike not found"));
 
         return mapToBikeDetailResponse(bike);
     }
 
     @Override
     @Transactional
-    public BikeResponse updateBike(String id, BikeRequest bikeRequest) {
-        Bike bike = bikeRepository.findById(id).orElseThrow(() -> new RuntimeException("Bike not found"));
+    public BikeResponse updateBike(String id, BikeRequest request) {
+        Bike bike = bikeRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Bike not found"));
 
-        bike.setName(bikeRequest.getName());
-        bike.setPhotoURL(bikeRequest.getPhotoURL());
-        bike.setBrand(bikeRequest.getBrand());
-        bike.setPlateNumber(bikeRequest.getPlateNumber());
-        bike.setYear(bikeRequest.getYear());
-        bike.setMachineCapacity(bikeRequest.getMachineCapacity());
-        bike.setTransmissionType(bikeRequest.getTransmissionType());
-        bike.setWeekdayPricePerDay(bikeRequest.getWeekdayPricePerDay());
-        bike.setWeekendPricePerDay(bikeRequest.getWeekendPricePerDay());
+        bike.setName(request.getName());
+        bike.setPhotoURL(request.getPhotoURL());
+        bike.setBrand(request.getBrand());
+        bike.setPlateNumber(request.getPlateNumber());
+        bike.setYear(request.getYear());
+        bike.setMachineCapacity(request.getMachineCapacity());
+        bike.setTransmissionType(request.getTransmissionType());
+        bike.setWeekdayPricePerDay(request.getWeekdayPricePerDay());
+        bike.setWeekendPricePerDay(request.getWeekendPricePerDay());
         bikeRepository.save(bike);
 
         return mapToBikeResponse(bike);
@@ -78,20 +80,23 @@ public class BikeServiceImpl implements BikeService {
     @Override
     @Transactional
     public void deleteBike(String id) {
-        bikeRepository.deleteById(id);
+        Bike bike = bikeRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Bike not found"));
+
+        bikeRepository.delete(bike);
     }
 
-    private Bike mapToBike(BikeRequest bikeRequest) {
+    private Bike mapToBike(BikeRequest request) {
         return Bike.builder()
-                .name(bikeRequest.getName())
-                .photoURL(bikeRequest.getPhotoURL())
-                .brand(bikeRequest.getBrand())
-                .plateNumber(bikeRequest.getPlateNumber())
-                .year(bikeRequest.getYear())
-                .machineCapacity(bikeRequest.getMachineCapacity())
-                .transmissionType(bikeRequest.getTransmissionType())
-                .weekdayPricePerDay(bikeRequest.getWeekdayPricePerDay())
-                .weekendPricePerDay(bikeRequest.getWeekendPricePerDay())
+                .name(request.getName())
+                .photoURL(request.getPhotoURL())
+                .brand(request.getBrand())
+                .plateNumber(request.getPlateNumber())
+                .year(request.getYear())
+                .machineCapacity(request.getMachineCapacity())
+                .transmissionType(request.getTransmissionType())
+                .weekdayPricePerDay(request.getWeekdayPricePerDay())
+                .weekendPricePerDay(request.getWeekendPricePerDay())
                 .build();
     }
 
@@ -143,7 +148,7 @@ public class BikeServiceImpl implements BikeService {
                                         .policyID(policy.getId())
                                         .policyName(policy.getPolicyName())
                                         .description(policy.getDescription())
-                                        .isPermitted(policy.isPermitted()) // if such field exists
+                                        .isPermitted(policy.isPermitted())
                                         .build())
                                 .collect(Collectors.toSet()))
                 .build();

@@ -11,11 +11,11 @@ import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import java.util.List;
 
 public interface UserService {
-    String registerCustomer(RegisterCustomerRequest registerCustomerRequest);
+    RegisterResponse registerCustomer(RegisterCustomerRequest request);
 
-    String registerPartner(RegisterPartnerRequest registerPartnerRequest);
+    RegisterResponse registerPartner(RegisterPartnerRequest request);
 
-    LoginResponse login(LoginRequest loginRequest);
+    LoginResponse login(LoginRequest request);
 
     void verifyPartner(String partnerId, boolean isVerified);
 
