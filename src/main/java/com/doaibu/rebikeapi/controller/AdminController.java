@@ -1,10 +1,17 @@
 package com.doaibu.rebikeapi.controller;
 
 import com.doaibu.rebikeapi.constant.Endpoint;
+import com.doaibu.rebikeapi.dto.request.PickupPointRequest;
+import com.doaibu.rebikeapi.dto.request.ProcessPayoutRequest;
 import com.doaibu.rebikeapi.dto.request.VerifyPartnerRequest;
 import com.doaibu.rebikeapi.dto.request.VerifyPaymentRequest;
 import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
+import com.doaibu.rebikeapi.dto.response.PayoutResponse;
+import com.doaibu.rebikeapi.dto.response.PickupPointResponse;
 import com.doaibu.rebikeapi.dto.response.TransactionDetailResponse;
+import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
+import com.doaibu.rebikeapi.service.PayoutService;
+import com.doaibu.rebikeapi.service.PickupPointService;
 import com.doaibu.rebikeapi.service.UserService;
 import com.doaibu.rebikeapi.service.TransactionService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
@@ -14,12 +21,9 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping(Endpoint.ADMIN)
@@ -28,6 +32,8 @@ public class AdminController {
 
     private final UserService userService;
     private final TransactionService transactionService;
+    private final PickupPointService pickupPointService;
+    private final PayoutService payoutService;
 
     @PostMapping("/partners/{partnerId}/verify")
     public ResponseEntity<?> verifyPartner(@PathVariable String partnerId,
@@ -42,7 +48,7 @@ public class AdminController {
 
     @PostMapping("/transactions/{transactionId}/verify-payment")
     public ResponseEntity<?> verifyPayment(@PathVariable String transactionId,
-            @RequestBody VerifyPaymentRequest request) {
+                                           @RequestBody VerifyPaymentRequest request) {
         transactionService.verifyPayment(transactionId, request.isValid(), request.getReason());
 
         return ResponseUtil.response(
@@ -52,23 +58,52 @@ public class AdminController {
     }
 
     @GetMapping("/partners")
-    public ResponseEntity<?> getAllPartners() {
-        List<AdminPartnerResponse> response = userService.getAllPartners();
+    public ResponseEntity<?> getAllPartners(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int limit) {
+        PagedResponse<AdminPartnerResponse> response = userService.getAllPartners(page, limit);
+        return ResponseUtil.response(HttpStatus.OK, "All partners retrieved successfully", response);
+    }
 
-        return ResponseUtil.response(
-                HttpStatus.OK,
-                "All partners retrieved successfully",
-                response);
+    @GetMapping("/partners/{partnerId}")
+    public ResponseEntity<?> getPartnerById(@PathVariable String partnerId) {
+        AdminPartnerResponse response = userService.getPartnerById(partnerId);
+        return ResponseUtil.response(HttpStatus.OK, "Partner details retrieved successfully", response);
     }
 
     @GetMapping("/transactions")
     public ResponseEntity<?> getAllTransactions() {
         List<TransactionDetailResponse> response = transactionService.getAllTransactions();
-
-        return ResponseUtil.response(
-                HttpStatus.OK,
-                "All transactions retrieved successfully",
-                response);
+        return ResponseUtil.response(HttpStatus.OK, "All transactions retrieved successfully", response);
     }
 
+    @PostMapping("/pickup-points")
+    public ResponseEntity<?> createPickupPoint(@RequestBody PickupPointRequest request) {
+        PickupPointResponse response = pickupPointService.createPickupPoint(request);
+        return ResponseUtil.response(HttpStatus.CREATED, "Pickup point created successfully", response);
+    }
+
+    @PutMapping("/pickup-points/{pointId}")
+    public ResponseEntity<?> updatePickupPoint(@PathVariable String pointId, @RequestBody PickupPointRequest request) {
+        PickupPointResponse response = pickupPointService.updatePickupPoint(pointId, request);
+        return ResponseUtil.response(HttpStatus.OK, "Pickup point updated successfully", response);
+    }
+
+    @DeleteMapping("/pickup-points/{pointId}")
+    public ResponseEntity<?> deletePickupPoint(@PathVariable String pointId) {
+        pickupPointService.deletePickupPoint(pointId);
+        return ResponseUtil.response(HttpStatus.OK, "Pickup point deleted successfully", null);
+    }
+
+    @GetMapping("/payouts")
+    public ResponseEntity<?> getAllPayouts() {
+        List<PayoutResponse> response = payoutService.getAllPayouts();
+        return ResponseUtil.response(HttpStatus.OK, "All payout requests retrieved", response);
+    }
+
+    @PostMapping("/payouts/{payoutId}/process")
+    public ResponseEntity<?> processPayout(@PathVariable String payoutId, @RequestBody ProcessPayoutRequest request) {
+        payoutService.processPayout(payoutId, request);
+        return ResponseUtil.response(HttpStatus.OK, "Payout processed successfully", null);
+    }
 }

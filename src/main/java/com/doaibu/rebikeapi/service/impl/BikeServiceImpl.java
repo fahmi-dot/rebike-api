@@ -12,9 +12,12 @@ import com.doaibu.rebikeapi.service.BikeService;
 import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -95,6 +98,25 @@ public class BikeServiceImpl implements BikeService {
                 .weekdayPricePerDay(request.getWeekdayPricePerDay())
                 .weekendPricePerDay(request.getWeekendPricePerDay())
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public BikeResponse updateBikeStatus(String bikeId, BikeStatus status) {
+        User partner = userRepository.findByUsername(tokenHolder.getUsername())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Partner not found"));
+
+        Bike bike = bikeRepository.findById(bikeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bike not found"));
+
+        if (!Objects.equals(bike.getPartner().getId(), partner.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not authorized to modify this bike");
+        }
+
+        bike.setStatus(status);
+        bikeRepository.save(bike);
+
+        return mapToBikeResponse(bike);
     }
 
     private BikeResponse mapToBikeResponse(Bike bike) {

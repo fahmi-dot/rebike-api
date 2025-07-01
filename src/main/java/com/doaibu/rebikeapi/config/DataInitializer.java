@@ -26,8 +26,9 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
         if (!userRepository.existsByEmail("admin@example.com")) {
-            Set<Role> adminRole = new HashSet<>();
-            adminRole.add(roleService.getOrCreate(UserRole.ADMIN));
+            Role adminRole = roleService.getOrCreate(UserRole.ADMIN);
+            Set<Role> adminRoles = new HashSet<>();
+            adminRoles.add(adminRole);
 
             User adminUser = User.builder()
                     .firstName("Admin")
@@ -36,7 +37,7 @@ public class DataInitializer implements CommandLineRunner {
                     .email("admin@example.com")
                     .password(passwordEncoder.encode("password"))
                     .phoneNumber("081234567890")
-                    .roles(adminRole)
+                    .roles(adminRoles)
                     .createdAt(LocalDateTime.now())
                     .isAccountNonExpired(true)
                     .isAccountNonLocked(true)
@@ -47,8 +48,9 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         if (!userRepository.existsByEmail("mitra@example.com")) {
-            Set<Role> partnerRole = new HashSet<>();
-            partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
+            Role partnerRole = roleService.getOrCreate(UserRole.PARTNER);
+            Set<Role> partnerRoles = new HashSet<>();
+            partnerRoles.add(partnerRole);
 
             User partnerUser = User.builder()
                     .firstName("Mitra")
@@ -57,7 +59,40 @@ public class DataInitializer implements CommandLineRunner {
                     .email("mitra@example.com")
                     .password(passwordEncoder.encode("password"))
                     .phoneNumber("089876543210")
-                    .roles(partnerRole)
+                    .roles(partnerRoles)
+                    .createdAt(LocalDateTime.now())
+                    .isAccountNonExpired(true)
+                    .isAccountNonLocked(true)
+                    .isCredentialsNonExpired(true)
+                    .isEnabled(true)
+                    .build();
+
+            Partner partner = Partner.builder()
+                    .user(partnerUser)
+                    .locationName("Rental Barokah")
+                    .bankAccountName("Mitra Satu")
+                    .bankAccountNumber("1234567890")
+                    .bankName("BCA")
+                    .isVerified(true)
+                    .build();
+
+            partnerUser.setPartnerDetail(partner);
+            userRepository.save(partnerUser);
+        }
+
+        if (!userRepository.existsByEmail("iambaehaqi@gmail.com")) {
+            Role partnerRole = roleService.getOrCreate(UserRole.PARTNER);
+            Set<Role> partnerRoles = new HashSet<>();
+            partnerRoles.add(partnerRole);
+
+            User partnerUser = User.builder()
+                    .firstName("Mitra")
+                    .lastName("Satu")
+                    .username("imam")
+                    .email("iambaehaqi@gmail.com")
+                    .password(passwordEncoder.encode("password"))
+                    .phoneNumber("089876543210")
+                    .roles(partnerRoles)
                     .createdAt(LocalDateTime.now())
                     .isAccountNonExpired(true)
                     .isAccountNonLocked(true)

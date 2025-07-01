@@ -1,5 +1,6 @@
 package com.doaibu.rebikeapi.service;
 
+import com.doaibu.rebikeapi.constant.BikeStatus;
 import com.doaibu.rebikeapi.dto.request.BikeRequest;
 import com.doaibu.rebikeapi.dto.response.BikeDetailResponse;
 import com.doaibu.rebikeapi.dto.response.BikeResponse;
@@ -16,4 +17,6 @@ public interface BikeService {
     BikeResponse updateBike(String id, BikeRequest request);
 
     void deleteBike(String id);
+
+    BikeResponse updateBikeStatus(String bikeId, BikeStatus status);
 }

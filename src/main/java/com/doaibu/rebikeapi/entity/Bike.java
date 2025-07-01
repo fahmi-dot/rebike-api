@@ -1,10 +1,8 @@
 package com.doaibu.rebikeapi.entity;
 
 import com.doaibu.rebikeapi.constant.BikeStatus;
-
 import jakarta.persistence.*;
 import lombok.*;
-
 import java.math.BigDecimal;
 import java.util.Set;
 
@@ -64,4 +62,7 @@ public class Bike {
             inverseJoinColumns = @JoinColumn(name = "usage_policy_id")
     )
     private Set<UsagePolicy> usagePolicies;
+
+    @Version
+    private Long version;
 }

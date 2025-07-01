@@ -1,0 +1,507 @@
+{
+  "info": {
+    "_postman_id": "8c679a9b-325b-4b1f-8898-d1d8f8a3d53b",
+    "name": "Rebike API",
+    "description": "A Postman collection for the Rebike Spring Boot API.\n\n**Setup:**\n1. Make sure the Spring Boot application is running.\n2. In the collection variables, set `baseUrl` to `http://localhost:8083/api` (or your server's address).\n3. Use the requests in the `Auth` folder to register and log in. The login request will automatically save the JWT for other authenticated requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "123456"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Endpoints for user registration and login.",
+      "item": [
+        {
+          "name": "Register Customer",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"email\": \"customer@example.com\",\n  \"password\": \"password123\",\n  \"phoneNumber\": \"1234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register/customer",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register", "customer"]
+            },
+            "description": "Registers a new user with the `CUSTOMER` role."
+          },
+          "response": []
+        },
+        {
+          "name": "Register Partner",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"firstName\": \"Bike\",\n    \"lastName\": \"Partner\",\n    \"email\": \"partner@example.com\",\n    \"password\": \"password123\",\n    \"phoneNumber\": \"0987654321\",\n    \"locationName\": \"Partner Bike Shop\",\n    \"bankAccountName\": \"Bike Partner Inc\",\n    \"bankAccountNumber\": \"1122334455\",\n    \"bankName\": \"Central Bank\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register/partner",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register", "partner"]
+            },
+            "description": "Registers a new user with the `PARTNER` role and creates their partner profile."
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// This script automatically saves the JWT token to a collection variable.",
+                  "// All other authenticated requests in this collection are pre-configured to use this variable.",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.token) {",
+                  "    pm.collectionVariables.set(\"jwt_token\", jsonData.data.token);",
+                  "    console.log(\"JWT Token saved successfully.\");",
+                  "} else {",
+                  "    console.log(\"Could not find token in response.\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@example.com\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Log in a user to get an access token. The token is automatically saved to the `jwt_token` collection variable for use in other requests."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Public",
+      "description": "Endpoints accessible to everyone without authentication.",
+      "item": [
+        {
+          "name": "Get All Pickup Points",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/pickup-points",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "pickup-points"]
+            },
+            "description": "Retrieves a list of all available bike pickup points."
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Bikes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/bikes",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "bikes"]
+            },
+            "description": "Retrieves a list of all bikes. The API docs mention query parameters for filtering (`location`, `startDate`, `endDate`) but the current controller implementation does not seem to support them."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Bike Details by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/public/bike/your-bike-id",
+              "host": ["{{baseUrl}}"],
+              "path": ["public", "bike", "your-bike-id"]
+            },
+            "description": "Get detailed information about a specific bike. Replace `your-bike-id` with an actual bike ID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Customer",
+      "description": "Endpoints for authenticated customers.",
+      "item": [
+        {
+          "name": "Create Booking",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bikeID\": \"your-bike-id\",\n  \"startDate\": \"2025-08-10\",\n  \"endDate\": \"2025-08-12\",\n  \"pickupPointID\": \"your-pickup-point-id\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/customer/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["customer", "transactions"]
+            },
+            "description": "Creates a new bike booking for the authenticated customer."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Transaction History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customer/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["customer", "transactions"]
+            },
+            "description": "Gets the authenticated customer's transaction history."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Transaction Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customer/transactions/your-transaction-id",
+              "host": ["{{baseUrl}}"],
+              "path": ["customer", "transactions", "your-transaction-id"]
+            },
+            "description": "Get detailed information about a specific transaction."
+          },
+          "response": []
+        },
+        {
+          "name": "Upload Payment Proof",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "paymentProof",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/customer/transactions/your-transaction-id/payment",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "customer",
+                "transactions",
+                "your-transaction-id",
+                "payment"
+              ]
+            },
+            "description": "Upload a payment proof for a transaction. \n\n**Note:**\n- Set the `paymentProof` key to type `File` and select your proof (e.g., a JPG, PNG, or PDF file).\n- The transaction must belong to the authenticated user."
+          },
+          "response": []
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{jwt_token}}",
+            "type": "string"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "Partner",
+      "description": "Endpoints for authenticated partners.",
+      "item": [
+        {
+          "name": "Manage Bikes",
+          "item": [
+            {
+              "name": "Add New Bike",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"name\": \"Mountain Pro\",\n    \"photoURL\": \"https://example.com/bike.jpg\",\n    \"plateNumber\": \"B 1234 XYZ\",\n    \"brand\": \"Polygon\",\n    \"year\": 2024,\n    \"machineCapacity\": \"250cc\",\n    \"transmissionType\": \"Manual\",\n    \"weekdayPricePerDay\": 150000,\n    \"weekendPricePerDay\": 200000,\n    \"stock\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/partner/bikes",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["partner", "bikes"]
+                },
+                "description": "Add a new bike to the partner's inventory."
+              },
+              "response": []
+            },
+            {
+              "name": "Get Partner's Bikes",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/partner/bikes",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["partner", "bikes"]
+                },
+                "description": "Get all bikes owned by the logged-in partner."
+              },
+              "response": []
+            },
+            {
+              "name": "Get Partner's Bike by ID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/partner/bikes/your-bike-id",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["partner", "bikes", "your-bike-id"]
+                },
+                "description": "Get a specific bike owned by the logged-in partner."
+              },
+              "response": []
+            },
+            {
+              "name": "Update Bike",
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"name\": \"Mountain Pro (Updated)\",\n    \"photoURL\": \"https://example.com/bike_updated.jpg\",\n    \"plateNumber\": \"B 1234 XYZ\",\n    \"brand\": \"Polygon\",\n    \"year\": 2024,\n    \"machineCapacity\": \"275cc\",\n    \"transmissionType\": \"Manual\",\n    \"weekdayPricePerDay\": 160000,\n    \"weekendPricePerDay\": 210000,\n    \"stock\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/partner/bikes/your-bike-id",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["partner", "bikes", "your-bike-id"]
+                },
+                "description": "Update a bike in the partner's inventory."
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Bike",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/partner/bikes/your-bike-id",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["partner", "bikes", "your-bike-id"]
+                },
+                "description": "Delete a bike from the partner's inventory."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Manage Profile & Bank Info",
+          "item": [
+            {
+              "name": "Update Partner Profile",
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"locationName\": \"My Updated Bike Store\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/partner/profile",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["partner", "profile"]
+                },
+                "description": "Update the logged-in partner's profile information (e.g., location name)."
+              },
+              "response": []
+            },
+            {
+              "name": "Get Bank Information",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/partner/bank-info",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["partner", "bank-info"]
+                },
+                "description": "Get the logged-in partner's bank information."
+              },
+              "response": []
+            },
+            {
+              "name": "Update Bank Information",
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bankName\": \"National Bank\",\n  \"bankAccountName\": \"My Partner Store\",\n  \"bankAccountNumber\": \"5566778899\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/partner/bank-info",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["partner", "bank-info"]
+                },
+                "description": "Create or update the logged-in partner's bank information."
+              },
+              "response": []
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{jwt_token}}",
+            "type": "string"
+          }
+        ]
+      },
+      "event": []
+    },
+    {
+      "name": "Admin",
+      "description": "Endpoints for authenticated admins.",
+      "item": [
+        {
+          "name": "Verify Partner",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isVerified\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/partners/your-partner-id/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "partners", "your-partner-id", "verify"]
+            },
+            "description": "Verify a new partner, allowing them full access."
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Payment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isValid\": true,\n  \"reason\": \"Payment confirmed.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/transactions/your-transaction-id/verify-payment",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "admin",
+                "transactions",
+                "your-transaction-id",
+                "verify-payment"
+              ]
+            },
+            "description": "Verify or reject a payment for a transaction.\n\nSet `isValid` to `false` to reject a payment and provide a reason."
+          },
+          "response": []
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{jwt_token}}",
+            "type": "string"
+          }
+        ]
+      },
+      "event": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8083/api",
+      "type": "string"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string",
+      "description": "This variable is set automatically by the 'Login' request."
+    }
+  ]
+}
