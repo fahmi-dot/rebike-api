@@ -8,13 +8,13 @@ import com.doaibu.rebikeapi.dto.response.BikeResponse;
 import java.util.List;
 
 public interface BikeService {
-    BikeResponse addBike(BikeRequest bikeRequest);
+    BikeResponse addBike(BikeRequest request);
 
     List<BikeResponse> getAllBikes();
 
     BikeDetailResponse getBikeById(String id);
 
-    BikeResponse updateBike(String id, BikeRequest bikeRequest);
+    BikeResponse updateBike(String id, BikeRequest request);
 
     void deleteBike(String id);
 

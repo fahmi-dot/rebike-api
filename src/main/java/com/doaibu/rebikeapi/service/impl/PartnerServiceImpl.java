@@ -33,6 +33,7 @@ public class PartnerServiceImpl implements PartnerService {
 
             if (partnerOptional.isPresent()) {
                 Partner partner = partnerOptional.get();
+
                 partner.setLocationName(request.getLocationName());
                 partnerRepository.save(partner);
             } else {
@@ -54,6 +55,7 @@ public class PartnerServiceImpl implements PartnerService {
 
             if (partnerOptional.isPresent()) {
                 Partner partner = partnerOptional.get();
+
                 return PartnerDetailResponse.builder()
                         .bankName(partner.getBankName())
                         .bankAccountName(partner.getBankAccountName())
@@ -78,6 +80,7 @@ public class PartnerServiceImpl implements PartnerService {
 
             if (partnerOptional.isPresent()) {
                 Partner partner = partnerOptional.get();
+                
                 partner.setBankName(request.getBankName());
                 partner.setBankAccountName(request.getBankAccountName());
                 partner.setBankAccountNumber(request.getBankAccountNumber());

@@ -27,24 +27,32 @@ public class PublicController {
 
     @GetMapping("/pickup-points")
     public ResponseEntity<?> getAllPickupPoints() {
-        List<PickupPointResponse> pickupPointResponse = pickupPointService.getAllPickupPoints();
+        List<PickupPointResponse> response = pickupPointService.getAllPickupPoints();
 
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "All pickup points retrieved successfully",
-                pickupPointResponse);
+                response);
     }
 
     @GetMapping("/bikes")
     public ResponseEntity<?> getAllBikes() {
-        List<BikeResponse> bikeResponses = bikeService.getAllBikes();
-        return ResponseUtil.response(HttpStatus.OK, "All bikes retrieved successfully", bikeResponses);
+        List<BikeResponse> response = bikeService.getAllBikes();
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "All bikes retrieved successfully",
+                response);
     }
 
     @GetMapping("/bike/{bikeId}")
     public ResponseEntity<?> getBikeById(@PathVariable String bikeId) {
-        BikeDetailResponse bikeDetailResponse = bikeService.getBikeById(bikeId);
-        return ResponseUtil.response(HttpStatus.OK, "Bike retrieved successfully", bikeDetailResponse);
+        BikeDetailResponse response = bikeService.getBikeById(bikeId);
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Bike retrieved successfully",
+                response);
     }
 
 }
