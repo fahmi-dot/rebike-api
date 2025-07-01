@@ -24,7 +24,6 @@ public class CustomerController {
     @PostMapping("/transactions")
     public ResponseEntity<?> createBooking(@RequestBody TransactionRequest request) {
         TransactionDetailResponse response = transactionService.createBooking(request);
-
         return ResponseUtil.response(
                 HttpStatus.CREATED,
                 "Booking created successfully",
@@ -34,7 +33,6 @@ public class CustomerController {
     @GetMapping("/transactions")
     public ResponseEntity<?> getTransactionHistory() {
         List<TransactionResponse> response = transactionService.getTransactionHistory();
-
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Transaction history retrieved successfully",
@@ -44,7 +42,6 @@ public class CustomerController {
     @GetMapping("/transactions/{transactionId}")
     public ResponseEntity<?> getTransactionDetails(@PathVariable String transactionId) {
         TransactionDetailResponse response = transactionService.getTransactionDetails(transactionId);
-
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Transaction details retrieved successfully",
@@ -56,9 +53,7 @@ public class CustomerController {
             @RequestParam("paymentProof") MultipartFile paymentProof) {
         String paymentProofUrl = "http://example.com/payment_proofs/" + transactionId + "_"
                 + paymentProof.getOriginalFilename();
-
         transactionService.uploadPaymentProof(transactionId, paymentProofUrl);
-
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Payment proof uploaded successfully",

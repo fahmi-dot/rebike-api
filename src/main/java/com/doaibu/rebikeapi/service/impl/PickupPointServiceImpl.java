@@ -3,12 +3,11 @@ package com.doaibu.rebikeapi.service.impl;
 import com.doaibu.rebikeapi.dto.request.PickupPointRequest;
 import com.doaibu.rebikeapi.dto.response.PickupPointResponse;
 import com.doaibu.rebikeapi.entity.PickupPoint;
+import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.PickupPointRepository;
 import com.doaibu.rebikeapi.service.PickupPointService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -32,6 +31,7 @@ public class PickupPointServiceImpl implements PickupPointService {
                 .locationName(request.getLocationName())
                 .address(request.getAddress())
                 .build();
+
         pickupPointRepository.save(pickupPoint);
         return mapToPickupPointResponse(pickupPoint);
     }
@@ -39,20 +39,20 @@ public class PickupPointServiceImpl implements PickupPointService {
     @Override
     public PickupPointResponse updatePickupPoint(String id, PickupPointRequest request) {
         PickupPoint pickupPoint = pickupPointRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pickup point not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Pickup point not found."));
 
         pickupPoint.setLocationName(request.getLocationName());
         pickupPoint.setAddress(request.getAddress());
         pickupPointRepository.save(pickupPoint);
-
         return mapToPickupPointResponse(pickupPoint);
     }
 
     @Override
     public void deletePickupPoint(String id) {
         if (!pickupPointRepository.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Pickup point not found");
+            throw new CustomException.ResourceNotFoundException("Pickup point not found.");
         }
+
         pickupPointRepository.deleteById(id);
     }
 

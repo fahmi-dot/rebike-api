@@ -23,8 +23,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
 @RequestMapping(Endpoint.ADMIN)
 @RequiredArgsConstructor
@@ -48,9 +46,8 @@ public class AdminController {
 
     @PostMapping("/transactions/{transactionId}/verify-payment")
     public ResponseEntity<?> verifyPayment(@PathVariable String transactionId,
-                                           @RequestBody VerifyPaymentRequest request) {
+            @RequestBody VerifyPaymentRequest request) {
         transactionService.verifyPayment(transactionId, request.isValid(), request.getReason());
-
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Payment verification processed",
@@ -62,48 +59,72 @@ public class AdminController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int limit) {
         PagedResponse<AdminPartnerResponse> response = userService.getAllPartners(page, limit);
-        return ResponseUtil.response(HttpStatus.OK, "All partners retrieved successfully", response);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "All partners retrieved successfully",
+                response);
     }
 
     @GetMapping("/partners/{partnerId}")
     public ResponseEntity<?> getPartnerById(@PathVariable String partnerId) {
         AdminPartnerResponse response = userService.getPartnerById(partnerId);
-        return ResponseUtil.response(HttpStatus.OK, "Partner details retrieved successfully", response);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Partner details retrieved successfully",
+                response);
     }
 
     @GetMapping("/transactions")
     public ResponseEntity<?> getAllTransactions() {
         List<TransactionDetailResponse> response = transactionService.getAllTransactions();
-        return ResponseUtil.response(HttpStatus.OK, "All transactions retrieved successfully", response);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "All transactions retrieved successfully",
+                response);
     }
 
     @PostMapping("/pickup-points")
     public ResponseEntity<?> createPickupPoint(@RequestBody PickupPointRequest request) {
         PickupPointResponse response = pickupPointService.createPickupPoint(request);
-        return ResponseUtil.response(HttpStatus.CREATED, "Pickup point created successfully", response);
+        return ResponseUtil.response(
+                HttpStatus.CREATED,
+                "Pickup point created successfully",
+                response);
     }
 
     @PutMapping("/pickup-points/{pointId}")
     public ResponseEntity<?> updatePickupPoint(@PathVariable String pointId, @RequestBody PickupPointRequest request) {
         PickupPointResponse response = pickupPointService.updatePickupPoint(pointId, request);
-        return ResponseUtil.response(HttpStatus.OK, "Pickup point updated successfully", response);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Pickup point updated successfully",
+                response);
     }
 
     @DeleteMapping("/pickup-points/{pointId}")
     public ResponseEntity<?> deletePickupPoint(@PathVariable String pointId) {
         pickupPointService.deletePickupPoint(pointId);
-        return ResponseUtil.response(HttpStatus.OK, "Pickup point deleted successfully", null);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Pickup point deleted successfully",
+                null);
     }
 
     @GetMapping("/payouts")
     public ResponseEntity<?> getAllPayouts() {
         List<PayoutResponse> response = payoutService.getAllPayouts();
-        return ResponseUtil.response(HttpStatus.OK, "All payout requests retrieved", response);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "All payout requests retrieved",
+                response);
     }
 
     @PostMapping("/payouts/{payoutId}/process")
     public ResponseEntity<?> processPayout(@PathVariable String payoutId, @RequestBody ProcessPayoutRequest request) {
         payoutService.processPayout(payoutId, request);
-        return ResponseUtil.response(HttpStatus.OK, "Payout processed successfully", null);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Payout processed successfully",
+                null);
     }
 }

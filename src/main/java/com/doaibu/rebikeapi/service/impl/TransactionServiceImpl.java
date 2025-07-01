@@ -8,6 +8,7 @@ import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.entity.Bike;
 import com.doaibu.rebikeapi.entity.Transaction;
 import com.doaibu.rebikeapi.entity.User;
+import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.BikeRepository;
 import com.doaibu.rebikeapi.repository.TransactionRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
@@ -15,10 +16,8 @@ import com.doaibu.rebikeapi.service.TransactionService;
 import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.orm.ObjectOptimisticLockingFailureException; // <-- Import ditambahkan
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -39,13 +38,13 @@ public class TransactionServiceImpl implements TransactionService {
     public TransactionDetailResponse createBooking(TransactionRequest request) {
         try {
             User customer = userRepository.findByUsername(tokenHolder.getUsername())
-                    .orElseThrow(() -> new RuntimeException("Lessee not found"));
+                    .orElseThrow(() -> new CustomException.ResourceNotFoundException("Customer not found."));
 
             Bike bike = bikeRepository.findById(request.getBikeID().toString())
-                    .orElseThrow(() -> new RuntimeException("Bike not found"));
+                    .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
 
             if (bike.getStatus() != BikeStatus.AVAILABLE) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bike is not available for booking");
+                throw new CustomException.BadRequestException("Bike is not available for booking.");
             }
 
             long days = ChronoUnit.DAYS.between(request.getStartDate(), request.getEndDate()) + 1;
@@ -66,16 +65,16 @@ public class TransactionServiceImpl implements TransactionService {
 
             transactionRepository.save(transaction);
             return mapToTransactionDetailedResponse(transaction);
-
         } catch (ObjectOptimisticLockingFailureException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Maaf, motor ini baru saja dipesan oleh orang lain. Silakan coba lagi.");
+            throw new CustomException.ConflictException("Sorry, this bike has just been reserved by someone else.");
         }
     }
 
     @Override
     public List<TransactionResponse> getTransactionHistory() {
         User customer = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new RuntimeException("Customer not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Customer not found."));
+
         return transactionRepository.findByCustomer(customer).stream()
                 .map(this::mapToTransactionResponse)
                 .collect(Collectors.toList());
@@ -84,7 +83,8 @@ public class TransactionServiceImpl implements TransactionService {
     @Override
     public TransactionDetailResponse getTransactionDetails(String transactionId) {
         Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(() -> new RuntimeException("Transaction not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
+
         return mapToTransactionDetailedResponse(transaction);
     }
 
@@ -92,7 +92,8 @@ public class TransactionServiceImpl implements TransactionService {
     @Override
     public void uploadPaymentProof(String transactionId, String paymentProofUrl) {
         Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(() -> new RuntimeException("Transaction not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
+
         transaction.setPaymentStatus(PaymentStatus.PENDING_CONFIRMATION);
         transactionRepository.save(transaction);
     }
@@ -101,7 +102,8 @@ public class TransactionServiceImpl implements TransactionService {
     @Transactional
     public void verifyPayment(String transactionId, boolean isValid, String reason) {
         Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(() -> new RuntimeException("Transaction not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
+
         if (isValid) {
             transaction.setPaymentStatus(PaymentStatus.PAID);
             transaction.setBookingStatus(BookingStatus.CONFIRMED);
@@ -109,6 +111,7 @@ public class TransactionServiceImpl implements TransactionService {
             transaction.setPaymentStatus(PaymentStatus.REFUNDED);
             transaction.setBookingStatus(BookingStatus.CANCELLED);
         }
+
         transactionRepository.save(transaction);
     }
 
@@ -116,17 +119,17 @@ public class TransactionServiceImpl implements TransactionService {
     @Transactional
     public void confirmTransaction(String transactionId, BookingStatus status) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Partner not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
 
         Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
 
         if (!Objects.equals(transaction.getBike().getPartner().getId(), partner.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not authorized to modify this transaction");
+            throw new CustomException.AuthorizationException("You are not authorized to modify this transaction.");
         }
 
         if (transaction.getBookingStatus() != BookingStatus.PENDING) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only pending transactions can be confirmed or cancelled.");
+            throw new CustomException.BadRequestException("Only pending transactions can be confirmed or cancelled.");
         }
 
         if (status == BookingStatus.CONFIRMED) {
@@ -134,15 +137,17 @@ public class TransactionServiceImpl implements TransactionService {
         } else if (status == BookingStatus.CANCELLED) {
             transaction.setBookingStatus(BookingStatus.CANCELLED);
         } else {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid status provided.");
+            throw new CustomException.BadRequestException("Invalid status provided.");
         }
+
         transactionRepository.save(transaction);
     }
 
     @Override
     public List<TransactionDetailResponse> getTransactionsForPartner() {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new RuntimeException("Partner not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+
         return transactionRepository.findByBike_Partner(partner).stream()
                 .map(this::mapToTransactionDetailedResponse)
                 .collect(Collectors.toList());
@@ -158,7 +163,8 @@ public class TransactionServiceImpl implements TransactionService {
     @Override
     public FinancialSummaryResponse getFinancialSummaryForPartner() {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Partner not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+
         List<Transaction> transactions = transactionRepository.findByBike_Partner(partner);
 
         BigDecimal totalRevenue = transactions.stream()

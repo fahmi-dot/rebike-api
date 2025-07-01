@@ -28,7 +28,6 @@ public class PublicController {
     @GetMapping("/pickup-points")
     public ResponseEntity<?> getAllPickupPoints() {
         List<PickupPointResponse> response = pickupPointService.getAllPickupPoints();
-
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "All pickup points retrieved successfully",
@@ -38,7 +37,6 @@ public class PublicController {
     @GetMapping("/bikes")
     public ResponseEntity<?> getAllBikes() {
         List<BikeResponse> response = bikeService.getAllBikes();
-
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "All bikes retrieved successfully",
@@ -48,7 +46,6 @@ public class PublicController {
     @GetMapping("/bike/{bikeId}")
     public ResponseEntity<?> getBikeById(@PathVariable String bikeId) {
         BikeDetailResponse response = bikeService.getBikeById(bikeId);
-
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Bike retrieved successfully",

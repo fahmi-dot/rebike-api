@@ -27,9 +27,8 @@ public class AuthController {
     @PostMapping("/register/customer")
     public ResponseEntity<?> registerCustomer(@Valid @RequestBody RegisterCustomerRequest request) {
         RegisterResponse response = userService.registerCustomer(request);
-
         return ResponseUtil.response(
-                HttpStatus.CREATED ,
+                HttpStatus.CREATED,
                 "User registered as a Customer successfully",
                 response);
     }
@@ -37,7 +36,6 @@ public class AuthController {
     @PostMapping("/register/partner")
     public ResponseEntity<?> registerPartner(@Valid @RequestBody RegisterPartnerRequest request) {
         RegisterResponse response = userService.registerPartner(request);
-
         return ResponseUtil.response(
                 HttpStatus.CREATED,
                 "User registered as a Partner successfully",
@@ -47,27 +45,33 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         LoginResponse response = userService.login(request);
-
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "Login successfully" ,
+                "Login successfully",
                 response);
     }
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest servletRequest) {
+    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request,
+            HttpServletRequest servletRequest) {
         String feBaseUrl = servletRequest.getHeader("Origin");
         if (feBaseUrl == null) {
-            feBaseUrl = "http://localhost:5175"; // Fallback untuk development
+            feBaseUrl = "http://localhost:5175";
         }
         userService.processForgotPassword(request.getEmail(), feBaseUrl);
-        return ResponseUtil.response(HttpStatus.OK, "Link reset password telah dikirim ke email Anda.", null);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Link reset password telah dikirim ke email Anda",
+                null);
     }
 
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         userService.resetPassword(request.getToken(), request.getNewPassword());
-        return ResponseUtil.response(HttpStatus.OK, "Password berhasil direset.", null);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Password berhasil direset",
+                null);
     }
 
 }

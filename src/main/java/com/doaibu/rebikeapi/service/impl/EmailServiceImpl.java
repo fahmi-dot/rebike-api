@@ -1,5 +1,6 @@
 package com.doaibu.rebikeapi.service.impl;
 
+import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.service.EmailService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.mail.SimpleMailMessage;
@@ -21,8 +22,7 @@ public class EmailServiceImpl implements EmailService {
             message.setText(text);
             mailSender.send(message);
         } catch (Exception e) {
-            System.err.println("Gagal mengirim email: " + e.getMessage());
-            throw new RuntimeException("Gagal mengirim email verifikasi, silakan coba lagi nanti.");
+            throw new CustomException.BadRequestException("Failed to send verification email, please try again later.");
         }
     }
 }

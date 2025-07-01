@@ -26,9 +26,8 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
         if (!userRepository.existsByEmail("admin@example.com")) {
-            Role adminRole = roleService.getOrCreate(UserRole.ADMIN);
-            Set<Role> adminRoles = new HashSet<>();
-            adminRoles.add(adminRole);
+            Set<Role> adminRole = new HashSet<>();
+            adminRole.add(roleService.getOrCreate(UserRole.ADMIN));
 
             User adminUser = User.builder()
                     .firstName("Admin")
@@ -37,7 +36,7 @@ public class DataInitializer implements CommandLineRunner {
                     .email("admin@example.com")
                     .password(passwordEncoder.encode("password"))
                     .phoneNumber("081234567890")
-                    .roles(adminRoles)
+                    .roles(adminRole)
                     .createdAt(LocalDateTime.now())
                     .isAccountNonExpired(true)
                     .isAccountNonLocked(true)
@@ -48,9 +47,8 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         if (!userRepository.existsByEmail("mitra@example.com")) {
-            Role partnerRole = roleService.getOrCreate(UserRole.PARTNER);
-            Set<Role> partnerRoles = new HashSet<>();
-            partnerRoles.add(partnerRole);
+            Set<Role> partnerRole = new HashSet<>();
+            partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
 
             User partnerUser = User.builder()
                     .firstName("Mitra")
@@ -59,7 +57,7 @@ public class DataInitializer implements CommandLineRunner {
                     .email("mitra@example.com")
                     .password(passwordEncoder.encode("password"))
                     .phoneNumber("089876543210")
-                    .roles(partnerRoles)
+                    .roles(partnerRole)
                     .createdAt(LocalDateTime.now())
                     .isAccountNonExpired(true)
                     .isAccountNonLocked(true)
@@ -81,9 +79,8 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         if (!userRepository.existsByEmail("iambaehaqi@gmail.com")) {
-            Role partnerRole = roleService.getOrCreate(UserRole.PARTNER);
-            Set<Role> partnerRoles = new HashSet<>();
-            partnerRoles.add(partnerRole);
+            Set<Role> partnerRole = new HashSet<>();
+            partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
 
             User partnerUser = User.builder()
                     .firstName("Mitra")
@@ -92,7 +89,7 @@ public class DataInitializer implements CommandLineRunner {
                     .email("iambaehaqi@gmail.com")
                     .password(passwordEncoder.encode("password"))
                     .phoneNumber("089876543210")
-                    .roles(partnerRoles)
+                    .roles(partnerRole)
                     .createdAt(LocalDateTime.now())
                     .isAccountNonExpired(true)
                     .isAccountNonLocked(true)

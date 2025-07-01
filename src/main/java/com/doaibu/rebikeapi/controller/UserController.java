@@ -26,6 +26,9 @@ public class UserController {
     public ResponseEntity<?> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
         String username = tokenHolder.getUsername();
         userService.changePassword(username, request);
-        return ResponseUtil.response(HttpStatus.OK, "Password changed successfully", null);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Password changed successfully",
+                null);
     }
 }

@@ -6,15 +6,14 @@ import com.doaibu.rebikeapi.dto.response.BikeDetailResponse;
 import com.doaibu.rebikeapi.dto.response.BikeResponse;
 import com.doaibu.rebikeapi.entity.Bike;
 import com.doaibu.rebikeapi.entity.User;
+import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.BikeRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.service.BikeService;
 import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Objects;
@@ -32,7 +31,7 @@ public class BikeServiceImpl implements BikeService {
     @Transactional
     public BikeResponse addBike(BikeRequest request) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found."));
 
         Bike bike = mapToBike(request);
         bike.setPartner(partner);
@@ -52,7 +51,7 @@ public class BikeServiceImpl implements BikeService {
     @Override
     public BikeDetailResponse getBikeById(String id) {
         Bike bike = bikeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Bike not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
 
         return mapToBikeDetailResponse(bike);
     }
@@ -61,7 +60,7 @@ public class BikeServiceImpl implements BikeService {
     @Transactional
     public BikeResponse updateBike(String id, BikeRequest request) {
         Bike bike = bikeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Bike not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
 
         bike.setName(request.getName());
         bike.setPhotoURL(request.getPhotoURL());
@@ -104,18 +103,17 @@ public class BikeServiceImpl implements BikeService {
     @Transactional
     public BikeResponse updateBikeStatus(String bikeId, BikeStatus status) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Partner not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found"));
 
         Bike bike = bikeRepository.findById(bikeId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bike not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found"));
 
         if (!Objects.equals(bike.getPartner().getId(), partner.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not authorized to modify this bike");
+            throw new CustomException.AuthorizationException("You are not authorized to modify this bike");
         }
 
         bike.setStatus(status);
         bikeRepository.save(bike);
-
         return mapToBikeResponse(bike);
     }
 

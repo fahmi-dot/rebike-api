@@ -5,6 +5,7 @@ import com.doaibu.rebikeapi.dto.request.PartnerUpdateRequest;
 import com.doaibu.rebikeapi.dto.response.PartnerDetailResponse;
 import com.doaibu.rebikeapi.entity.Partner;
 import com.doaibu.rebikeapi.entity.User;
+import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.PartnerRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.service.PartnerService;
@@ -37,10 +38,10 @@ public class PartnerServiceImpl implements PartnerService {
                 partner.setLocationName(request.getLocationName());
                 partnerRepository.save(partner);
             } else {
-                throw new RuntimeException("Partner not found for the authenticated user.");
+                throw new CustomException.ResourceNotFoundException("Partner not found for the authenticated user.");
             }
         } else {
-            throw new RuntimeException("User not found.");
+            throw new CustomException.ResourceNotFoundException("User not found.");
         }
     }
 
@@ -62,10 +63,10 @@ public class PartnerServiceImpl implements PartnerService {
                         .bankAccountNumber(partner.getBankAccountNumber())
                         .build();
             } else {
-                throw new RuntimeException("Partner not found for the authenticated user.");
+                throw new CustomException.ResourceNotFoundException("Partner not found for the authenticated user.");
             }
         } else {
-            throw new RuntimeException("User not found.");
+            throw new CustomException.ResourceNotFoundException("User not found.");
         }
     }
 
@@ -86,10 +87,10 @@ public class PartnerServiceImpl implements PartnerService {
                 partner.setBankAccountNumber(request.getBankAccountNumber());
                 partnerRepository.save(partner);
             } else {
-                throw new RuntimeException("Partner not found for the authenticated user.");
+                throw new CustomException.ResourceNotFoundException("Partner not found for the authenticated user.");
             }
         } else {
-            throw new RuntimeException("User not found.");
+            throw new CustomException.ResourceNotFoundException("User not found.");
         }
     }
 }

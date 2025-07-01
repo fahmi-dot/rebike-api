@@ -54,7 +54,7 @@ public class UserServiceImpl implements UserService {
     public RegisterResponse registerCustomer(RegisterCustomerRequest request) {
         if (request.getEmail() == null || request.getEmail().isBlank() ||
                 request.getPassword() == null || request.getPassword().isBlank()) {
-            throw new CustomException.BadRequestException("Email and password are required");
+            throw new CustomException.BadRequestException("Email and password are required.");
         }
 
         if (userRepository.existsByEmail(request.getEmail())) {
@@ -65,13 +65,12 @@ public class UserServiceImpl implements UserService {
                     .collect(Collectors.toSet());
 
             if (roleNames.contains(UserRole.CUSTOMER)) {
-                throw new CustomException.ConflictException("Email already in use as customer");
+                throw new CustomException.ConflictException("Email already in use as customer.");
             }
 
             roles.add(roleService.getOrCreate(UserRole.CUSTOMER));
             user.setRoles(roles);
             userRepository.save(user);
-
             return mapToRegisterResponse(user);
         }
 
@@ -80,7 +79,6 @@ public class UserServiceImpl implements UserService {
 
         User user = mapToCustomer(request, customerRole);
         userRepository.save(user);
-
         return mapToRegisterResponse(user);
     }
 
@@ -89,7 +87,7 @@ public class UserServiceImpl implements UserService {
     public RegisterResponse registerPartner(RegisterPartnerRequest request) {
         if (request.getEmail() == null || request.getEmail().isBlank() ||
                 request.getPassword() == null || request.getPassword().isBlank()) {
-            throw new CustomException.BadRequestException("Email and password are required");
+            throw new CustomException.BadRequestException("Email and password are required.");
         }
 
         if (userRepository.existsByEmail(request.getEmail())) {
@@ -118,16 +116,13 @@ public class UserServiceImpl implements UserService {
 
             user.setPartnerDetail(partner);
             userRepository.save(user);
-
             return mapToRegisterResponse(user);
         }
-
         Set<Role> partnerRole = new HashSet<>();
         partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
 
         User user = mapToPartner(request, partnerRole);
         userRepository.save(user);
-
         return mapToRegisterResponse(user);
     }
 
@@ -135,16 +130,15 @@ public class UserServiceImpl implements UserService {
     public LoginResponse login(LoginRequest request) {
         if (request.getEmail() == null || request.getEmail().isBlank() ||
                 request.getPassword() == null || request.getPassword().isBlank()) {
-            throw new CustomException.BadRequestException("Email and password are required");
+            throw new CustomException.BadRequestException("Email and password are required.");
         }
 
         User user = userRepository.findByEmail(request.getEmail());
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new CustomException.AuthenticationException("Invalid credentials");
+            throw new CustomException.AuthenticationException("Invalid credentials.");
         }
 
         String token = jwtUtil.generateToken(user.getUsername(), user.getAuthorities());
-
         return LoginResponse.builder()
                 .roles(user.getRoles().stream().map(Role::getName).collect(Collectors.toSet()))
                 .token(token)
@@ -155,7 +149,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void verifyPartner(String partnerId, boolean isVerified) {
         Partner partner = partnerRepository.findById(partnerId)
-                .orElseThrow(() -> new RuntimeException("Partner not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
 
         partner.setVerified(isVerified);
         partnerRepository.save(partner);
@@ -165,10 +159,9 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public PagedResponse<AdminPartnerResponse> getAllPartners(int page, int limit) {
         Pageable pageable = PageRequest.of(page, limit);
-        Role partnerRole = roleService.getOrCreate(UserRole.PARTNER);
-        Set<Role> roles = new HashSet<>();
-        roles.add(partnerRole);
 
+        Set<Role> roles = new HashSet<>();
+        roles.add(roleService.getOrCreate(UserRole.PARTNER));
         Page<User> userPage = userRepository.findByRolesIn(roles, pageable);
 
         List<AdminPartnerResponse> partnerResponses = userPage.getContent().stream()
@@ -187,11 +180,12 @@ public class UserServiceImpl implements UserService {
     @Override
     public AdminPartnerResponse getPartnerById(String partnerId) {
         User user = userRepository.findById(partnerId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Partner not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
 
         if (user.getRoles().stream().noneMatch(role -> role.getName().equals(UserRole.PARTNER))) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User is not a partner");
+            throw new CustomException.BadRequestException("User is not a partner.");
         }
+
         return mapToAdminPartnerResponse(user);
     }
 
@@ -199,13 +193,15 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void changePassword(String username, ChangePasswordRequest request) {
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password lama tidak sesuai.");
         }
 
         if (!request.getNewPassword().equals(request.getConfirmPassword())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password baru dan konfirmasi password tidak cocok.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Password baru dan konfirmasi password tidak cocok.");
         }
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
@@ -235,7 +231,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void resetPassword(String token, String newPassword) {
         User user = userRepository.findByResetPasswordToken(token)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token tidak valid atau telah digunakan."));
+                .orElseThrow(() -> new CustomException.BadRequestException("Token tidak valid atau telah digunakan."));
 
         if (user.getResetPasswordTokenExpiry().isBefore(LocalDateTime.now())) {
             user.setResetPasswordToken(null);
@@ -282,6 +278,7 @@ public class UserServiceImpl implements UserService {
                 .isCredentialsNonExpired(true)
                 .isEnabled(true)
                 .build();
+
         Partner partner = Partner.builder()
                 .user(user)
                 .locationName(request.getLocationName())
@@ -289,6 +286,7 @@ public class UserServiceImpl implements UserService {
                 .bankAccountNumber(request.getBankAccountNumber())
                 .bankName(request.getBankName())
                 .build();
+
         user.setPartnerDetail(partner);
         return user;
     }
@@ -302,7 +300,6 @@ public class UserServiceImpl implements UserService {
 
     private AdminPartnerResponse mapToAdminPartnerResponse(User user) {
         Partner partnerDetails = user.getPartnerDetail();
-
         return AdminPartnerResponse.builder()
                 .id(user.getId())
                 .name(user.getFirstName() + " " + user.getLastName())

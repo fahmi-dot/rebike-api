@@ -9,16 +9,15 @@ import com.doaibu.rebikeapi.entity.Partner;
 import com.doaibu.rebikeapi.entity.Payout;
 import com.doaibu.rebikeapi.entity.Transaction;
 import com.doaibu.rebikeapi.entity.User;
+import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.PayoutRepository;
 import com.doaibu.rebikeapi.repository.TransactionRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.service.PayoutService;
 import com.doaibu.rebikeapi.util.TokenHolder;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -38,11 +37,12 @@ public class PayoutServiceImpl implements PayoutService {
     @Transactional
     public PayoutResponse requestPayout(PayoutRequest request) {
         User partnerUser = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Partner not found"));
-        Partner partnerDetails = partnerUser.getPartnerDetail();
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+        
+                Partner partnerDetails = partnerUser.getPartnerDetail();
 
         if (partnerDetails.getBankName() == null || partnerDetails.getBankAccountNumber() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informasi bank belum lengkap. Harap lengkapi di profil Anda.");
+            throw new CustomException.BadRequestException("Bank information is incomplete. Please complete it in your profile.");
         }
 
         BigDecimal totalRevenue = transactionRepository.findByBike_Partner(partnerUser).stream()
@@ -58,11 +58,11 @@ public class PayoutServiceImpl implements PayoutService {
         BigDecimal availableBalance = totalRevenue.subtract(totalPaidOut);
 
         if (request.getAmount().compareTo(availableBalance) > 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jumlah pencairan melebihi saldo yang tersedia. Saldo: Rp " + availableBalance);
+            throw new CustomException.BadRequestException("The withdrawal amount exceeds the available balance. Balance is IDR " + availableBalance);
         }
 
         if (request.getAmount().compareTo(BigDecimal.valueOf(10000)) < 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jumlah pencairan minimum adalah Rp 10.000.");
+            throw new CustomException.BadRequestException("The minimum withdrawal amount is IDR 10.000");
         }
 
         String bankDetails = String.format("%s - %s a/n %s",
@@ -86,10 +86,10 @@ public class PayoutServiceImpl implements PayoutService {
     @Transactional
     public void processPayout(String payoutId, ProcessPayoutRequest request) {
         Payout payout = payoutRepository.findById(payoutId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payout request not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Payout request not found."));
 
         if (payout.getStatus() != PayoutStatus.PENDING) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This payout has already been processed.");
+            throw new CustomException.BadRequestException("This payout has already been processed.");
         }
 
         payout.setStatus(request.getStatus());
@@ -101,8 +101,9 @@ public class PayoutServiceImpl implements PayoutService {
     @Override
     public List<PayoutResponse> getPayoutsForPartner() {
         User partnerUser = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Partner not found"));
-        return payoutRepository.findByPartnerOrderByRequestedAtDesc(partnerUser).stream()
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+        
+                return payoutRepository.findByPartnerOrderByRequestedAtDesc(partnerUser).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
