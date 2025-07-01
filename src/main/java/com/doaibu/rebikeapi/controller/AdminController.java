@@ -5,15 +5,9 @@ import com.doaibu.rebikeapi.dto.request.PickupPointRequest;
 import com.doaibu.rebikeapi.dto.request.ProcessPayoutRequest;
 import com.doaibu.rebikeapi.dto.request.VerifyPartnerRequest;
 import com.doaibu.rebikeapi.dto.request.VerifyPaymentRequest;
-import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
-import com.doaibu.rebikeapi.dto.response.PayoutResponse;
-import com.doaibu.rebikeapi.dto.response.PickupPointResponse;
-import com.doaibu.rebikeapi.dto.response.TransactionDetailResponse;
+import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
-import com.doaibu.rebikeapi.service.PayoutService;
-import com.doaibu.rebikeapi.service.PickupPointService;
-import com.doaibu.rebikeapi.service.UserService;
-import com.doaibu.rebikeapi.service.TransactionService;
+import com.doaibu.rebikeapi.service.*;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
 
@@ -32,6 +26,7 @@ public class AdminController {
     private final TransactionService transactionService;
     private final PickupPointService pickupPointService;
     private final PayoutService payoutService;
+    private final AdminDashboardService adminDashboardService;
 
     @PostMapping("/partners/{partnerId}/verify")
     public ResponseEntity<?> verifyPartner(@PathVariable String partnerId,
@@ -126,5 +121,14 @@ public class AdminController {
                 HttpStatus.OK,
                 "Payout processed successfully",
                 null);
+    }
+
+    @GetMapping("/dashboard/summary")
+    public ResponseEntity<?> getDashboardSummary() {
+        DashboardSummaryResponse response = adminDashboardService.getDashboardSummary();
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Dashboard summary retrieved successfully",
+                response);
     }
 }

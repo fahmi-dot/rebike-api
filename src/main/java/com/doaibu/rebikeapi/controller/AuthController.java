@@ -6,6 +6,7 @@ import com.doaibu.rebikeapi.dto.response.LoginResponse;
 import com.doaibu.rebikeapi.dto.response.RegisterResponse;
 import com.doaibu.rebikeapi.service.UserService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
+import com.doaibu.rebikeapi.dto.request.VerifyOtpRequest;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -56,7 +57,7 @@ public class AuthController {
             HttpServletRequest servletRequest) {
         String feBaseUrl = servletRequest.getHeader("Origin");
         if (feBaseUrl == null) {
-            feBaseUrl = "http://localhost:5175";
+            feBaseUrl = "http://localhost:5173";
         }
         userService.processForgotPassword(request.getEmail(), feBaseUrl);
         return ResponseUtil.response(
@@ -71,6 +72,15 @@ public class AuthController {
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Password berhasil direset",
+                null);
+    }
+
+    @PostMapping("/verify-email")
+    public ResponseEntity<?> verifyEmail(@Valid @RequestBody VerifyOtpRequest request) {
+        userService.verifyEmailOtp(request.getEmail(), request.getOtp());
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Email berhasil diverifikasi.",
                 null);
     }
 

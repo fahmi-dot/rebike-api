@@ -27,4 +27,8 @@ public interface UserService {
     void resetPassword(String token, String newPassword);
 
     PagedResponse<AdminPartnerResponse> getAllPartners(int page, int limit);
+
+    void verifyEmailOtp(String email, String otp);
+
+    void resendVerificationOtp(String email);
 }

@@ -21,8 +21,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
+import java.time.Month;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -197,6 +200,33 @@ public class TransactionServiceImpl implements TransactionService {
                 .totalRevenue(totalRevenue)
                 .totalCompletedTransactions(totalCompleted)
                 .totalPendingTransactions(totalPending)
+                .build();
+    }
+
+    @Override
+    public RevenueTrendResponse getRevenueTrendForPartner() {
+        User partner = userRepository.findByUsername(tokenHolder.getUsername())
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+        List<Transaction> transactions = transactionRepository.findByBike_Partner(partner);
+
+        Map<Month, BigDecimal> monthlyRevenue = transactions.stream()
+                .filter(t -> t.getBookingStatus() == BookingStatus.COMPLETED)
+                .collect(Collectors.groupingBy(
+                        t -> t.getStartDate().getMonth(),
+                        Collectors.mapping(Transaction::getTotalCost, Collectors.reducing(BigDecimal.ZERO, BigDecimal::add))
+                ));
+
+        List<String> labels = Arrays.asList("Jan", "Feb", "Mar", "Apr", "Mei", "Jun");
+        List<BigDecimal> data = labels.stream()
+                .map(monthStr -> {
+                    Month month = Month.valueOf(monthStr.toUpperCase());
+                    return monthlyRevenue.getOrDefault(month, BigDecimal.ZERO);
+                })
+                .collect(Collectors.toList());
+
+        return RevenueTrendResponse.builder()
+                .labels(labels)
+                .data(data)
                 .build();
     }
 

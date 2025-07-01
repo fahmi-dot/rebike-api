@@ -2,10 +2,8 @@ package com.doaibu.rebikeapi.service;
 
 import com.doaibu.rebikeapi.constant.BookingStatus;
 import com.doaibu.rebikeapi.dto.request.TransactionRequest;
-import com.doaibu.rebikeapi.dto.response.FinancialSummaryResponse;
-import com.doaibu.rebikeapi.dto.response.MidtransChargeResponse;
-import com.doaibu.rebikeapi.dto.response.TransactionDetailResponse;
-import com.doaibu.rebikeapi.dto.response.TransactionResponse;
+import com.doaibu.rebikeapi.dto.response.*;
+
 import java.util.List;
 
 public interface TransactionService {
@@ -26,4 +24,6 @@ public interface TransactionService {
     void confirmTransaction(String transactionId, BookingStatus status);
 
     FinancialSummaryResponse getFinancialSummaryForPartner();
+
+    RevenueTrendResponse getRevenueTrendForPartner();
 }

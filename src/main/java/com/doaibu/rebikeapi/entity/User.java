@@ -30,7 +30,7 @@ public class User implements UserDetails {
     @Column(nullable = false, unique = true)
     private String username;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String email;
 
     @Column(nullable = false)
@@ -61,7 +61,16 @@ public class User implements UserDetails {
     private boolean isCredentialsNonExpired;
 
     @Column(name = "is_enabled")
-    private boolean isEnabled;
+    private boolean isEnabled = false;
+
+    @Column(name = "is_email_verified")
+    private boolean isEmailVerified = false;
+
+    @Column(name = "verification_otp")
+    private String verificationOtp;
+
+    @Column(name = "otp_expiry_time")
+    private LocalDateTime otpExpiryTime;
 
     @Column(name = "reset_password_token")
     private String resetPasswordToken;
@@ -93,32 +102,20 @@ public class User implements UserDetails {
     }
 
     @Override
-    public String getUsername() {
-        return username;
-    }
+    public String getUsername() { return username; }
 
     @Override
-    public String getPassword() {
-        return password;
-    }
+    public String getPassword() { return password; }
 
     @Override
-    public boolean isAccountNonExpired() {
-        return isAccountNonExpired;
-    }
+    public boolean isAccountNonExpired() { return isAccountNonExpired; }
 
     @Override
-    public boolean isAccountNonLocked() {
-        return isAccountNonLocked;
-    }
+    public boolean isAccountNonLocked() { return isAccountNonLocked; }
 
     @Override
-    public boolean isCredentialsNonExpired() {
-        return isCredentialsNonExpired;
-    }
+    public boolean isCredentialsNonExpired() { return isCredentialsNonExpired; }
 
     @Override
-    public boolean isEnabled() {
-        return isEnabled;
-    }
+    public boolean isEnabled() { return isEnabled; }
 }

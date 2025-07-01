@@ -30,11 +30,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -46,38 +44,55 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final PartnerRepository partnerRepository;
     private final EmailService emailService;
-
     private final JwtUtil jwtUtil;
+    private final Random random = new SecureRandom();
+
+    private String generateOtp() {
+        return String.format("%06d", random.nextInt(999999));
+    }
+
+    private void sendVerificationEmail(User user, String otp) {
+        String emailText = "Terima kasih telah mendaftar di Rebike. Gunakan kode OTP ini untuk verifikasi email Anda: \n\n"
+                + otp + "\n\n"
+                + "Kode ini akan kedaluwarsa dalam 10 menit.";
+        emailService.sendEmail(user.getEmail(), "Verifikasi Email Rebike", emailText);
+    }
+
+    private User buildUser(String firstName, String lastName, String username, String email, String password, String phoneNumber, Set<Role> roles) {
+        String otp = generateOtp();
+
+        User user = User.builder()
+                .firstName(firstName)
+                .lastName(lastName)
+                .username(username)
+                .email(email)
+                .password(passwordEncoder.encode(password))
+                .phoneNumber(phoneNumber)
+                .roles(roles)
+                .createdAt(LocalDateTime.now())
+                .isAccountNonExpired(true)
+                .isAccountNonLocked(true)
+                .isCredentialsNonExpired(true)
+                .isEnabled(false)
+                .isEmailVerified(false)
+                .verificationOtp(passwordEncoder.encode(otp))
+                .otpExpiryTime(LocalDateTime.now().plusMinutes(10))
+                .build();
+
+        sendVerificationEmail(user, otp);
+        return user;
+    }
 
     @Override
     @Transactional
     public RegisterResponse registerCustomer(RegisterCustomerRequest request) {
-        if (request.getEmail() == null || request.getEmail().isBlank() ||
-                request.getPassword() == null || request.getPassword().isBlank()) {
-            throw new CustomException.BadRequestException("Email and password are required.");
-        }
-
         if (userRepository.existsByEmail(request.getEmail())) {
-            User user = userRepository.findByEmail(request.getEmail());
-            Set<Role> roles = user.getRoles();
-            Set<UserRole> roleNames = roles.stream()
-                    .map(Role::getName)
-                    .collect(Collectors.toSet());
-
-            if (roleNames.contains(UserRole.CUSTOMER)) {
-                throw new CustomException.ConflictException("Email already in use as customer.");
-            }
-
-            roles.add(roleService.getOrCreate(UserRole.CUSTOMER));
-            user.setRoles(roles);
-            userRepository.save(user);
-            return mapToRegisterResponse(user);
+            throw new CustomException.ConflictException("Email sudah terdaftar.");
         }
-
         Set<Role> customerRole = new HashSet<>();
         customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
 
-        User user = mapToCustomer(request, customerRole);
+        User user = buildUser(request.getFirstName(), request.getLastName(), request.getUsername(), request.getEmail(), request.getPassword(), request.getPhoneNumber(), customerRole);
         userRepository.save(user);
         return mapToRegisterResponse(user);
     }
@@ -85,57 +100,66 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public RegisterResponse registerPartner(RegisterPartnerRequest request) {
-        if (request.getEmail() == null || request.getEmail().isBlank() ||
-                request.getPassword() == null || request.getPassword().isBlank()) {
-            throw new CustomException.BadRequestException("Email and password are required.");
-        }
-
         if (userRepository.existsByEmail(request.getEmail())) {
-            User user = userRepository.findByEmail(request.getEmail());
-            Set<Role> roles = user.getRoles();
-            Set<UserRole> roleNames = roles.stream()
-                    .map(Role::getName)
-                    .collect(Collectors.toSet());
-
-            System.out.println(roleNames);
-
-            if (roleNames.contains(UserRole.PARTNER)) {
-                throw new CustomException.ConflictException("Email already in use as partner");
-            }
-
-            roles.add(roleService.getOrCreate(UserRole.PARTNER));
-            user.setRoles(roles);
-
-            Partner partner = Partner.builder()
-                    .user(user)
-                    .locationName(request.getLocationName())
-                    .bankAccountName(request.getBankAccountName())
-                    .bankAccountNumber(request.getBankAccountNumber())
-                    .bankName(request.getBankName())
-                    .build();
-
-            user.setPartnerDetail(partner);
-            userRepository.save(user);
-            return mapToRegisterResponse(user);
+            throw new CustomException.ConflictException("Email sudah terdaftar.");
         }
         Set<Role> partnerRole = new HashSet<>();
         partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
 
-        User user = mapToPartner(request, partnerRole);
+        User user = buildUser(request.getFirstName(), request.getLastName(), request.getUsername(), request.getEmail(), request.getPassword(), request.getPhoneNumber(), partnerRole);
+
+        Partner partner = Partner.builder()
+                .user(user)
+                .locationName(request.getLocationName())
+                .bankAccountName(request.getBankAccountName())
+                .bankAccountNumber(request.getBankAccountNumber())
+                .bankName(request.getBankName())
+                .isVerified(false)
+                .build();
+        user.setPartnerDetail(partner);
+
         userRepository.save(user);
         return mapToRegisterResponse(user);
     }
 
     @Override
-    public LoginResponse login(LoginRequest request) {
-        if (request.getEmail() == null || request.getEmail().isBlank() ||
-                request.getPassword() == null || request.getPassword().isBlank()) {
-            throw new CustomException.BadRequestException("Email and password are required.");
+    @Transactional
+    public void verifyEmailOtp(String email, String otp) {
+        User user = userRepository.findByEmail(email);
+        if (user == null) {
+            throw new CustomException.ResourceNotFoundException("Pengguna tidak ditemukan.");
         }
+        if (user.isEmailVerified()) {
+            throw new CustomException.BadRequestException("Email sudah diverifikasi.");
+        }
+        if (user.getOtpExpiryTime().isBefore(LocalDateTime.now())) {
+            throw new CustomException.BadRequestException("Kode OTP telah kedaluwarsa.");
+        }
+        if (!passwordEncoder.matches(otp, user.getVerificationOtp())) {
+            throw new CustomException.BadRequestException("Kode OTP tidak valid.");
+        }
+        user.setEmailVerified(true);
+        user.setEnabled(true);
+        user.setVerificationOtp(null);
+        user.setOtpExpiryTime(null);
+        userRepository.save(user);
+    }
 
+    @Override
+    public void resendVerificationOtp(String email) {
+    }
+
+    @Override
+    public LoginResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(request.getEmail());
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new CustomException.AuthenticationException("Invalid credentials.");
+            throw new CustomException.AuthenticationException("Email atau password salah.");
+        }
+        if (!user.isEmailVerified()) {
+            throw new CustomException.AuthorizationException("Email belum diverifikasi. Silakan cek email Anda untuk OTP.");
+        }
+        if (!user.isEnabled()) {
+            throw new CustomException.AuthorizationException("Akun Anda dinonaktifkan.");
         }
 
         String token = jwtUtil.generateToken(user.getUsername(), user.getAuthorities());
@@ -212,17 +236,18 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void processForgotPassword(String email, String feBaseUrl) {
         User user = userRepository.findByEmail(email);
-
-        String token = UUID.randomUUID().toString();
-        user.setResetPasswordToken(token);
-        user.setResetPasswordTokenExpiry(LocalDateTime.now().plusHours(1));
+        if (user == null) {
+            throw new CustomException.ResourceNotFoundException("Email tidak terdaftar.");
+        }
+        String otp = generateOtp();
+        user.setResetPasswordToken(passwordEncoder.encode(otp));
+        user.setResetPasswordTokenExpiry(LocalDateTime.now().plusMinutes(10));
         userRepository.save(user);
 
-        String resetLink = feBaseUrl + "/reset-password/" + token;
-        String emailText = "Anda menerima email ini karena Anda (atau orang lain) meminta untuk mereset password akun Rebike Anda.\n\n"
-                + "Silakan klik link di bawah ini, atau salin dan tempel ke browser Anda untuk menyelesaikan proses:\n\n"
-                + resetLink + "\n\n"
-                + "Jika Anda tidak meminta ini, abaikan email ini dan password Anda akan tetap tidak berubah.";
+        String emailText = "Anda menerima email ini karena ada permintaan untuk mereset password akun Rebike Anda.\n\n"
+                + "Gunakan kode OTP ini untuk melanjutkan proses: \n\n"
+                + otp + "\n\n"
+                + "Jika Anda tidak meminta ini, abaikan email ini.";
 
         emailService.sendEmail(user.getEmail(), "Reset Password Akun Rebike", emailText);
     }
@@ -230,17 +255,25 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public void resetPassword(String token, String newPassword) {
-        User user = userRepository.findByResetPasswordToken(token)
-                .orElseThrow(() -> new CustomException.BadRequestException("Token tidak valid atau telah digunakan."));
+        String email = token;
+        String[] parts = newPassword.split(":", 2);
+        String otp = parts[0];
+        String actualNewPassword = parts[1];
 
-        if (user.getResetPasswordTokenExpiry().isBefore(LocalDateTime.now())) {
-            user.setResetPasswordToken(null);
-            user.setResetPasswordTokenExpiry(null);
-            userRepository.save(user);
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token telah kedaluwarsa.");
+        User user = userRepository.findByEmail(email);
+        if (user == null) {
+            throw new CustomException.ResourceNotFoundException("Pengguna tidak ditemukan.");
         }
 
-        user.setPassword(passwordEncoder.encode(newPassword));
+        if (user.getResetPasswordToken() == null || user.getResetPasswordTokenExpiry().isBefore(LocalDateTime.now())) {
+            throw new CustomException.BadRequestException("Kode OTP tidak valid atau telah kedaluwarsa.");
+        }
+
+        if (!passwordEncoder.matches(otp, user.getResetPasswordToken())) {
+            throw new CustomException.BadRequestException("Kode OTP salah.");
+        }
+
+        user.setPassword(passwordEncoder.encode(actualNewPassword));
         user.setResetPasswordToken(null);
         user.setResetPasswordTokenExpiry(null);
         userRepository.save(user);

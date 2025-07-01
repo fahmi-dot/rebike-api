@@ -153,4 +153,14 @@ public class PartnerController {
                 "Payout request submitted",
                 response);
     }
+
+    @GetMapping("/dashboard/revenue-trend")
+    public ResponseEntity<?> getRevenueTrend() {
+        RevenueTrendResponse response = transactionService.getRevenueTrendForPartner();
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Revenue trend retrieved successfully",
+                response
+        );
+    }
 }
