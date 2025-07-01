@@ -3,6 +3,7 @@ package com.doaibu.rebikeapi.service.impl;
 import com.doaibu.rebikeapi.constant.BikeStatus;
 import com.doaibu.rebikeapi.constant.BookingStatus;
 import com.doaibu.rebikeapi.constant.PaymentStatus;
+import com.doaibu.rebikeapi.dto.request.CreatePaymentRequest;
 import com.doaibu.rebikeapi.dto.request.TransactionRequest;
 import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.entity.Bike;
@@ -12,6 +13,7 @@ import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.BikeRepository;
 import com.doaibu.rebikeapi.repository.TransactionRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
+import com.doaibu.rebikeapi.service.MidtransService;
 import com.doaibu.rebikeapi.service.TransactionService;
 import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.transaction.Transactional;
@@ -29,13 +31,14 @@ import java.util.stream.Collectors;
 public class TransactionServiceImpl implements TransactionService {
 
     private final TransactionRepository transactionRepository;
+    private final MidtransService midtransService;
     private final BikeRepository bikeRepository;
     private final UserRepository userRepository;
     private final TokenHolder tokenHolder;
 
     @Override
     @Transactional
-    public TransactionDetailResponse createBooking(TransactionRequest request) {
+    public MidtransChargeResponse createBooking(TransactionRequest request) {
         try {
             User customer = userRepository.findByUsername(tokenHolder.getUsername())
                     .orElseThrow(() -> new CustomException.ResourceNotFoundException("Customer not found."));
@@ -64,7 +67,17 @@ public class TransactionServiceImpl implements TransactionService {
                     .build();
 
             transactionRepository.save(transaction);
-            return mapToTransactionDetailedResponse(transaction);
+
+            CreatePaymentRequest payRequest = CreatePaymentRequest.builder()
+                    .orderId(transaction.getId())
+                    .grossAmount(baseCost)
+                    .customerName(customer.getFirstName() + " " + customer.getLastName())
+                    .customerEmail(customer.getEmail())
+                    .bank("BRI")
+                    .build();
+
+
+            return midtransService.createTransaction(payRequest);
         } catch (ObjectOptimisticLockingFailureException e) {
             throw new CustomException.ConflictException("Sorry, this bike has just been reserved by someone else.");
         }

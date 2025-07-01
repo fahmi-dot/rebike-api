@@ -78,6 +78,28 @@ public class DataInitializer implements CommandLineRunner {
             userRepository.save(partnerUser);
         }
 
+        if (!userRepository.existsByEmail("customer@example.com")) {
+            Set<Role> customerRole = new HashSet<>();
+            customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
+
+            User customerUser = User.builder()
+                    .firstName("Customer")
+                    .lastName("Satu")
+                    .username("customer")
+                    .email("customer@example.com")
+                    .password(passwordEncoder.encode("password"))
+                    .phoneNumber("089876543217")
+                    .roles(customerRole)
+                    .createdAt(LocalDateTime.now())
+                    .isAccountNonExpired(true)
+                    .isAccountNonLocked(true)
+                    .isCredentialsNonExpired(true)
+                    .isEnabled(true)
+                    .build();
+
+            userRepository.save(customerUser);
+        }
+
         if (!userRepository.existsByEmail("iambaehaqi@gmail.com")) {
             Set<Role> partnerRole = new HashSet<>();
             partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));

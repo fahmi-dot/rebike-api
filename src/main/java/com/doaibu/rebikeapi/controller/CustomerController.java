@@ -2,6 +2,7 @@ package com.doaibu.rebikeapi.controller;
 
 import com.doaibu.rebikeapi.constant.Endpoint;
 import com.doaibu.rebikeapi.dto.request.TransactionRequest;
+import com.doaibu.rebikeapi.dto.response.MidtransChargeResponse;
 import com.doaibu.rebikeapi.dto.response.TransactionDetailResponse;
 import com.doaibu.rebikeapi.dto.response.TransactionResponse;
 import com.doaibu.rebikeapi.service.TransactionService;
@@ -23,7 +24,7 @@ public class CustomerController {
 
     @PostMapping("/transactions")
     public ResponseEntity<?> createBooking(@RequestBody TransactionRequest request) {
-        TransactionDetailResponse response = transactionService.createBooking(request);
+        MidtransChargeResponse response = transactionService.createBooking(request);
         return ResponseUtil.response(
                 HttpStatus.CREATED,
                 "Booking created successfully",

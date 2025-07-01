@@ -3,12 +3,13 @@ package com.doaibu.rebikeapi.service;
 import com.doaibu.rebikeapi.constant.BookingStatus;
 import com.doaibu.rebikeapi.dto.request.TransactionRequest;
 import com.doaibu.rebikeapi.dto.response.FinancialSummaryResponse;
+import com.doaibu.rebikeapi.dto.response.MidtransChargeResponse;
 import com.doaibu.rebikeapi.dto.response.TransactionDetailResponse;
 import com.doaibu.rebikeapi.dto.response.TransactionResponse;
 import java.util.List;
 
 public interface TransactionService {
-    TransactionDetailResponse createBooking(TransactionRequest request);
+    MidtransChargeResponse createBooking(TransactionRequest request);
 
     List<TransactionResponse> getTransactionHistory();
 
