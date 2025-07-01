@@ -66,13 +66,10 @@ public class AuthController {
                 null);
     }
 
-    @PostMapping("/reset-password")
-    public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
-        userService.resetPassword(request.getToken(), request.getNewPassword());
-        return ResponseUtil.response(
-                HttpStatus.OK,
-                "Password berhasil direset",
-                null);
+    @PostMapping("/reset-password-with-otp")
+    public ResponseEntity<?> resetPasswordWithOtp(@Valid @RequestBody ResetPasswordWithOtpRequest request) {
+        userService.resetPasswordWithOtp(request);
+        return ResponseUtil.response(HttpStatus.OK, "Password berhasil direset", null);
     }
 
     @PostMapping("/verify-email")
@@ -81,6 +78,15 @@ public class AuthController {
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Email berhasil diverifikasi.",
+                null);
+    }
+
+    @PostMapping("/resend-otp")
+    public ResponseEntity<?> resendOtp(@Valid @RequestBody ResendOtpRequest request) {
+        userService.resendVerificationOtp(request.getEmail());
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "OTP baru telah dikirim.",
                 null);
     }
 

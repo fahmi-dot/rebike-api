@@ -18,7 +18,7 @@ public class Partner {
     @JoinColumn(name = "id")
     private User user;
 
-    @Column(name = "location_name", nullable = false)
+    @Column(name = "location_name", nullable = true)
     private String locationName;
 
     @Column(name = "bank_name", nullable = true)

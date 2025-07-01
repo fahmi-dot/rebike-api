@@ -30,18 +30,11 @@ public class DataInitializer implements CommandLineRunner {
             adminRole.add(roleService.getOrCreate(UserRole.ADMIN));
 
             User adminUser = User.builder()
-                    .firstName("Admin")
-                    .lastName("Rebike")
-                    .username("admin")
-                    .email("admin@example.com")
-                    .password(passwordEncoder.encode("password"))
-                    .phoneNumber("081234567890")
-                    .roles(adminRole)
-                    .createdAt(LocalDateTime.now())
-                    .isAccountNonExpired(true)
-                    .isAccountNonLocked(true)
-                    .isCredentialsNonExpired(true)
-                    .isEnabled(true)
+                    .firstName("Admin").lastName("Rebike").username("admin")
+                    .email("admin@example.com").password(passwordEncoder.encode("password"))
+                    .phoneNumber("081234567890").roles(adminRole).createdAt(LocalDateTime.now())
+                    .isAccountNonExpired(true).isAccountNonLocked(true)
+                    .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
                     .build();
             userRepository.save(adminUser);
         }
@@ -51,28 +44,17 @@ public class DataInitializer implements CommandLineRunner {
             partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
 
             User partnerUser = User.builder()
-                    .firstName("Mitra")
-                    .lastName("Satu")
-                    .username("mitra")
-                    .email("mitra@example.com")
-                    .password(passwordEncoder.encode("password"))
-                    .phoneNumber("089876543210")
-                    .roles(partnerRole)
-                    .createdAt(LocalDateTime.now())
-                    .isAccountNonExpired(true)
-                    .isAccountNonLocked(true)
-                    .isCredentialsNonExpired(true)
-                    .isEnabled(true)
+                    .firstName("Mitra").lastName("Satu").username("mitra")
+                    .email("mitra@example.com").password(passwordEncoder.encode("password"))
+                    .phoneNumber("089876543210").roles(partnerRole).createdAt(LocalDateTime.now())
+                    .isAccountNonExpired(true).isAccountNonLocked(true)
+                    .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
                     .build();
 
             Partner partner = Partner.builder()
-                    .user(partnerUser)
-                    .locationName("Rental Barokah")
-                    .bankAccountName("Mitra Satu")
-                    .bankAccountNumber("1234567890")
-                    .bankName("BCA")
-                    .isVerified(true)
-                    .build();
+                    .user(partnerUser).locationName("Rental Barokah")
+                    .bankAccountName("Mitra Satu").bankAccountNumber("1234567890")
+                    .bankName("BCA").isVerified(true).build();
 
             partnerUser.setPartnerDetail(partner);
             userRepository.save(partnerUser);
@@ -83,20 +65,12 @@ public class DataInitializer implements CommandLineRunner {
             customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
 
             User customerUser = User.builder()
-                    .firstName("Customer")
-                    .lastName("Satu")
-                    .username("customer")
-                    .email("customer@example.com")
-                    .password(passwordEncoder.encode("password"))
-                    .phoneNumber("089876543217")
-                    .roles(customerRole)
-                    .createdAt(LocalDateTime.now())
-                    .isAccountNonExpired(true)
-                    .isAccountNonLocked(true)
-                    .isCredentialsNonExpired(true)
-                    .isEnabled(true)
+                    .firstName("Customer").lastName("Satu").username("customer")
+                    .email("customer@example.com").password(passwordEncoder.encode("password"))
+                    .phoneNumber("089876543217").roles(customerRole).createdAt(LocalDateTime.now())
+                    .isAccountNonExpired(true).isAccountNonLocked(true)
+                    .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
                     .build();
-
             userRepository.save(customerUser);
         }
 
@@ -105,28 +79,17 @@ public class DataInitializer implements CommandLineRunner {
             partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
 
             User partnerUser = User.builder()
-                    .firstName("Mitra")
-                    .lastName("Satu")
-                    .username("imam")
-                    .email("iambaehaqi@gmail.com")
-                    .password(passwordEncoder.encode("password"))
-                    .phoneNumber("089876543210")
-                    .roles(partnerRole)
-                    .createdAt(LocalDateTime.now())
-                    .isAccountNonExpired(true)
-                    .isAccountNonLocked(true)
-                    .isCredentialsNonExpired(true)
-                    .isEnabled(true)
+                    .firstName("Imam").lastName("Baehaqi").username("iambaehaqi")
+                    .email("iambaehaqi@gmail.com").password(passwordEncoder.encode("password"))
+                    .phoneNumber("081222333444").roles(partnerRole).createdAt(LocalDateTime.now())
+                    .isAccountNonExpired(true).isAccountNonLocked(true)
+                    .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
                     .build();
 
             Partner partner = Partner.builder()
-                    .user(partnerUser)
-                    .locationName("Rental Barokah")
-                    .bankAccountName("Mitra Satu")
-                    .bankAccountNumber("1234567890")
-                    .bankName("BCA")
-                    .isVerified(true)
-                    .build();
+                    .user(partnerUser).locationName("Baehaqi Motor")
+                    .bankAccountName("Imam Baehaqi").bankAccountNumber("0987654321")
+                    .bankName("Mandiri").isVerified(true).build();
 
             partnerUser.setPartnerDetail(partner);
             userRepository.save(partnerUser);

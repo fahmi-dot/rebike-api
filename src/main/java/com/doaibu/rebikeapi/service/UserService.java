@@ -1,13 +1,11 @@
 package com.doaibu.rebikeapi.service;
 
-import com.doaibu.rebikeapi.dto.request.ChangePasswordRequest;
-import com.doaibu.rebikeapi.dto.request.LoginRequest;
-import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
-import com.doaibu.rebikeapi.dto.request.RegisterPartnerRequest;
+import com.doaibu.rebikeapi.dto.request.*;
 import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
 import com.doaibu.rebikeapi.dto.response.LoginResponse;
 import com.doaibu.rebikeapi.dto.response.RegisterResponse;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
+import com.doaibu.rebikeapi.entity.User;
 
 public interface UserService {
     RegisterResponse registerCustomer(RegisterCustomerRequest request);
@@ -24,11 +22,13 @@ public interface UserService {
 
     void processForgotPassword(String email, String feBaseUrl);
 
-    void resetPassword(String token, String newPassword);
-
     PagedResponse<AdminPartnerResponse> getAllPartners(int page, int limit);
 
     void verifyEmailOtp(String email, String otp);
 
     void resendVerificationOtp(String email);
+
+    void resetPasswordWithOtp(ResetPasswordWithOtpRequest request);
+
+    User processOAuthPostLogin(String email, String name);
 }

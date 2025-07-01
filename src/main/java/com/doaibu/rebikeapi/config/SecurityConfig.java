@@ -1,8 +1,8 @@
 package com.doaibu.rebikeapi.config;
 
 import com.doaibu.rebikeapi.constant.Endpoint;
+import com.doaibu.rebikeapi.security.CustomOAuth2AuthenticationSuccessHandler;
 import com.doaibu.rebikeapi.security.JwtAuthFilter;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,13 +13,13 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
 import java.util.Arrays;
 
 @Configuration
@@ -28,6 +28,16 @@ import java.util.Arrays;
 public class SecurityConfig {
     private final UserDetailsService userDetailsService;
     private final JwtAuthFilter jwtAuthFilter;
+    private final CustomOAuth2AuthenticationSuccessHandler oauth2SuccessHandler;
+    private final PasswordEncoder passwordEncoder;
+
+    private static final String[] SWAGGER_WHITELIST = {
+            "/swagger-ui.html",
+            "/swagger-ui/**",
+            "/v3/api-docs/**",
+            "/swagger-resources/**",
+            "/webjars/**"
+    };
 
     @Bean
     public SecurityFilterChain config(HttpSecurity http) throws Exception {
@@ -36,13 +46,19 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authorizeRequests -> {
                     authorizeRequests
-                            .requestMatchers(Endpoint.AUTH + "/**").permitAll()
+                            .requestMatchers(SWAGGER_WHITELIST).permitAll()
+                            .requestMatchers(Endpoint.AUTH + "/**", "/login/oauth2/**", "/oauth2/**").permitAll()
                             .requestMatchers(HttpMethod.GET, Endpoint.PUBLIC + "/**").permitAll()
+
                             .requestMatchers(Endpoint.USER + "/**").hasAnyRole("PARTNER", "ADMIN", "CUSTOMER")
                             .requestMatchers(Endpoint.PARTNER + "/**").hasRole("PARTNER")
                             .requestMatchers(Endpoint.ADMIN + "/**").hasRole("ADMIN")
                             .requestMatchers(Endpoint.CUSTOMER + "/**").hasRole("CUSTOMER")
+
                             .anyRequest().authenticated();
+                })
+                .oauth2Login(oauth -> {
+                    oauth.successHandler(oauth2SuccessHandler);
                 })
                 .authenticationProvider(authenticationProvider())
                 .addFilterAfter(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
@@ -65,12 +81,7 @@ public class SecurityConfig {
     public DaoAuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
         authProvider.setUserDetailsService(userDetailsService);
-        authProvider.setPasswordEncoder(passwordEncoder());
+        authProvider.setPasswordEncoder(passwordEncoder);
         return authProvider;
-    }
-
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
     }
 }
