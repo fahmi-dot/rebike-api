@@ -30,7 +30,7 @@ public class AuthController {
         RegisterResponse response = userService.registerCustomer(request);
         return ResponseUtil.response(
                 HttpStatus.CREATED,
-                "User registered as a Customer successfully",
+                "User registered as a Customer successfully.",
                 response);
     }
 
@@ -39,7 +39,7 @@ public class AuthController {
         RegisterResponse response = userService.registerPartner(request);
         return ResponseUtil.response(
                 HttpStatus.CREATED,
-                "User registered as a Partner successfully",
+                "User registered as a Partner successfully.",
                 response);
     }
 
@@ -48,13 +48,13 @@ public class AuthController {
         LoginResponse response = userService.login(request);
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "Login successfully",
+                "Login successfully.",
                 response);
     }
 
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request,
-            HttpServletRequest servletRequest) {
+                                            HttpServletRequest servletRequest) {
         String feBaseUrl = servletRequest.getHeader("Origin");
         if (feBaseUrl == null) {
             feBaseUrl = "http://localhost:5173";
@@ -62,14 +62,17 @@ public class AuthController {
         userService.processForgotPassword(request.getEmail(), feBaseUrl);
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "Link reset password telah dikirim ke email Anda",
+                "Password reset link has been sent to your email.",
                 null);
     }
 
     @PostMapping("/reset-password-with-otp")
     public ResponseEntity<?> resetPasswordWithOtp(@Valid @RequestBody ResetPasswordWithOtpRequest request) {
         userService.resetPasswordWithOtp(request);
-        return ResponseUtil.response(HttpStatus.OK, "Password berhasil direset", null);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Password changed successfully.",
+                null);
     }
 
     @PostMapping("/verify-email")
@@ -77,7 +80,7 @@ public class AuthController {
         userService.verifyEmailOtp(request.getEmail(), request.getOtp());
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "Email berhasil diverifikasi.",
+                "Email verified successfully.",
                 null);
     }
 
@@ -86,7 +89,7 @@ public class AuthController {
         userService.resendVerificationOtp(request.getEmail());
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "OTP baru telah dikirim.",
+                "OTP code resent successfully.",
                 null);
     }
 

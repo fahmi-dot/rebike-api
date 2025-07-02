@@ -11,15 +11,14 @@ import com.doaibu.rebikeapi.service.*;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
 
-import java.util.List;
-
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping(Endpoint.ADMIN)
@@ -32,27 +31,6 @@ public class AdminController {
     private final PayoutService payoutService;
     private final AdminDashboardService adminDashboardService;
 
-    @PostMapping("/partners/{partnerId}/verify")
-    public ResponseEntity<?> verifyPartner(@PathVariable String partnerId,
-            @RequestBody VerifyPartnerRequest request) {
-        userService.verifyPartner(partnerId, request.isVerified());
-
-        return ResponseUtil.response(
-                HttpStatus.OK,
-                "Partner verified successfully",
-                null);
-    }
-
-    @PostMapping("/transactions/{transactionId}/verify-payment")
-    public ResponseEntity<?> verifyPayment(@PathVariable String transactionId,
-            @RequestBody VerifyPaymentRequest request) {
-        transactionService.verifyPayment(transactionId, request.isValid(), request.getReason());
-        return ResponseUtil.response(
-                HttpStatus.OK,
-                "Payment verification processed",
-                null);
-    }
-
     @GetMapping("/partners")
     public ResponseEntity<?> getAllPartners(@RequestParam(required = false, defaultValue = "0") int page,
                                             @RequestParam(required = false, defaultValue = "10") int size,
@@ -64,7 +42,7 @@ public class AdminController {
         PagedResponse<AdminPartnerResponse> response = userService.getAllPartners(pageable);
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "All partners retrieved successfully",
+                "All partners retrieved successfully.",
                 response);
     }
 
@@ -73,8 +51,19 @@ public class AdminController {
         AdminPartnerResponse response = userService.getPartnerById(partnerId);
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "Partner details retrieved successfully",
+                "Partner details retrieved successfully.",
                 response);
+    }
+
+    @PostMapping("/partners/{partnerId}/verify")
+    public ResponseEntity<?> verifyPartner(@PathVariable String partnerId,
+                                           @RequestBody VerifyPartnerRequest request) {
+        userService.verifyPartner(partnerId, request.isVerified());
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Partner verified successfully.",
+                null);
     }
 
     @GetMapping("/transactions")
@@ -82,16 +71,27 @@ public class AdminController {
         PagedResponse<TransactionDetailResponse> response = transactionService.getAllTransactions(pageable);
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "All transactions retrieved successfully",
+                "All transactions retrieved successfully.",
                 response);
     }
+
+    @PostMapping("/transactions/{transactionId}/verify-payment")
+    public ResponseEntity<?> verifyPayment(@PathVariable String transactionId,
+                                           @RequestBody VerifyPaymentRequest request) {
+        transactionService.verifyPayment(transactionId, request.isValid(), request.getReason());
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Payment verification processed.",
+                null);
+    }
+
 
     @PostMapping("/pickup-points")
     public ResponseEntity<?> createPickupPoint(@RequestBody PickupPointRequest request) {
         PickupPointResponse response = pickupPointService.createPickupPoint(request);
         return ResponseUtil.response(
                 HttpStatus.CREATED,
-                "Pickup point created successfully",
+                "Pickup point created successfully.",
                 response);
     }
 
@@ -100,7 +100,7 @@ public class AdminController {
         PickupPointResponse response = pickupPointService.updatePickupPoint(pointId, request);
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "Pickup point updated successfully",
+                "Pickup point updated successfully.",
                 response);
     }
 
@@ -109,7 +109,7 @@ public class AdminController {
         pickupPointService.deletePickupPoint(pointId);
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "Pickup point deleted successfully",
+                "Pickup point deleted successfully.",
                 null);
     }
 
@@ -118,7 +118,7 @@ public class AdminController {
         List<PayoutResponse> response = payoutService.getAllPayouts();
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "All payout requests retrieved",
+                "All payout requests retrieved.",
                 response);
     }
 
@@ -127,7 +127,7 @@ public class AdminController {
         payoutService.processPayout(payoutId, request);
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "Payout processed successfully",
+                "Payout processed successfully.",
                 null);
     }
 
@@ -136,7 +136,8 @@ public class AdminController {
         DashboardSummaryResponse response = adminDashboardService.getDashboardSummary();
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "Dashboard summary retrieved successfully",
+                "Dashboard summary retrieved successfully.",
                 response);
     }
+
 }

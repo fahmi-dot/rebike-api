@@ -3,12 +3,16 @@ package com.doaibu.rebikeapi.controller;
 import com.doaibu.rebikeapi.constant.Endpoint;
 import com.doaibu.rebikeapi.dto.request.*;
 import com.doaibu.rebikeapi.dto.response.*;
+import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.service.BikeService;
 import com.doaibu.rebikeapi.service.PartnerService;
 import com.doaibu.rebikeapi.service.PayoutService;
 import com.doaibu.rebikeapi.service.TransactionService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,24 +38,6 @@ public class PartnerController {
                 null);
     }
 
-    @GetMapping("/bank-info")
-    public ResponseEntity<?> getBankInformation() {
-        PartnerDetailResponse response = partnerService.getBankInformation();
-        return ResponseUtil.response(
-                HttpStatus.OK,
-                "Bank information retrieved successfully",
-                response);
-    }
-
-    @PutMapping("/bank-info")
-    public ResponseEntity<?> updateBankInformation(@RequestBody PartnerUpdateRequest request) {
-        partnerService.updateBankInformation(request);
-        return ResponseUtil.response(
-                HttpStatus.OK,
-                "Bank information updated successfully",
-                null);
-    }
-
     @PostMapping("/bikes")
     public ResponseEntity<?> addBike(@RequestBody BikeRequest bikeRequest) {
         BikeResponse response = bikeService.addBike(bikeRequest);
@@ -62,8 +48,14 @@ public class PartnerController {
     }
 
     @GetMapping("/bikes")
-    public ResponseEntity<?> getAllBikes() {
-        List<BikeResponse> response = bikeService.getAllBikes();
+    public ResponseEntity<?> getAllBikes(@RequestParam(required = false, defaultValue = "0") int page,
+                                         @RequestParam(required = false, defaultValue = "10") int size,
+                                         @RequestParam(required = false, defaultValue = "name") String sortBy,
+                                         @RequestParam(required = false, defaultValue = "asc") String sortDirection) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection.equalsIgnoreCase("asc") ?
+                Sort.Direction.ASC : Sort.Direction.DESC, sortBy));
+
+        PagedResponse<BikeResponse> response = bikeService.getAllBikes(pageable);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "All bikes retrieved successfully",
@@ -88,6 +80,16 @@ public class PartnerController {
                 bikeResponse);
     }
 
+    @PutMapping("/bikes/{bikeId}/status")
+    public ResponseEntity<?> updateBikeStatus(@PathVariable String bikeId,
+                                              @RequestBody UpdateBikeStatusRequest request) {
+        BikeResponse response = bikeService.updateBikeStatus(bikeId, request.getStatus());
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Bike status updated successfully",
+                response);
+    }
+
     @DeleteMapping("/bikes/{bikeId}")
     public ResponseEntity<?> deleteBike(@PathVariable String bikeId) {
         bikeService.deleteBike(bikeId);
@@ -98,13 +100,21 @@ public class PartnerController {
                 null);
     }
 
-    @PostMapping("/transactions/{transactionId}/confirm")
-    public ResponseEntity<?> confirmTransaction(@PathVariable String transactionId,
-            @RequestBody ConfirmTransactionRequest request) {
-        transactionService.confirmTransaction(transactionId, request.getStatus());
+    @GetMapping("/bank-info")
+    public ResponseEntity<?> getBankInformation() {
+        PartnerDetailResponse response = partnerService.getBankInformation();
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "Transaction status updated successfully",
+                "Bank information retrieved successfully",
+                response);
+    }
+
+    @PutMapping("/bank-info")
+    public ResponseEntity<?> updateBankInformation(@RequestBody PartnerUpdateRequest request) {
+        partnerService.updateBankInformation(request);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Bank information updated successfully",
                 null);
     }
 
@@ -117,22 +127,22 @@ public class PartnerController {
                 response);
     }
 
+    @PostMapping("/transactions/{transactionId}/confirm")
+    public ResponseEntity<?> confirmTransaction(@PathVariable String transactionId,
+                                                @RequestBody ConfirmTransactionRequest request) {
+        transactionService.confirmTransaction(transactionId, request.getStatus());
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Transaction status updated successfully",
+                null);
+    }
+
     @GetMapping("/financial-summary")
     public ResponseEntity<?> getFinancialSummary() {
         FinancialSummaryResponse response = transactionService.getFinancialSummaryForPartner();
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Financial summary retrieved successfully",
-                response);
-    }
-
-    @PutMapping("/bikes/{bikeId}/status")
-    public ResponseEntity<?> updateBikeStatus(@PathVariable String bikeId,
-            @RequestBody UpdateBikeStatusRequest request) {
-        BikeResponse response = bikeService.updateBikeStatus(bikeId, request.getStatus());
-        return ResponseUtil.response(
-                HttpStatus.OK,
-                "Bike status updated successfully",
                 response);
     }
 

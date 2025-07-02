@@ -34,12 +34,29 @@ public class PayoutServiceImpl implements PayoutService {
     private final TokenHolder tokenHolder;
 
     @Override
+    public List<PayoutResponse> getAllPayouts() {
+        return payoutRepository.findAll().stream()
+                .map(this::mapToPayoutResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<PayoutResponse> getPayoutsForPartner() {
+        User partnerUser = userRepository.findByUsername(tokenHolder.getUsername())
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+
+        return payoutRepository.findByPartnerOrderByRequestedAtDesc(partnerUser).stream()
+                .map(this::mapToPayoutResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     @Transactional
     public PayoutResponse requestPayout(PayoutRequest request) {
         User partnerUser = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-        
-                Partner partnerDetails = partnerUser.getPartnerDetail();
+
+        Partner partnerDetails = partnerUser.getPartnerDetail();
 
         if (partnerDetails.getBankName() == null || partnerDetails.getBankAccountNumber() == null) {
             throw new CustomException.BadRequestException("Bank information is incomplete. Please complete it in your profile.");
@@ -79,7 +96,7 @@ public class PayoutServiceImpl implements PayoutService {
                 .build();
 
         payoutRepository.save(payout);
-        return mapToResponse(payout);
+        return mapToPayoutResponse(payout);
     }
 
     @Override
@@ -98,24 +115,7 @@ public class PayoutServiceImpl implements PayoutService {
         payoutRepository.save(payout);
     }
 
-    @Override
-    public List<PayoutResponse> getPayoutsForPartner() {
-        User partnerUser = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-        
-                return payoutRepository.findByPartnerOrderByRequestedAtDesc(partnerUser).stream()
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    public List<PayoutResponse> getAllPayouts() {
-        return payoutRepository.findAll().stream()
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
-    }
-
-    private PayoutResponse mapToResponse(Payout payout) {
+    private PayoutResponse mapToPayoutResponse(Payout payout) {
         return PayoutResponse.builder()
                 .id(payout.getId())
                 .partnerName(payout.getPartner().getFirstName())

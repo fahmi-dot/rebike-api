@@ -6,10 +6,10 @@ import com.doaibu.rebikeapi.dto.response.PickupPointResponse;
 import java.util.List;
 
 public interface PickupPointService {
+    PickupPointResponse createPickupPoint(PickupPointRequest request);
+
     List<PickupPointResponse> getAllPickupPoints();
 
-    PickupPointResponse createPickupPoint(PickupPointRequest request);
-    
     PickupPointResponse updatePickupPoint(String id, PickupPointRequest request);
 
     void deletePickupPoint(String id);

@@ -4,6 +4,7 @@ import com.doaibu.rebikeapi.constant.BikeStatus;
 import com.doaibu.rebikeapi.dto.request.BikeRequest;
 import com.doaibu.rebikeapi.dto.response.BikeDetailResponse;
 import com.doaibu.rebikeapi.dto.response.BikeResponse;
+import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.entity.Bike;
 import com.doaibu.rebikeapi.entity.User;
 import com.doaibu.rebikeapi.exception.CustomException;
@@ -13,6 +14,8 @@ import com.doaibu.rebikeapi.service.BikeService;
 import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -37,15 +40,24 @@ public class BikeServiceImpl implements BikeService {
         bike.setPartner(partner);
         bike.setStatus(BikeStatus.AVAILABLE);
         bikeRepository.save(bike);
-
         return mapToBikeResponse(bike);
     }
 
     @Override
-    public List<BikeResponse> getAllBikes() {
-        return bikeRepository.findAll().stream()
+    public PagedResponse<BikeResponse> getAllBikes(Pageable pageable) {
+        Page<Bike> bikePage = bikeRepository.findAll(pageable);
+
+        List<BikeResponse> bikeResponses = bikePage.getContent().stream()
                 .map(this::mapToBikeResponse)
                 .collect(Collectors.toList());
+
+        return PagedResponse.<BikeResponse>builder()
+                .data(bikeResponses)
+                .page(bikePage.getNumber())
+                .size(bikePage.getSize())
+                .totalElements(bikePage.getTotalElements())
+                .totalPages(bikePage.getTotalPages())
+                .build();
     }
 
     @Override
@@ -72,7 +84,24 @@ public class BikeServiceImpl implements BikeService {
         bike.setWeekdayPricePerDay(request.getWeekdayPricePerDay());
         bike.setWeekendPricePerDay(request.getWeekendPricePerDay());
         bikeRepository.save(bike);
+        return mapToBikeResponse(bike);
+    }
 
+    @Override
+    @Transactional
+    public BikeResponse updateBikeStatus(String bikeId, BikeStatus status) {
+        User partner = userRepository.findByUsername(tokenHolder.getUsername())
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found"));
+
+        Bike bike = bikeRepository.findById(bikeId)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found"));
+
+        if (!Objects.equals(bike.getPartner().getId(), partner.getId())) {
+            throw new CustomException.AuthorizationException("You are not authorized to modify this bike");
+        }
+
+        bike.setStatus(status);
+        bikeRepository.save(bike);
         return mapToBikeResponse(bike);
     }
 
@@ -97,24 +126,6 @@ public class BikeServiceImpl implements BikeService {
                 .weekdayPricePerDay(request.getWeekdayPricePerDay())
                 .weekendPricePerDay(request.getWeekendPricePerDay())
                 .build();
-    }
-
-    @Override
-    @Transactional
-    public BikeResponse updateBikeStatus(String bikeId, BikeStatus status) {
-        User partner = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found"));
-
-        Bike bike = bikeRepository.findById(bikeId)
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found"));
-
-        if (!Objects.equals(bike.getPartner().getId(), partner.getId())) {
-            throw new CustomException.AuthorizationException("You are not authorized to modify this bike");
-        }
-
-        bike.setStatus(status);
-        bikeRepository.save(bike);
-        return mapToBikeResponse(bike);
     }
 
     private BikeResponse mapToBikeResponse(Bike bike) {

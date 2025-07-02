@@ -4,16 +4,17 @@ import com.doaibu.rebikeapi.constant.Endpoint;
 import com.doaibu.rebikeapi.dto.response.BikeDetailResponse;
 import com.doaibu.rebikeapi.dto.response.BikeResponse;
 import com.doaibu.rebikeapi.dto.response.PickupPointResponse;
+import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.service.BikeService;
 import com.doaibu.rebikeapi.service.PickupPointService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -35,8 +36,14 @@ public class PublicController {
     }
 
     @GetMapping("/bikes")
-    public ResponseEntity<?> getAllBikes() {
-        List<BikeResponse> response = bikeService.getAllBikes();
+    public ResponseEntity<?> getAllBikes(@RequestParam(required = false, defaultValue = "0") int page,
+                                         @RequestParam(required = false, defaultValue = "10") int size,
+                                         @RequestParam(required = false, defaultValue = "name") String sortBy,
+                                         @RequestParam(required = false, defaultValue = "asc") String sortDirection) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection.equalsIgnoreCase("asc") ?
+                Sort.Direction.ASC : Sort.Direction.DESC, sortBy));
+
+        PagedResponse<BikeResponse> response = bikeService.getAllBikes(pageable);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "All bikes retrieved successfully",

@@ -23,6 +23,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
+
 import java.math.BigDecimal;
 import java.time.Month;
 import java.time.temporal.ChronoUnit;
@@ -90,6 +91,23 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
+    public PagedResponse<TransactionDetailResponse> getAllTransactions(Pageable pageable) {
+        Page<Transaction> transactionPage = transactionRepository.findAll(pageable);
+
+        List<TransactionDetailResponse> transactionResponses = transactionPage.stream()
+                .map(this::mapToTransactionDetailedResponse)
+                .collect(Collectors.toList());
+
+        return PagedResponse.<TransactionDetailResponse>builder()
+                .data(transactionResponses)
+                .page(transactionPage.getNumber())
+                .size(transactionPage.getSize())
+                .totalElements(transactionPage.getTotalElements())
+                .totalPages(transactionPage.getTotalPages())
+                .build();
+    }
+
+    @Override
     public List<TransactionResponse> getTransactionHistory() {
         User customer = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Customer not found."));
@@ -107,14 +125,14 @@ public class TransactionServiceImpl implements TransactionService {
         return mapToTransactionDetailedResponse(transaction);
     }
 
-    @Transactional
     @Override
-    public void uploadPaymentProof(String transactionId, String paymentProofUrl) {
-        Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
+    public List<TransactionDetailResponse> getTransactionsForPartner() {
+        User partner = userRepository.findByUsername(tokenHolder.getUsername())
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
 
-        transaction.setPaymentStatus(PaymentStatus.PENDING_CONFIRMATION);
-        transactionRepository.save(transaction);
+        return transactionRepository.findByBike_Partner(partner).stream()
+                .map(this::mapToTransactionDetailedResponse)
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -131,6 +149,16 @@ public class TransactionServiceImpl implements TransactionService {
             transaction.setBookingStatus(BookingStatus.CANCELLED);
         }
 
+        transactionRepository.save(transaction);
+    }
+
+    @Transactional
+    @Override
+    public void uploadPaymentProof(String transactionId, String paymentProofUrl) {
+        Transaction transaction = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
+
+        transaction.setPaymentStatus(PaymentStatus.PENDING_CONFIRMATION);
         transactionRepository.save(transaction);
     }
 
@@ -160,33 +188,6 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         transactionRepository.save(transaction);
-    }
-
-    @Override
-    public List<TransactionDetailResponse> getTransactionsForPartner() {
-        User partner = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-
-        return transactionRepository.findByBike_Partner(partner).stream()
-                .map(this::mapToTransactionDetailedResponse)
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    public PagedResponse<TransactionDetailResponse> getAllTransactions(Pageable pageable) {
-        Page<Transaction> transactionPage = transactionRepository.findAll(pageable);
-
-        List<TransactionDetailResponse> transactionResponses = transactionPage.stream()
-                .map(this::mapToTransactionDetailedResponse)
-                .collect(Collectors.toList());
-
-        return PagedResponse.<TransactionDetailResponse>builder()
-                .data(transactionResponses)
-                .page(transactionPage.getNumber())
-                .size(transactionPage.getSize())
-                .totalElements(transactionPage.getTotalElements())
-                .totalPages(transactionPage.getTotalPages())
-                .build();
     }
 
     @Override

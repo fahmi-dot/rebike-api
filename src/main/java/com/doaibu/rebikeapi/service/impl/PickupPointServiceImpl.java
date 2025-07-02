@@ -19,13 +19,6 @@ public class PickupPointServiceImpl implements PickupPointService {
     private final PickupPointRepository pickupPointRepository;
 
     @Override
-    public List<PickupPointResponse> getAllPickupPoints() {
-        return pickupPointRepository.findAll().stream()
-                .map(this::mapToPickupPointResponse)
-                .collect(Collectors.toList());
-    }
-
-    @Override
     public PickupPointResponse createPickupPoint(PickupPointRequest request) {
         PickupPoint pickupPoint = PickupPoint.builder()
                 .locationName(request.getLocationName())
@@ -34,6 +27,13 @@ public class PickupPointServiceImpl implements PickupPointService {
 
         pickupPointRepository.save(pickupPoint);
         return mapToPickupPointResponse(pickupPoint);
+    }
+
+    @Override
+    public List<PickupPointResponse> getAllPickupPoints() {
+        return pickupPointRepository.findAll().stream()
+                .map(this::mapToPickupPointResponse)
+                .collect(Collectors.toList());
     }
 
     @Override

@@ -17,13 +17,11 @@ public interface TransactionService {
 
     TransactionDetailResponse getTransactionDetails(String transactionId);
 
+    List<TransactionDetailResponse> getTransactionsForPartner();
+
     void verifyPayment(String transactionId, boolean isValid, String reason);
 
     void uploadPaymentProof(String transactionId, String paymentProofUrl);
-
-
-    List<TransactionDetailResponse> getTransactionsForPartner();
-
 
     void confirmTransaction(String transactionId, BookingStatus status);
 
