@@ -1,8 +1,8 @@
 package com.doaibu.rebikeapi.constant;
 
 public enum PaymentStatus {
-    UNPAID,
-    PENDING_CONFIRMATION,
+    CANCELLED,
+    PENDING,
     PAID,
-    REFUNDED
+    EXPIRED,
 }

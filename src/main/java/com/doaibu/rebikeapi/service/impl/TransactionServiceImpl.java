@@ -8,10 +8,12 @@ import com.doaibu.rebikeapi.dto.request.TransactionRequest;
 import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.entity.Bike;
+import com.doaibu.rebikeapi.entity.Payment;
 import com.doaibu.rebikeapi.entity.Transaction;
 import com.doaibu.rebikeapi.entity.User;
 import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.BikeRepository;
+import com.doaibu.rebikeapi.repository.PaymentRepository;
 import com.doaibu.rebikeapi.repository.TransactionRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.service.MidtransService;
@@ -38,6 +40,7 @@ import java.util.stream.Collectors;
 public class TransactionServiceImpl implements TransactionService {
 
     private final TransactionRepository transactionRepository;
+    private final PaymentRepository paymentRepository;
     private final MidtransService midtransService;
     private final BikeRepository bikeRepository;
     private final UserRepository userRepository;
@@ -68,27 +71,56 @@ public class TransactionServiceImpl implements TransactionService {
                     .baseCost(baseCost)
                     .additionalCosts(BigDecimal.ZERO)
                     .totalCost(baseCost)
-                    .paymentStatus(PaymentStatus.UNPAID)
+                    .paymentStatus(PaymentStatus.PENDING)
                     .bookingStatus(BookingStatus.PENDING)
-                    .paymentProofUrl(null)
                     .build();
 
             transactionRepository.save(transaction);
 
+            int total = transactionRepository.findAll().size();
+            String orderId = "INV-RBK-" + total;
+
+            System.out.println(orderId);
+
             CreatePaymentRequest payRequest = CreatePaymentRequest.builder()
-                    .orderId(transaction.getId())
+                    .orderId(orderId)
                     .grossAmount(baseCost)
                     .customerName(customer.getFirstName() + " " + customer.getLastName())
                     .customerEmail(customer.getEmail())
                     .bank("BRI")
                     .build();
 
+            MidtransChargeResponse response = midtransService.createTransaction(payRequest);
 
-            return midtransService.createTransaction(payRequest);
+            String bank = null;
+            String vaNumber = null;
+
+            if (response.getVaNumbers() instanceof java.util.List<?> vaList && !vaList.isEmpty()) {
+                Object vaObj = vaList.get(0);
+                if (vaObj instanceof java.util.Map<?, ?> map) {
+                    bank = (String) map.get("bank");
+                    vaNumber = (String) map.get("va_number");
+                }
+            }
+
+            Payment payment = Payment.builder()
+                    .orderId(orderId)
+                    .status("pending")
+                    .paymentType(response.getPaymentType())
+                    .amount(baseCost)
+                    .bank(bank)
+                    .vaNumber(vaNumber)
+                    .snapUrl(response.getRedirectUrl())
+                    .transaction(transaction)
+                    .build();
+
+            paymentRepository.save(payment);
+            return response;
         } catch (ObjectOptimisticLockingFailureException e) {
             throw new CustomException.ConflictException("Sorry, this bike has just been reserved by someone else.");
         }
     }
+
 
     @Override
     public PagedResponse<TransactionDetailResponse> getAllTransactions(Pageable pageable) {
@@ -145,7 +177,7 @@ public class TransactionServiceImpl implements TransactionService {
             transaction.setPaymentStatus(PaymentStatus.PAID);
             transaction.setBookingStatus(BookingStatus.CONFIRMED);
         } else {
-            transaction.setPaymentStatus(PaymentStatus.REFUNDED);
+            transaction.setPaymentStatus(PaymentStatus.EXPIRED);
             transaction.setBookingStatus(BookingStatus.CANCELLED);
         }
 
@@ -158,7 +190,7 @@ public class TransactionServiceImpl implements TransactionService {
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
 
-        transaction.setPaymentStatus(PaymentStatus.PENDING_CONFIRMATION);
+        transaction.setPaymentStatus(PaymentStatus.PENDING);
         transactionRepository.save(transaction);
     }
 

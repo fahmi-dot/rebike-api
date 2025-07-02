@@ -50,6 +50,9 @@ public class Transaction {
     @Column(name = "payment_status", nullable = false)
     private PaymentStatus paymentStatus;
 
+    @OneToOne(mappedBy = "transaction", cascade = CascadeType.ALL)
+    private Payment payment;
+
     @Column(name = "payment_proof_url", nullable = true)
     private String paymentProofUrl;
 }

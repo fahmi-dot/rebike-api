@@ -19,20 +19,26 @@ public class Payment {
     @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String orderId;
 
-    @Column(name = "transaction_id", nullable = false)
-    private String transactionId;
-
-    @Column(name = "payment_type", nullable = false)
-    private String paymentType;
-    
     @Column(nullable = false)
     private String status;
 
+    @Column(name = "payment_type")
+    private String paymentType;
+
     @Column(nullable = false)
     private BigDecimal amount;
+
+    @Column(name = "va_number")
+    private String vaNumber;
+
+    @Column(name = "bank")
+    private String bank;
+
+    @Column(name = "snap_url")
+    private String snapUrl;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
@@ -41,6 +47,16 @@ public class Payment {
     private LocalDateTime updatedAt;
 
     @OneToOne
-    @JoinColumn(name = "transaction_id_ref", nullable = false)
+    @JoinColumn(name = "transaction_id", nullable = false)
     private Transaction transaction;
+
+    @PrePersist
+    public void prePersist() {
+        this.createdAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    public void preUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
 }

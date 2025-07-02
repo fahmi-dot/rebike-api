@@ -6,6 +6,7 @@ import com.doaibu.rebikeapi.dto.response.BikeResponse;
 import com.doaibu.rebikeapi.dto.response.PickupPointResponse;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.service.BikeService;
+import com.doaibu.rebikeapi.service.MidtransService;
 import com.doaibu.rebikeapi.service.PickupPointService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping(Endpoint.PUBLIC)
@@ -25,6 +27,7 @@ public class PublicController {
 
     private final PickupPointService pickupPointService;
     private final BikeService bikeService;
+    private final MidtransService midtransService;
 
     @GetMapping("/pickup-points")
     public ResponseEntity<?> getAllPickupPoints() {
@@ -59,4 +62,9 @@ public class PublicController {
                 response);
     }
 
+    @PostMapping("/notification")
+    public ResponseEntity<String> handleWebhook(@RequestBody Map<String, Object> payload) {
+        midtransService.handleWebhook(payload);
+        return ResponseEntity.ok("Notification sent successfully");
+    }
 }

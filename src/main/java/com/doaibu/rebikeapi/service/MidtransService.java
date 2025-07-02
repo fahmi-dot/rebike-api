@@ -8,5 +8,5 @@ import com.doaibu.rebikeapi.dto.response.MidtransChargeResponse;
 public interface MidtransService {
     MidtransChargeResponse createTransaction(CreatePaymentRequest request);
 
-    void handleNotification(Map<String, Object> payload);
+    void handleWebhook(Map<String, Object> payload);
 }

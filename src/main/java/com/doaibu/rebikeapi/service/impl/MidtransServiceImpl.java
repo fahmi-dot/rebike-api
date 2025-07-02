@@ -1,6 +1,8 @@
 package com.doaibu.rebikeapi.service.impl;
 
+import com.doaibu.rebikeapi.constant.PaymentStatus;
 import com.doaibu.rebikeapi.entity.Payment;
+import com.doaibu.rebikeapi.entity.Transaction;
 import com.doaibu.rebikeapi.repository.PaymentRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.doaibu.rebikeapi.config.MidtransConfig;
@@ -12,6 +14,7 @@ import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 import java.time.LocalDateTime;
@@ -42,7 +45,7 @@ public class MidtransServiceImpl implements MidtransService {
         );
 
         Map<String, Object> customerDetails = Map.of(
-                "first_name", request.getCustomerName(),
+                "name", request.getCustomerName(),
                 "email", request.getCustomerEmail()
         );
 
@@ -66,16 +69,30 @@ public class MidtransServiceImpl implements MidtransService {
     }
 
     @Override
-    public void handleNotification(Map<String, Object> payload) {
+    public void handleWebhook(Map<String, Object> payload) {
         String orderId = (String) payload.get("order_id");
-        String transactionStatus = (String) payload.get("transaction_status");
+        String status = (String) payload.get("transaction_status");
+        String transactionId = (String) payload.get("transaction_id");
+        String paymentType = (String) payload.get("payment_type");
+        BigDecimal grossAmount = new BigDecimal((String) payload.get("gross_amount"));
 
         Payment payment = paymentRepository.findByOrderId(orderId)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+                .orElseThrow(() -> new RuntimeException("Payment not found"));
 
-        payment.setStatus(transactionStatus);
+        payment.setStatus(status);
+        payment.setOrderId(transactionId);
+        payment.setPaymentType(paymentType);
+        payment.setAmount(grossAmount);
         payment.setUpdatedAt(LocalDateTime.now());
 
         paymentRepository.save(payment);
+
+        Transaction transaction = payment.getTransaction();
+
+        if ("settlement".equals(status)) {
+            transaction.setPaymentStatus(PaymentStatus.PAID);
+        } else if ("expire".equals(status)) {
+            transaction.setPaymentStatus(PaymentStatus.EXPIRED);
+        }
     }
 }
