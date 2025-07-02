@@ -1,5 +1,7 @@
 package com.doaibu.rebikeapi.exception;
 
+import com.doaibu.rebikeapi.dto.response.other.CommonResponse;
+import com.doaibu.rebikeapi.util.ResponseUtil;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -9,38 +11,58 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class GlobalExceptionHandler {
     @ExceptionHandler(CustomException.BadRequestException.class)
     public ResponseEntity<?> handleBadRequest(CustomException.BadRequestException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
+        return ResponseUtil.response(
+                HttpStatus.BAD_REQUEST,
+                ex.getMessage(),
+                null);
     }
 
     @ExceptionHandler(CustomException.AuthenticationException.class)
     public ResponseEntity<?> handleAuthentication(CustomException.AuthenticationException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ex.getMessage());
+        return ResponseUtil.response(
+                HttpStatus.UNAUTHORIZED,
+                ex.getMessage(),
+                null);
     }
 
     @ExceptionHandler(CustomException.AuthorizationException.class)
     public ResponseEntity<?> handleAuthorization(CustomException.AuthorizationException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ex.getMessage());
+        return ResponseUtil.response(
+                HttpStatus.FORBIDDEN,
+                ex.getMessage(),
+                null);
     }
 
     @ExceptionHandler(CustomException.ResourceNotFoundException.class)
     public ResponseEntity<?> handleNotFound(CustomException.ResourceNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+        return ResponseUtil.response(
+                HttpStatus.NOT_FOUND,
+                ex.getMessage(),
+                null);
     }
 
     @ExceptionHandler(CustomException.ConflictException.class)
     public ResponseEntity<?> handleConflict(CustomException.ConflictException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
+        return ResponseUtil.response(
+                HttpStatus.CONFLICT,
+                ex.getMessage(),
+                null);
     }
 
     @ExceptionHandler(CustomException.PaymentException.class)
     public ResponseEntity<?> handlePayment(CustomException.PaymentException ex) {
-        return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(ex.getMessage());
+        return ResponseUtil.response(
+                HttpStatus.PAYMENT_REQUIRED,
+                ex.getMessage(),
+                null);
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleAll(Exception ex) {
         ex.printStackTrace();
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body("Internal server error");
+        return ResponseUtil.response(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                ex.getMessage(),
+                null);
     }
 }

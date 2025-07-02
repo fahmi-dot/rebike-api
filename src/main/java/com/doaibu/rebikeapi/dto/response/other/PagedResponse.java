@@ -9,7 +9,7 @@ import java.util.List;
 public class PagedResponse<T> {
     private List<T> data;
     private int page;
-    private int limit;
+    private int size;
     private long totalElements;
     private int totalPages;
 }

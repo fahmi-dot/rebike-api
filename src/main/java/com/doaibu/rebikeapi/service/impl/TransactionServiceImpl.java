@@ -6,6 +6,7 @@ import com.doaibu.rebikeapi.constant.PaymentStatus;
 import com.doaibu.rebikeapi.dto.request.CreatePaymentRequest;
 import com.doaibu.rebikeapi.dto.request.TransactionRequest;
 import com.doaibu.rebikeapi.dto.response.*;
+import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.entity.Bike;
 import com.doaibu.rebikeapi.entity.Transaction;
 import com.doaibu.rebikeapi.entity.User;
@@ -18,6 +19,8 @@ import com.doaibu.rebikeapi.service.TransactionService;
 import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
@@ -170,10 +173,20 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
-    public List<TransactionDetailResponse> getAllTransactions() {
-        return transactionRepository.findAll().stream()
+    public PagedResponse<TransactionDetailResponse> getAllTransactions(Pageable pageable) {
+        Page<Transaction> transactionPage = transactionRepository.findAll(pageable);
+
+        List<TransactionDetailResponse> transactionResponses = transactionPage.stream()
                 .map(this::mapToTransactionDetailedResponse)
                 .collect(Collectors.toList());
+
+        return PagedResponse.<TransactionDetailResponse>builder()
+                .data(transactionResponses)
+                .page(transactionPage.getNumber())
+                .size(transactionPage.getSize())
+                .totalElements(transactionPage.getTotalElements())
+                .totalPages(transactionPage.getTotalPages())
+                .build();
     }
 
     @Override

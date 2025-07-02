@@ -13,6 +13,10 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -50,10 +54,14 @@ public class AdminController {
     }
 
     @GetMapping("/partners")
-    public ResponseEntity<?> getAllPartners(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int limit) {
-        PagedResponse<AdminPartnerResponse> response = userService.getAllPartners(page, limit);
+    public ResponseEntity<?> getAllPartners(@RequestParam(required = false, defaultValue = "0") int page,
+                                            @RequestParam(required = false, defaultValue = "10") int size,
+                                            @RequestParam(required = false, defaultValue = "firstName") String sortBy,
+                                            @RequestParam(required = false, defaultValue = "asc") String sortDirection) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection.equalsIgnoreCase("asc") ?
+                Sort.Direction.ASC : Sort.Direction.DESC, sortBy));
+
+        PagedResponse<AdminPartnerResponse> response = userService.getAllPartners(pageable);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "All partners retrieved successfully",
@@ -70,8 +78,8 @@ public class AdminController {
     }
 
     @GetMapping("/transactions")
-    public ResponseEntity<?> getAllTransactions() {
-        List<TransactionDetailResponse> response = transactionService.getAllTransactions();
+    public ResponseEntity<?> getAllTransactions(Pageable pageable) {
+        PagedResponse<TransactionDetailResponse> response = transactionService.getAllTransactions(pageable);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "All transactions retrieved successfully",
