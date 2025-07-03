@@ -22,6 +22,7 @@ public class BikeDetailResponse {
     private BigDecimal weekendPricePerDay;
     private BikeStatus status;
     private Set<UsagePolicyResponse> usagePolicies;
+    private PartnerInfo partner;
 
     @Data
     @Builder
@@ -30,5 +31,12 @@ public class BikeDetailResponse {
         private String policyName;
         private String description;
         private boolean isPermitted;
+    }
+
+    @Data
+    @Builder
+    public static class PartnerInfo {
+        private String locationName;
+        private boolean isVerified;
     }
 }

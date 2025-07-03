@@ -61,6 +61,10 @@ public class PayoutServiceImpl implements PayoutService {
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
         Partner partnerDetails = partnerUser.getPartnerDetail();
 
+        if (!partnerDetails.isVerified()) {
+            throw new CustomException.AuthorizationException("Akun Anda harus terverifikasi untuk dapat mengajukan pencairan dana.");
+        }
+
         if (partnerDetails.getBankName() == null || partnerDetails.getBankAccountNumber() == null) {
             throw new CustomException.BadRequestException("Bank information is incomplete. Please complete it in your profile.");
         }
@@ -116,27 +120,13 @@ public class PayoutServiceImpl implements PayoutService {
     public void processPayout(String payoutId, ProcessPayoutRequest request) {
         Payout payout = payoutRepository.findById(payoutId)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Payout request not found."));
-
         if (payout.getStatus() != PayoutStatus.PENDING) {
             throw new CustomException.BadRequestException("This payout has already been processed.");
         }
 
         if (request.getStatus() == PayoutStatus.APPROVED) {
-            try {
-                duitkuService.createPayout(
-                        payout.getPartner(),
-                        payout.getAmount(),
-                        "PAYOUT-" + payout.getId()
-                );
-                // Ubah status menjadi PROCESSING, status final akan diupdate oleh callback
-                payout.setStatus(PayoutStatus.PROCESSING);
-                payout.setNotes("Approved and sent to Duitku for processing.");
-            } catch (Exception e) {
-                payout.setStatus(PayoutStatus.REJECTED);
-                payout.setNotes("Failed to process disbursement: " + e.getMessage());
-                payoutRepository.save(payout);
-                throw new CustomException.PaymentException("Duitku disbursement failed: " + e.getMessage());
-            }
+            payout.setStatus(PayoutStatus.APPROVED);
+            payout.setNotes(request.getNotes() != null ? request.getNotes() : "Approved manually by admin.");
         } else {
             payout.setStatus(PayoutStatus.REJECTED);
             payout.setNotes(request.getNotes());

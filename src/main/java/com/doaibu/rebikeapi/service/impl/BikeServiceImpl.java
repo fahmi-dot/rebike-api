@@ -36,6 +36,10 @@ public class BikeServiceImpl implements BikeService {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found."));
 
+        if (partner.getPartnerDetail() == null || !partner.getPartnerDetail().isVerified()) {
+            throw new CustomException.AuthorizationException("Akun mitra Anda belum terverifikasi. Silakan hubungi admin.");
+        }
+
         Bike bike = mapToBike(request);
         bike.setPartner(partner);
         bike.setStatus(BikeStatus.AVAILABLE);
@@ -45,7 +49,11 @@ public class BikeServiceImpl implements BikeService {
 
     @Override
     public PagedResponse<BikeResponse> getAllBikes(Pageable pageable) {
-        Page<Bike> bikePage = bikeRepository.findAll(pageable);
+        String username = tokenHolder.getUsername();
+        User partner = userRepository.findByUsername(username)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+
+        Page<Bike> bikePage = bikeRepository.findByPartner_PartnerDetail_IsVerified(true, pageable);
 
         List<BikeResponse> bikeResponses = bikePage.getContent().stream()
                 .map(this::mapToBikeResponse)
@@ -160,6 +168,10 @@ public class BikeServiceImpl implements BikeService {
                                         .isPermitted(policy.isPermitted())
                                         .build())
                                 .collect(Collectors.toSet()))
+                .partner(BikeDetailResponse.PartnerInfo.builder()
+                        .locationName(bike.getPartner().getPartnerDetail().getLocationName())
+                        .isVerified(bike.getPartner().getPartnerDetail().isVerified())
+                        .build())
                 .build();
     }
 }

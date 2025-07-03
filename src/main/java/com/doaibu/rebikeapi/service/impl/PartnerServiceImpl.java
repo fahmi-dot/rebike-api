@@ -61,6 +61,7 @@ public class PartnerServiceImpl implements PartnerService {
                         .bankName(partner.getBankName())
                         .bankAccountName(partner.getBankAccountName())
                         .bankAccountNumber(partner.getBankAccountNumber())
+                        .isVerified(partner.isVerified())
                         .build();
             } else {
                 throw new CustomException.ResourceNotFoundException("Partner not found for the authenticated user.");

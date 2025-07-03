@@ -9,4 +9,5 @@ public class PartnerDetailResponse {
     private String bankName;
     private String bankAccountName;
     private String bankAccountNumber;
+    private boolean isVerified;
 }

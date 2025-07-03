@@ -23,6 +23,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.SecureRandom;
@@ -41,6 +42,7 @@ public class UserServiceImpl implements UserService {
     private final EmailService emailService;
     private final JwtUtil jwtUtil;
     private final Random random = new SecureRandom();
+    private final TransactionTemplate transactionTemplate; // <-- TAMBAHKAN DEPENDENCY INI
 
     @Override
     @Transactional
@@ -179,14 +181,23 @@ public class UserServiceImpl implements UserService {
         return mapToAdminPartnerResponse(user);
     }
 
-    @Override
-    @Transactional
-    public void verifyPartner(String partnerId, boolean isVerified) {
-        Partner partner = partnerRepository.findById(partnerId)
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+    // LOKASI: be-rebike/src/main/java/com/doaibu/rebikeapi/service/impl/UserServiceImpl.java
 
-        partner.setVerified(isVerified);
-        partnerRepository.save(partner);
+    @Override
+    public void verifyPartner(String partnerId, boolean isVerified) {
+        transactionTemplate.execute(status -> {
+            try {
+                if (!partnerRepository.existsById(partnerId)) {
+                    throw new CustomException.ResourceNotFoundException("Partner not found.");
+                }
+                partnerRepository.updateVerificationStatus(partnerId, isVerified);
+                System.out.println("DATABASE UPDATE EXECUTED: Partner " + partnerId + " set isVerified to " + isVerified);
+            } catch (Exception e) {
+                status.setRollbackOnly();
+                throw new CustomException.BadRequestException("Failed to update partner verification: " + e.getMessage());
+            }
+            return null;
+        });
     }
 
     @Override
