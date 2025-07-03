@@ -1,6 +1,7 @@
 package com.doaibu.rebikeapi.service.impl;
 
 import com.doaibu.rebikeapi.constant.BookingStatus;
+import com.doaibu.rebikeapi.service.impl.DuitkuServiceImpl;
 import com.doaibu.rebikeapi.constant.PayoutStatus;
 import com.doaibu.rebikeapi.dto.request.PayoutRequest;
 import com.doaibu.rebikeapi.dto.request.ProcessPayoutRequest;
@@ -34,8 +35,7 @@ public class PayoutServiceImpl implements PayoutService {
     private final TransactionRepository transactionRepository;
     private final TokenHolder tokenHolder;
     private final SystemConfigurationRepository systemConfigRepository;
-    private final MidtransIrisServiceImpl midtransIrisService;
-
+    private final DuitkuServiceImpl duitkuService;
 
     @Override
     public List<PayoutResponse> getAllPayouts() {
@@ -123,18 +123,19 @@ public class PayoutServiceImpl implements PayoutService {
 
         if (request.getStatus() == PayoutStatus.APPROVED) {
             try {
-                midtransIrisService.createPayout(
+                duitkuService.createPayout(
                         payout.getPartner(),
                         payout.getAmount(),
                         "PAYOUT-" + payout.getId()
                 );
-                payout.setStatus(PayoutStatus.APPROVED);
-                payout.setNotes("Approved and processed via Midtrans Iris.");
+                // Ubah status menjadi PROCESSING, status final akan diupdate oleh callback
+                payout.setStatus(PayoutStatus.PROCESSING);
+                payout.setNotes("Approved and sent to Duitku for processing.");
             } catch (Exception e) {
                 payout.setStatus(PayoutStatus.REJECTED);
                 payout.setNotes("Failed to process disbursement: " + e.getMessage());
                 payoutRepository.save(payout);
-                throw new CustomException.PaymentException("Midtrans disbursement failed: " + e.getMessage());
+                throw new CustomException.PaymentException("Duitku disbursement failed: " + e.getMessage());
             }
         } else {
             payout.setStatus(PayoutStatus.REJECTED);
