@@ -11,12 +11,16 @@ import org.springframework.web.client.RestTemplate;
 public class MidtransConfig {
     private String serverKey;
     private String apiUrl;
+    private String irisApiKey;
+    private String irisApiUrl;
 
     public MidtransConfig() {
         Dotenv dotenv = Dotenv.load();
-        
+
         this.serverKey = dotenv.get("MIDTRANS_SERVER_KEY");
         this.apiUrl = dotenv.get("MIDTRANS_API_URL");
+        this.irisApiKey = dotenv.get("MIDTRANS_IRIS_API_KEY");
+        this.irisApiUrl = dotenv.get("MIDTRANS_IRIS_API_URL");
     }
 
     @Bean
@@ -24,4 +28,3 @@ public class MidtransConfig {
         return new RestTemplate();
     }
 }
-

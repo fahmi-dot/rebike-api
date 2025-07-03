@@ -1,0 +1,328 @@
+openapi: 3.0.3
+info:
+  title: "Rebike API"
+  description: "Spesifikasi API lengkap untuk platform rental motor Rebike, dibuat berdasarkan implementasi kode backend."
+  version: "1.0.0"
+servers:
+  - url: "http://localhost:8083"
+    description: "Development Server"
+  - url: "https://api.rebike.app"
+    description: "Production Server"
+
+components:
+  schemas:
+    # ============== REQUEST BODIES ==============
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    RegisterPartnerRequest:
+      type: object
+      properties:
+        firstName: { type: string }
+        lastName: { type: string }
+        username: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, format: password, minLength: 8 }
+        phoneNumber: { type: string }
+        locationName: { type: string }
+        bankAccountName: { type: string }
+        bankAccountNumber: { type: string }
+        bankName: { type: string }
+    VerifyOtpRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        otp:
+          type: string
+    ResetPasswordWithOtpRequest:
+      type: object
+      properties:
+        email: { type: string, format: email }
+        otp: { type: string }
+        newPassword: { type: string, format: password, minLength: 8 }
+    ChangePasswordRequest:
+      type: object
+      properties:
+        oldPassword: { type: string }
+        newPassword: { type: string }
+        confirmPassword: { type: string }
+    BikeRequest:
+      type: object
+      properties:
+        name: { type: string }
+        photoURL: { type: string, format: uri }
+        plateNumber: { type: string }
+        brand: { type: string }
+        year: { type: integer }
+        machineCapacity: { type: string }
+        transmissionType: { type: string }
+        weekdayPricePerDay: { type: number }
+        weekendPricePerDay: { type: number }
+        stock: { type: integer }
+    TransactionRequest:
+      type: object
+      properties:
+        bikeID: { type: string, format: uuid }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        pickupPointId: { type: string, format: uuid }
+    VerifyPartnerRequest:
+      type: object
+      properties:
+        isVerified: { type: boolean }
+
+    # ============== RESPONSE BODIES (DATA) ==============
+    LoginResponse:
+      type: object
+      properties:
+        roles:
+          type: array
+          items:
+            type: string
+            enum: [ADMIN, PARTNER, CUSTOMER]
+        token:
+          type: string
+    RegisterResponse:
+      type: object
+      properties:
+        userID: { type: string, format: uuid }
+        email: { type: string, format: email }
+    BikeResponse:
+      type: object
+      properties:
+        bikeID: { type: string, format: uuid }
+        name: { type: string }
+        photoURL: { type: string, format: uri }
+        brand: { type: string }
+        weekdayPricePerDay: { type: number }
+    AdminPartnerResponse:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        locationName: { type: string }
+        totalBikes: { type: integer }
+        isVerified: { type: boolean }
+    MidtransChargeResponse:
+      type: object
+      properties:
+        transaction_id: { type: string }
+        order_id: { type: string }
+        payment_type: { type: string }
+        transaction_status: { type: string }
+        va_numbers: { type: object }
+        redirect_url: { type: string, format: uri }
+    PickupPointResponse:
+      type: object
+      properties:
+        pickupPointID: { type: string, format: uuid }
+        locationName: { type: string }
+        address: { type: string }
+
+    # ============== PAGED RESPONSE WRAPPER ==============
+    PagedAdminPartnerResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminPartnerResponse'
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+
+    # ============== COMMON RESPONSE WRAPPER ==============
+    CommonResponse_Login:
+      type: object
+      properties:
+        statusCode: { type: integer, example: 200 }
+        message: { type: string }
+        data:
+          $ref: '#/components/schemas/LoginResponse'
+    CommonResponse_Register:
+      type: object
+      properties:
+        statusCode: { type: integer, example: 201 }
+        message: { type: string }
+        data:
+          $ref: '#/components/schemas/RegisterResponse'
+    CommonResponse_MidtransCharge:
+      type: object
+      properties:
+        statusCode: { type: integer, example: 201 }
+        message: { type: string }
+        data:
+          $ref: '#/components/schemas/MidtransChargeResponse'
+    CommonResponse_PagedAdminPartner:
+      type: object
+      properties:
+        statusCode: { type: integer, example: 200 }
+        message: { type: string }
+        data:
+          $ref: '#/components/schemas/PagedAdminPartnerResponse'
+    CommonResponse_ListPickupPoint:
+      type: object
+      properties:
+        statusCode: { type: integer, example: 200 }
+        message: { type: string }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PickupPointResponse'
+    CommonResponse_Success_Nullable:
+      type: object
+      properties:
+        statusCode: { type: integer, example: 200 }
+        message: { type: string }
+        data:
+          nullable: true
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+# API Paths
+paths:
+  /api/auth/register/partner:
+    post:
+      tags: [Auth]
+      summary: "Register a new Partner"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterPartnerRequest'
+      responses:
+        '201':
+          description: "Partner registered successfully"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommonResponse_Register'
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: "Login user to get token"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: "Login successful"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommonResponse_Login'
+
+  /api/public/pickup-points:
+    get:
+      tags: [Public]
+      summary: "Get all pickup points"
+      security: []
+      responses:
+        '200':
+          description: "List of all pickup points"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommonResponse_ListPickupPoint'
+
+  /api/customer/transactions:
+    post:
+      tags: [Customer]
+      summary: "Create a new booking and get Midtrans payment link"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransactionRequest'
+      responses:
+        '201':
+          description: "Booking created, returns Midtrans details"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommonResponse_MidtransCharge'
+
+  /api/admin/partners:
+    get:
+      tags: [Admin]
+      summary: "Get all partners with pagination"
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 0
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 10
+        - in: query
+          name: sortBy
+          schema:
+            type: string
+            default: "firstName"
+        - in: query
+          name: sortDirection
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: "asc"
+      responses:
+        '200':
+          description: "A paged list of partners"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommonResponse_PagedAdminPartner'
+
+  /api/admin/partners/{partnerId}/verify:
+    post:
+      tags: [Admin]
+      summary: "Verify or un-verify a partner"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: partnerId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyPartnerRequest'
+      responses:
+        '200':
+          description: "Partner verification updated"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommonResponse_Success_Nullable'

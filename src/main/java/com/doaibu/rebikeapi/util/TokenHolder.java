@@ -13,8 +13,11 @@ public class TokenHolder {
     private final JwtUtil jwtUtil;
 
     public String getUsername() {
-        String token = request.getHeader("Authorization").substring(7);
-
-        return jwtUtil.extractUsername(token);
+        String authHeader = request.getHeader("Authorization");
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            String token = authHeader.substring(7);
+            return jwtUtil.extractUsername(token);
+        }
+        return null;
     }
 }

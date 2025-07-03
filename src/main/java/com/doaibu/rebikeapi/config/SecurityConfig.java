@@ -4,6 +4,7 @@ import com.doaibu.rebikeapi.constant.Endpoint;
 import com.doaibu.rebikeapi.security.CustomOAuth2AuthenticationSuccessHandler;
 import com.doaibu.rebikeapi.security.JwtAuthFilter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -21,6 +22,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
+import java.util.List;
 
 @Configuration
 @EnableWebSecurity
@@ -30,6 +32,9 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
     private final CustomOAuth2AuthenticationSuccessHandler oauth2SuccessHandler;
     private final PasswordEncoder passwordEncoder;
+
+    @Value("#{'${cors.allowed-origins}'.split(',')}")
+    private List<String> allowedOrigins;
 
     private static final String[] SWAGGER_WHITELIST = {
             "/swagger-ui.html",
@@ -53,6 +58,7 @@ public class SecurityConfig {
 
                             .requestMatchers(Endpoint.USER + "/**").hasAnyRole("PARTNER", "ADMIN", "CUSTOMER")
                             .requestMatchers(Endpoint.PARTNER + "/**").hasRole("PARTNER")
+                            .requestMatchers(Endpoint.ADMIN + "/settings/**").hasRole("ADMIN")
                             .requestMatchers(Endpoint.ADMIN + "/**").hasRole("ADMIN")
                             .requestMatchers(Endpoint.CUSTOMER + "/**").hasRole("CUSTOMER")
 
@@ -69,7 +75,7 @@ public class SecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:5173"));
+        configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "x-auth-token"));
         configuration.setAllowCredentials(true);

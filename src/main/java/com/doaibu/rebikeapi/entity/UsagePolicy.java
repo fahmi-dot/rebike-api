@@ -3,12 +3,14 @@ package com.doaibu.rebikeapi.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.Objects;
 import java.util.Set;
 
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
+@Getter
+@Setter
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @Entity
 @Table(name = "mst_usage_policy")
 public class UsagePolicy {
@@ -27,4 +29,17 @@ public class UsagePolicy {
 
     @ManyToMany(mappedBy = "usagePolicies")
     private Set<Bike> bikes;
+
+    @Override
+    public final boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        UsagePolicy that = (UsagePolicy) o;
+        return id != null && Objects.equals(id, that.id);
+    }
+
+    @Override
+    public final int hashCode() {
+        return Objects.hash(id);
+    }
 }

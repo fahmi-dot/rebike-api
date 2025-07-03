@@ -11,6 +11,7 @@ import com.doaibu.rebikeapi.entity.Transaction;
 import com.doaibu.rebikeapi.entity.User;
 import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.PayoutRepository;
+import com.doaibu.rebikeapi.repository.SystemConfigurationRepository;
 import com.doaibu.rebikeapi.repository.TransactionRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.service.PayoutService;
@@ -32,6 +33,9 @@ public class PayoutServiceImpl implements PayoutService {
     private final UserRepository userRepository;
     private final TransactionRepository transactionRepository;
     private final TokenHolder tokenHolder;
+    private final SystemConfigurationRepository systemConfigRepository;
+    private final MidtransIrisServiceImpl midtransIrisService;
+
 
     @Override
     public List<PayoutResponse> getAllPayouts() {
@@ -55,24 +59,32 @@ public class PayoutServiceImpl implements PayoutService {
     public PayoutResponse requestPayout(PayoutRequest request) {
         User partnerUser = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-
         Partner partnerDetails = partnerUser.getPartnerDetail();
 
         if (partnerDetails.getBankName() == null || partnerDetails.getBankAccountNumber() == null) {
             throw new CustomException.BadRequestException("Bank information is incomplete. Please complete it in your profile.");
         }
 
+        BigDecimal platformFeePercentage = new BigDecimal(
+                systemConfigRepository.findById("platform_fee_percentage")
+                        .orElseThrow(() -> new IllegalStateException("Platform fee not configured."))
+                        .getConfigValue()
+        );
+
         BigDecimal totalRevenue = transactionRepository.findByBike_Partner(partnerUser).stream()
                 .filter(t -> t.getBookingStatus() == BookingStatus.COMPLETED)
                 .map(Transaction::getTotalCost)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalFee = totalRevenue.multiply(platformFeePercentage);
+        BigDecimal netRevenue = totalRevenue.subtract(totalFee);
 
         BigDecimal totalPaidOut = payoutRepository.findByPartnerOrderByRequestedAtDesc(partnerUser).stream()
                 .filter(p -> p.getStatus() == PayoutStatus.APPROVED)
                 .map(Payout::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal availableBalance = totalRevenue.subtract(totalPaidOut);
+        BigDecimal availableBalance = netRevenue.subtract(totalPaidOut);
 
         if (request.getAmount().compareTo(availableBalance) > 0) {
             throw new CustomException.BadRequestException("The withdrawal amount exceeds the available balance. Balance is IDR " + availableBalance);
@@ -109,8 +121,26 @@ public class PayoutServiceImpl implements PayoutService {
             throw new CustomException.BadRequestException("This payout has already been processed.");
         }
 
-        payout.setStatus(request.getStatus());
-        payout.setNotes(request.getNotes());
+        if (request.getStatus() == PayoutStatus.APPROVED) {
+            try {
+                midtransIrisService.createPayout(
+                        payout.getPartner(),
+                        payout.getAmount(),
+                        "PAYOUT-" + payout.getId()
+                );
+                payout.setStatus(PayoutStatus.APPROVED);
+                payout.setNotes("Approved and processed via Midtrans Iris.");
+            } catch (Exception e) {
+                payout.setStatus(PayoutStatus.REJECTED);
+                payout.setNotes("Failed to process disbursement: " + e.getMessage());
+                payoutRepository.save(payout);
+                throw new CustomException.PaymentException("Midtrans disbursement failed: " + e.getMessage());
+            }
+        } else {
+            payout.setStatus(PayoutStatus.REJECTED);
+            payout.setNotes(request.getNotes());
+        }
+
         payout.setProcessedAt(LocalDateTime.now());
         payoutRepository.save(payout);
     }

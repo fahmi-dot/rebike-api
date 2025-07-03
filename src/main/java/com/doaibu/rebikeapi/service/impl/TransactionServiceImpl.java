@@ -27,10 +27,14 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.Month;
+import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -52,10 +56,8 @@ public class TransactionServiceImpl implements TransactionService {
         try {
             User customer = userRepository.findByUsername(tokenHolder.getUsername())
                     .orElseThrow(() -> new CustomException.ResourceNotFoundException("Customer not found."));
-
-            Bike bike = bikeRepository.findById(request.getBikeID().toString())
+            Bike bike = bikeRepository.findById(request.getBikeID())
                     .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
-
             if (bike.getStatus() != BikeStatus.AVAILABLE) {
                 throw new CustomException.BadRequestException("Bike is not available for booking.");
             }
@@ -77,27 +79,21 @@ public class TransactionServiceImpl implements TransactionService {
 
             transactionRepository.save(transaction);
 
-            int total = transactionRepository.findAll().size();
-            String orderId = "INV-RBK-" + total;
-
-            System.out.println(orderId);
+            String orderId = "RBK-" + transaction.getId();
 
             CreatePaymentRequest payRequest = CreatePaymentRequest.builder()
                     .orderId(orderId)
                     .grossAmount(baseCost)
                     .customerName(customer.getFirstName() + " " + customer.getLastName())
                     .customerEmail(customer.getEmail())
-                    .bank("BRI")
                     .build();
-
             MidtransChargeResponse response = midtransService.createTransaction(payRequest);
 
             String bank = null;
             String vaNumber = null;
-
-            if (response.getVaNumbers() instanceof java.util.List<?> vaList && !vaList.isEmpty()) {
+            if (response.getVaNumbers() instanceof List<?> vaList && !vaList.isEmpty()) {
                 Object vaObj = vaList.get(0);
-                if (vaObj instanceof java.util.Map<?, ?> map) {
+                if (vaObj instanceof Map<?, ?> map) {
                     bank = (String) map.get("bank");
                     vaNumber = (String) map.get("va_number");
                 }
@@ -121,15 +117,12 @@ public class TransactionServiceImpl implements TransactionService {
         }
     }
 
-
     @Override
     public PagedResponse<TransactionDetailResponse> getAllTransactions(Pageable pageable) {
         Page<Transaction> transactionPage = transactionRepository.findAll(pageable);
-
         List<TransactionDetailResponse> transactionResponses = transactionPage.stream()
                 .map(this::mapToTransactionDetailedResponse)
                 .collect(Collectors.toList());
-
         return PagedResponse.<TransactionDetailResponse>builder()
                 .data(transactionResponses)
                 .page(transactionPage.getNumber())
@@ -143,7 +136,6 @@ public class TransactionServiceImpl implements TransactionService {
     public List<TransactionResponse> getTransactionHistory() {
         User customer = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Customer not found."));
-
         return transactionRepository.findByCustomer(customer).stream()
                 .map(this::mapToTransactionResponse)
                 .collect(Collectors.toList());
@@ -153,7 +145,6 @@ public class TransactionServiceImpl implements TransactionService {
     public TransactionDetailResponse getTransactionDetails(String transactionId) {
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
-
         return mapToTransactionDetailedResponse(transaction);
     }
 
@@ -161,7 +152,6 @@ public class TransactionServiceImpl implements TransactionService {
     public List<TransactionDetailResponse> getTransactionsForPartner() {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-
         return transactionRepository.findByBike_Partner(partner).stream()
                 .map(this::mapToTransactionDetailedResponse)
                 .collect(Collectors.toList());
@@ -172,7 +162,6 @@ public class TransactionServiceImpl implements TransactionService {
     public void verifyPayment(String transactionId, boolean isValid, String reason) {
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
-
         if (isValid) {
             transaction.setPaymentStatus(PaymentStatus.PAID);
             transaction.setBookingStatus(BookingStatus.CONFIRMED);
@@ -189,7 +178,6 @@ public class TransactionServiceImpl implements TransactionService {
     public void uploadPaymentProof(String transactionId, String paymentProofUrl) {
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
-
         transaction.setPaymentStatus(PaymentStatus.PENDING);
         transactionRepository.save(transaction);
     }
@@ -199,10 +187,8 @@ public class TransactionServiceImpl implements TransactionService {
     public void confirmTransaction(String transactionId, BookingStatus status) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
-
         if (!Objects.equals(transaction.getBike().getPartner().getId(), partner.getId())) {
             throw new CustomException.AuthorizationException("You are not authorized to modify this transaction.");
         }
@@ -226,22 +212,18 @@ public class TransactionServiceImpl implements TransactionService {
     public FinancialSummaryResponse getFinancialSummaryForPartner() {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-
         List<Transaction> transactions = transactionRepository.findByBike_Partner(partner);
 
         BigDecimal totalRevenue = transactions.stream()
                 .filter(t -> t.getBookingStatus() == BookingStatus.COMPLETED)
                 .map(Transaction::getTotalCost)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-
         int totalCompleted = (int) transactions.stream()
                 .filter(t -> t.getBookingStatus() == BookingStatus.COMPLETED)
                 .count();
-
         int totalPending = (int) transactions.stream()
                 .filter(t -> t.getBookingStatus() == BookingStatus.PENDING)
                 .count();
-
         return FinancialSummaryResponse.builder()
                 .totalRevenue(totalRevenue)
                 .totalCompletedTransactions(totalCompleted)
@@ -256,19 +238,22 @@ public class TransactionServiceImpl implements TransactionService {
         List<Transaction> transactions = transactionRepository.findByBike_Partner(partner);
 
         Map<Month, BigDecimal> monthlyRevenue = transactions.stream()
-                .filter(t -> t.getBookingStatus() == BookingStatus.COMPLETED)
+                .filter(t -> t.getBookingStatus() == BookingStatus.COMPLETED && t.getStartDate().getYear() == LocalDate.now().getYear())
                 .collect(Collectors.groupingBy(
                         t -> t.getStartDate().getMonth(),
                         Collectors.mapping(Transaction::getTotalCost, Collectors.reducing(BigDecimal.ZERO, BigDecimal::add))
                 ));
 
-        List<String> labels = Arrays.asList("Jan", "Feb", "Mar", "Apr", "Mei", "Jun");
-        List<BigDecimal> data = labels.stream()
-                .map(monthStr -> {
-                    Month month = Month.valueOf(monthStr.toUpperCase());
-                    return monthlyRevenue.getOrDefault(month, BigDecimal.ZERO);
-                })
-                .collect(Collectors.toList());
+        List<String> labels = new ArrayList<>();
+        List<BigDecimal> data = new ArrayList<>();
+        LocalDate currentDate = LocalDate.now();
+
+        for (int i = 5; i >= 0; i--) {
+            Month month = currentDate.minusMonths(i).getMonth();
+            String monthLabel = month.getDisplayName(TextStyle.SHORT, new Locale("id", "ID"));
+            labels.add(monthLabel);
+            data.add(monthlyRevenue.getOrDefault(month, BigDecimal.ZERO));
+        }
 
         return RevenueTrendResponse.builder()
                 .labels(labels)
