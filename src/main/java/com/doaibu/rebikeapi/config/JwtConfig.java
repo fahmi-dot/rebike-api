@@ -6,13 +6,13 @@ import org.springframework.context.annotation.Configuration;
 
 @Data
 @Configuration
-public class JwtProperties {
+public class JwtConfig {
     private String secretKey;
     private long expirationMs;
 
-    public JwtProperties() {
+    public JwtConfig() {
         Dotenv dotenv = Dotenv.load();
-        
+
         this.secretKey = dotenv.get("JWT_SECRET_KEY");
         this.expirationMs = Long.parseLong(dotenv.get("JWT_EXPIRATION_MS"));
     }

@@ -23,7 +23,7 @@ public interface UserService {
 
     AdminPartnerResponse getPartnerById(String partnerId);
 
-    void verifyPartner(String partnerId, boolean isVerified);
+    void verifyPartner(String partnerId);
 
     void processForgotPassword(String email, String feBaseUrl);
 

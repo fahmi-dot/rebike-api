@@ -1,7 +1,6 @@
 package com.doaibu.rebikeapi.service.impl;
 
 import com.doaibu.rebikeapi.constant.BookingStatus;
-import com.doaibu.rebikeapi.service.impl.DuitkuServiceImpl;
 import com.doaibu.rebikeapi.constant.PayoutStatus;
 import com.doaibu.rebikeapi.dto.request.PayoutRequest;
 import com.doaibu.rebikeapi.dto.request.ProcessPayoutRequest;
@@ -35,7 +34,6 @@ public class PayoutServiceImpl implements PayoutService {
     private final TransactionRepository transactionRepository;
     private final TokenHolder tokenHolder;
     private final SystemConfigurationRepository systemConfigRepository;
-    private final DuitkuServiceImpl duitkuService;
 
     @Override
     public List<PayoutResponse> getAllPayouts() {

@@ -9,9 +9,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface BikeRepository extends JpaRepository<Bike, String> {
-
     Page<Bike> findByPartner(User partner, Pageable pageable);
 
     Page<Bike> findByPartner_PartnerDetail_IsVerified(boolean isVerified, Pageable pageable);
-
 }

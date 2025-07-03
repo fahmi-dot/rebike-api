@@ -50,7 +50,7 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         if (!userRepository.existsByEmail("mitra1@example.com")) {
-            String rawPassword = generateRandomPassword();
+            String rawPassword = "passmitra1";
             Set<Role> partnerRole = new HashSet<>();
             partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
 

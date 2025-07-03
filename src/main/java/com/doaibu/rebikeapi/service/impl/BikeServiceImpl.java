@@ -49,11 +49,25 @@ public class BikeServiceImpl implements BikeService {
 
     @Override
     public PagedResponse<BikeResponse> getAllBikes(Pageable pageable) {
-        String username = tokenHolder.getUsername();
-        User partner = userRepository.findByUsername(username)
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+//        String username = tokenHolder.getUsername();
+//        User partner = userRepository.findByUsername(username)
+//                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+//
+//        Page<Bike> bikePage = bikeRepository.findByPartner_PartnerDetail_IsVerified(true, pageable);
+//
+//        List<BikeResponse> bikeResponses = bikePage.getContent().stream()
+//                .map(this::mapToBikeResponse)
+//                .collect(Collectors.toList());
+//
+//        return PagedResponse.<BikeResponse>builder()
+//                .data(bikeResponses)
+//                .page(bikePage.getNumber())
+//                .size(bikePage.getSize())
+//                .totalElements(bikePage.getTotalElements())
+//                .totalPages(bikePage.getTotalPages())
+//                .build();
 
-        Page<Bike> bikePage = bikeRepository.findByPartner_PartnerDetail_IsVerified(true, pageable);
+        Page<Bike> bikePage = bikeRepository.findAll(pageable);
 
         List<BikeResponse> bikeResponses = bikePage.getContent().stream()
                 .map(this::mapToBikeResponse)
@@ -66,6 +80,7 @@ public class BikeServiceImpl implements BikeService {
                 .totalElements(bikePage.getTotalElements())
                 .totalPages(bikePage.getTotalPages())
                 .build();
+
     }
 
     @Override

@@ -12,8 +12,4 @@ import java.util.Optional;
 @Repository
 public interface PartnerRepository extends JpaRepository<Partner, String> {
     Optional<Partner> findByUser(User user);
-
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE Partner p SET p.isVerified = :isVerified WHERE p.id = :partnerId")
-    void updateVerificationStatus(String partnerId, boolean isVerified);
 }

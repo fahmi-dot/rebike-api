@@ -1,17 +1,16 @@
 package com.doaibu.rebikeapi.security;
 
-import com.doaibu.rebikeapi.config.JwtProperties;
+import com.doaibu.rebikeapi.config.JwtConfig;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.JWTVerifier;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
-import com.doaibu.rebikeapi.entity.User; // Import User entity
+import com.doaibu.rebikeapi.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Component;
 
-import java.util.Collection;
 import java.util.Date;
 import java.util.stream.Collectors;
 
@@ -19,7 +18,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class JwtUtil {
 
-    private final JwtProperties jwtProperties;
+    private final JwtConfig jwtConfig;
 
     public String generateToken(User user) {
         return JWT.create()
@@ -27,13 +26,13 @@ public class JwtUtil {
                 .withClaim("roles", user.getAuthorities().stream().map(GrantedAuthority::getAuthority).collect(Collectors.toList()))
                 .withClaim("firstName", user.getFirstName())
                 .withIssuedAt(new Date())
-                .withExpiresAt(new Date(System.currentTimeMillis() + jwtProperties.getExpirationMs()))
-                .sign(Algorithm.HMAC256(jwtProperties.getSecretKey()));
+                .withExpiresAt(new Date(System.currentTimeMillis() + jwtConfig.getExpirationMs()))
+                .sign(Algorithm.HMAC256(jwtConfig.getSecretKey()));
     }
 
     public boolean validateToken(String token) {
         try {
-            JWTVerifier verifier = JWT.require(Algorithm.HMAC256(jwtProperties.getSecretKey())).build();
+            JWTVerifier verifier = JWT.require(Algorithm.HMAC256(jwtConfig.getSecretKey())).build();
             verifier.verify(token);
             return true;
         } catch (JWTVerificationException e) {

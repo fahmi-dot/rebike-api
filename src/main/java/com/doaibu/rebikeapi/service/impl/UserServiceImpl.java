@@ -42,14 +42,32 @@ public class UserServiceImpl implements UserService {
     private final EmailService emailService;
     private final JwtUtil jwtUtil;
     private final Random random = new SecureRandom();
-    private final TransactionTemplate transactionTemplate; // <-- TAMBAHKAN DEPENDENCY INI
 
     @Override
     @Transactional
     public RegisterResponse registerCustomer(RegisterCustomerRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new CustomException.ConflictException("Email sudah terdaftar.");
+        if (request.getEmail() == null || request.getEmail().isBlank() ||
+                request.getPassword() == null || request.getPassword().isBlank()) {
+            throw new CustomException.BadRequestException("Email and password are required.");
         }
+
+        if (userRepository.existsByEmail(request.getEmail())) {
+            User user = userRepository.findByEmail(request.getEmail());
+            Set<Role> roles = user.getRoles();
+            Set<UserRole> roleNames = roles.stream()
+                    .map(Role::getName)
+                    .collect(Collectors.toSet());
+
+            if (roleNames.contains(UserRole.CUSTOMER)) {
+                throw new CustomException.ConflictException("Email already in use as customer.");
+            }
+
+            roles.add(roleService.getOrCreate(UserRole.CUSTOMER));
+            user.setRoles(roles);
+            userRepository.save(user);
+            return mapToRegisterResponse(user);
+        }
+
         Set<Role> customerRole = new HashSet<>();
         customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
 
@@ -61,9 +79,41 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public RegisterResponse registerPartner(RegisterPartnerRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new CustomException.ConflictException("Email sudah terdaftar.");
+        if (request.getEmail() == null || request.getEmail().isBlank() ||
+                request.getPassword() == null || request.getPassword().isBlank()) {
+            throw new CustomException.BadRequestException("Email and password are required.");
         }
+
+        if (userRepository.existsByEmail(request.getEmail())) {
+            User user = userRepository.findByEmail(request.getEmail());
+            Set<Role> roles = user.getRoles();
+            Set<UserRole> roleNames = roles.stream()
+                    .map(Role::getName)
+                    .collect(Collectors.toSet());
+
+            System.out.println(roleNames);
+
+            if (roleNames.contains(UserRole.PARTNER)) {
+                throw new CustomException.ConflictException("Email already in use as partner");
+            }
+
+            roles.add(roleService.getOrCreate(UserRole.PARTNER));
+            user.setRoles(roles);
+
+            Partner partner = Partner.builder()
+                    .user(user)
+                    .locationName(request.getLocationName())
+                    .bankAccountName(request.getBankAccountName())
+                    .bankAccountNumber(request.getBankAccountNumber())
+                    .bankName(request.getBankName())
+                    .isVerified(false)
+                    .build();
+
+            user.setPartnerDetail(partner);
+            userRepository.save(user);
+            return mapToRegisterResponse(user);
+        }
+
         Set<Role> partnerRole = new HashSet<>();
         partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
 
@@ -73,8 +123,8 @@ public class UserServiceImpl implements UserService {
                 .user(user)
                 .isVerified(false)
                 .build();
-        user.setPartnerDetail(partner);
 
+        user.setPartnerDetail(partner);
         userRepository.save(user);
         return mapToRegisterResponse(user);
     }
@@ -149,7 +199,6 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Transactional
     public PagedResponse<AdminPartnerResponse> getAllPartners(Pageable pageable) {
         Set<Role> roles = new HashSet<>();
         roles.add(roleService.getOrCreate(UserRole.PARTNER));
@@ -181,23 +230,14 @@ public class UserServiceImpl implements UserService {
         return mapToAdminPartnerResponse(user);
     }
 
-    // LOKASI: be-rebike/src/main/java/com/doaibu/rebikeapi/service/impl/UserServiceImpl.java
-
     @Override
-    public void verifyPartner(String partnerId, boolean isVerified) {
-        transactionTemplate.execute(status -> {
-            try {
-                if (!partnerRepository.existsById(partnerId)) {
-                    throw new CustomException.ResourceNotFoundException("Partner not found.");
-                }
-                partnerRepository.updateVerificationStatus(partnerId, isVerified);
-                System.out.println("DATABASE UPDATE EXECUTED: Partner " + partnerId + " set isVerified to " + isVerified);
-            } catch (Exception e) {
-                status.setRollbackOnly();
-                throw new CustomException.BadRequestException("Failed to update partner verification: " + e.getMessage());
-            }
-            return null;
-        });
+    @Transactional
+    public void verifyPartner(String partnerId) {
+        Partner partner = partnerRepository.findById(partnerId)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+
+        partner.setVerified(!partner.isVerified());
+        partnerRepository.save(partner);
     }
 
     @Override
@@ -301,6 +341,7 @@ public class UserServiceImpl implements UserService {
         String emailText = "Gunakan kode OTP ini untuk verifikasi email Rebike Anda.\n\n"
                 + "Kode OTP: " + otp + "\n\n"
                 + "PENTING: Kode ini hanya berlaku selama 10 menit. Jangan berikan kode ini kepada siapapun.";
+
         emailService.sendEmail(user.getEmail(), "Verifikasi Email Rebike (Berlaku 10 Menit)", emailText);
     }
 

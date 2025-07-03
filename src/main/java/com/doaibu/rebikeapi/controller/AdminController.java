@@ -56,10 +56,8 @@ public class AdminController {
     }
 
     @PostMapping("/partners/{partnerId}/verify")
-    public ResponseEntity<?> verifyPartner(@PathVariable String partnerId,
-                                           @RequestBody VerifyPartnerRequest request) {
-        userService.verifyPartner(partnerId, request.isVerified());
-
+    public ResponseEntity<?> verifyPartner(@PathVariable String partnerId) {
+        userService.verifyPartner(partnerId);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Partner verified successfully.",
