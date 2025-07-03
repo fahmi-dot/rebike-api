@@ -22,8 +22,9 @@ public class Payment {
     @Column(nullable = false, unique = true)
     private String orderId;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String status;
+    private PaymentStatus status;
 
     @Column(name = "payment_type")
     private String paymentType;

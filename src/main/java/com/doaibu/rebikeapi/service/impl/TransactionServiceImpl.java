@@ -73,24 +73,27 @@ public class TransactionServiceImpl implements TransactionService {
                     .baseCost(baseCost)
                     .additionalCosts(BigDecimal.ZERO)
                     .totalCost(baseCost)
-                    .paymentStatus(PaymentStatus.PENDING)
                     .bookingStatus(BookingStatus.PENDING)
+                    .paymentStatus(PaymentStatus.PENDING)
                     .build();
 
             transactionRepository.save(transaction);
 
-            String orderId = "RBK-" + transaction.getId();
+            String orderId = "INV-RBK-" + transaction.getId();
 
             CreatePaymentRequest payRequest = CreatePaymentRequest.builder()
                     .orderId(orderId)
-                    .grossAmount(baseCost)
+                    .grossAmount(transaction.getTotalCost())
                     .customerName(customer.getFirstName() + " " + customer.getLastName())
                     .customerEmail(customer.getEmail())
+                    .bank("BRI") // remove for integration with fe
                     .build();
+
             MidtransChargeResponse response = midtransService.createTransaction(payRequest);
 
             String bank = null;
             String vaNumber = null;
+
             if (response.getVaNumbers() instanceof List<?> vaList && !vaList.isEmpty()) {
                 Object vaObj = vaList.get(0);
                 if (vaObj instanceof Map<?, ?> map) {
@@ -101,7 +104,7 @@ public class TransactionServiceImpl implements TransactionService {
 
             Payment payment = Payment.builder()
                     .orderId(orderId)
-                    .status("pending")
+                    .status(PaymentStatus.PENDING)
                     .paymentType(response.getPaymentType())
                     .amount(baseCost)
                     .bank(bank)
