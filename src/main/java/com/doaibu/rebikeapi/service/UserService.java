@@ -32,7 +32,7 @@ public interface UserService {
 
     void resetPasswordWithOtp(ResetPasswordWithOtpRequest request);
 
-    void changePassword(String username, ChangePasswordRequest request);
+    void changePassword(ChangePasswordRequest request);
 
     User processOAuthPostLogin(String email, String name);
 

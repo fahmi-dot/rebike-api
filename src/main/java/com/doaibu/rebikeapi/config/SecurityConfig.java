@@ -55,7 +55,6 @@ public class SecurityConfig {
                             .requestMatchers(Endpoint.AUTH + "/**", "/login/oauth2/**", "/oauth2/**").permitAll()
                             .requestMatchers(Endpoint.API + "/callback/**").permitAll()
                             .requestMatchers(HttpMethod.GET, Endpoint.PUBLIC + "/**").permitAll()
-                            .requestMatchers(HttpMethod.POST, Endpoint.PUBLIC + "/**").permitAll()
 
                             .requestMatchers(Endpoint.USER + "/**").hasAnyRole("PARTNER", "ADMIN", "CUSTOMER")
                             .requestMatchers(Endpoint.PARTNER + "/**").hasRole("PARTNER")

@@ -6,7 +6,6 @@ import com.doaibu.rebikeapi.dto.request.UpdateFcmTokenRequest;
 import com.doaibu.rebikeapi.dto.request.UpdateUserProfileRequest;
 import com.doaibu.rebikeapi.service.UserService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
-import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -20,12 +19,10 @@ import org.springframework.web.multipart.MultipartFile;
 public class UserController {
 
     private final UserService userService;
-    private final TokenHolder tokenHolder;
 
     @PostMapping("/change-password")
     public ResponseEntity<?> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
-        String username = tokenHolder.getUsername();
-        userService.changePassword(username, request);
+        userService.changePassword(request);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Password changed successfully",

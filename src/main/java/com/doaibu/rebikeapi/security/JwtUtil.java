@@ -25,6 +25,10 @@ public class JwtUtil {
                 .withSubject(user.getUsername())
                 .withClaim("roles", user.getAuthorities().stream().map(GrantedAuthority::getAuthority).collect(Collectors.toList()))
                 .withClaim("firstName", user.getFirstName())
+                .withClaim("lastName", user.getLastName())
+                .withClaim("email", user.getEmail())
+                .withClaim("phoneNumber", user.getPhoneNumber())
+                .withClaim("photoUrl", user.getPhotoUrl())
                 .withIssuedAt(new Date())
                 .withExpiresAt(new Date(System.currentTimeMillis() + jwtConfig.getExpirationMs()))
                 .sign(Algorithm.HMAC256(jwtConfig.getSecretKey()));

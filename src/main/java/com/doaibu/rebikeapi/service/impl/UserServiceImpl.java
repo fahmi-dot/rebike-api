@@ -340,7 +340,9 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void changePassword(String username, ChangePasswordRequest request) {
+    public void changePassword(ChangePasswordRequest request) {
+        String username = tokenHolder.getUsername();
+
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
 

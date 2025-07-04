@@ -26,6 +26,8 @@ public class DataInitializer implements CommandLineRunner {
     private final BikeRepository bikeRepository;
     private final UsagePolicyRepository usagePolicyRepository;
 
+    private final String defaultPhotoUrl = "https://res.cloudinary.com/dpqk0grzl/image/upload/default-photo-profile_pqodkq.png";
+
     @Override
     public void run(String... args) throws Exception {
         createInitialUsers();
@@ -41,8 +43,8 @@ public class DataInitializer implements CommandLineRunner {
             User adminUser = User.builder()
                     .firstName("Admin").lastName("Rebike").username("admin")
                     .email("admin@example.com").password(passwordEncoder.encode(rawPassword))
-                    .phoneNumber("081234567890").roles(adminRole).createdAt(LocalDateTime.now())
-                    .isAccountNonExpired(true).isAccountNonLocked(true)
+                    .phoneNumber("081234567890").roles(adminRole).photoUrl(defaultPhotoUrl)
+                    .createdAt(LocalDateTime.now()).isAccountNonExpired(true).isAccountNonLocked(true)
                     .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
                     .build();
             userRepository.save(adminUser);
@@ -57,8 +59,8 @@ public class DataInitializer implements CommandLineRunner {
             User partnerUser = User.builder()
                     .firstName("Mitra").lastName("Satu").username("mitra1")
                     .email("mitra1@example.com").password(passwordEncoder.encode(rawPassword))
-                    .phoneNumber("089876543210").roles(partnerRole).createdAt(LocalDateTime.now())
-                    .isAccountNonExpired(true).isAccountNonLocked(true)
+                    .phoneNumber("089876543210").roles(partnerRole).photoUrl(defaultPhotoUrl)
+                    .createdAt(LocalDateTime.now()).isAccountNonExpired(true).isAccountNonLocked(true)
                     .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
                     .build();
             Partner partner = Partner.builder()
@@ -78,8 +80,8 @@ public class DataInitializer implements CommandLineRunner {
             User partnerUser = User.builder()
                     .firstName("Imam").lastName("Baehaqi").username("iambaehaqi")
                     .email("mitra2@example.com").password(passwordEncoder.encode(rawPassword))
-                    .phoneNumber("081222333444").roles(partnerRole).createdAt(LocalDateTime.now())
-                    .isAccountNonExpired(true).isAccountNonLocked(true)
+                    .phoneNumber("081222333444").roles(partnerRole).photoUrl(defaultPhotoUrl)
+                    .createdAt(LocalDateTime.now()).isAccountNonExpired(true).isAccountNonLocked(true)
                     .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
                     .build();
             Partner partner = Partner.builder()
@@ -99,8 +101,8 @@ public class DataInitializer implements CommandLineRunner {
             User customerUser = User.builder()
                     .firstName("Budi").lastName("Santoso").username("budi")
                     .email("customer1@example.com").password(passwordEncoder.encode(rawPassword))
-                    .phoneNumber("085611112222").roles(customerRole).createdAt(LocalDateTime.now())
-                    .isAccountNonExpired(true).isAccountNonLocked(true)
+                    .phoneNumber("085611112222").roles(customerRole).photoUrl(defaultPhotoUrl)
+                    .createdAt(LocalDateTime.now()).isAccountNonExpired(true).isAccountNonLocked(true)
                     .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
                     .build();
             userRepository.save(customerUser);
@@ -115,8 +117,8 @@ public class DataInitializer implements CommandLineRunner {
             User customerUser = User.builder()
                     .firstName("Citra").lastName("Lestari").username("citra")
                     .email("customer2@example.com").password(passwordEncoder.encode(rawPassword))
-                    .phoneNumber("085733334444").roles(customerRole).createdAt(LocalDateTime.now())
-                    .isAccountNonExpired(true).isAccountNonLocked(true)
+                    .phoneNumber("085733334444").roles(customerRole).photoUrl(defaultPhotoUrl)
+                    .createdAt(LocalDateTime.now()).isAccountNonExpired(true).isAccountNonLocked(true)
                     .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
                     .build();
             userRepository.save(customerUser);
@@ -131,8 +133,8 @@ public class DataInitializer implements CommandLineRunner {
             User customerUser = User.builder()
                     .firstName("Dewi").lastName("Anggraini").username("dewi")
                     .email("customer3@example.com").password(passwordEncoder.encode(rawPassword))
-                    .phoneNumber("081355556666").roles(customerRole).createdAt(LocalDateTime.now())
-                    .isAccountNonExpired(true).isAccountNonLocked(true)
+                    .phoneNumber("081355556666").roles(customerRole).photoUrl(defaultPhotoUrl)
+                    .createdAt(LocalDateTime.now()).isAccountNonExpired(true).isAccountNonLocked(true)
                     .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
                     .build();
             userRepository.save(customerUser);
