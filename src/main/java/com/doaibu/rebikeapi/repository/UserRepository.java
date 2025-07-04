@@ -1,6 +1,7 @@
 package com.doaibu.rebikeapi.repository;
 
 import com.doaibu.rebikeapi.constant.UserRole;
+import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
 import com.doaibu.rebikeapi.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -25,7 +26,15 @@ public interface UserRepository extends JpaRepository<User, String> {
 
     Boolean existsByUsername(String username);
 
-    Page<User> findByRolesIn(Set<Role> roles, Pageable pageable);
+    @Query("SELECT new com.doaibu.rebikeapi.dto.response.AdminPartnerResponse(" +
+            "u.id, " +
+            "CONCAT(u.firstName, ' ', u.lastName), " +
+            "u.email, " +
+            "p.locationName, " +
+            "size(u.ownedBikes), " +
+            "p.isVerified) " +
+            "FROM User u JOIN u.partnerDetail p WHERE :role MEMBER OF u.roles")
+    Page<AdminPartnerResponse> findAllPartnersWithBikeCount(@Param("role") Role role, Pageable pageable);
 
     List<User> findAllByRoles_Name(UserRole name);
 

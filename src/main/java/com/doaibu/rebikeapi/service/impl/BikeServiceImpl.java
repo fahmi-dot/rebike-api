@@ -40,7 +40,6 @@ public class BikeServiceImpl implements BikeService {
     public BikeResponse addBike(BikeRequest request, MultipartFile file) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found."));
-
         if (partner.getPartnerDetail() == null || !partner.getPartnerDetail().isVerified()) {
             throw new CustomException.AuthorizationException("Your partner account is not verified. Please contact administrator.");
         }
@@ -67,11 +66,9 @@ public class BikeServiceImpl implements BikeService {
     @Override
     public PagedResponse<BikeResponse> getAllBikes(Pageable pageable) {
         Page<Bike> bikePage = bikeRepository.findAll(pageable);
-
         List<BikeResponse> bikeResponses = bikePage.getContent().stream()
                 .map(this::mapToBikeResponse)
                 .collect(Collectors.toList());
-
         return PagedResponse.<BikeResponse>builder()
                 .data(bikeResponses)
                 .page(bikePage.getNumber())
@@ -79,24 +76,20 @@ public class BikeServiceImpl implements BikeService {
                 .totalElements(bikePage.getTotalElements())
                 .totalPages(bikePage.getTotalPages())
                 .build();
-
     }
 
     @Override
     public PagedResponse<BikeResponse> getAllMyBikes(Pageable pageable) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found."));
-
         if (!partner.getPartnerDetail().isVerified()) {
             throw new CustomException.AuthorizationException("Your partner account is not verified. Please contact administrator.");
         }
 
         Page<Bike> bikePage = bikeRepository.findByPartner(partner, pageable);
-
         List<BikeResponse> bikeResponses = bikePage.getContent().stream()
                 .map(this::mapToBikeResponse)
                 .collect(Collectors.toList());
-
         return PagedResponse.<BikeResponse>builder()
                 .data(bikeResponses)
                 .page(bikePage.getNumber())
@@ -104,22 +97,26 @@ public class BikeServiceImpl implements BikeService {
                 .totalElements(bikePage.getTotalElements())
                 .totalPages(bikePage.getTotalPages())
                 .build();
-
     }
 
     @Override
     public BikeDetailResponse getBikeById(String id) {
         Bike bike = bikeRepository.findById(id)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
-
         return mapToBikeDetailResponse(bike);
     }
 
     @Override
     @Transactional
     public BikeResponse updateBike(String id, BikeRequest request) {
+        User partner = userRepository.findByUsername(tokenHolder.getUsername())
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
         Bike bike = bikeRepository.findById(id)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
+
+        if (!Objects.equals(bike.getPartner().getId(), partner.getId())) {
+            throw new CustomException.AuthorizationException("You are not authorized to modify this bike.");
+        }
 
         bike.setName(request.getName());
         bike.setPhotoURL(request.getPhotoURL());
@@ -139,10 +136,8 @@ public class BikeServiceImpl implements BikeService {
     public BikeResponse updateBikeStatus(String bikeId, BikeStatus status) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-
         Bike bike = bikeRepository.findById(bikeId)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
-
         if (!Objects.equals(bike.getPartner().getId(), partner.getId())) {
             throw new CustomException.AuthorizationException("You are not authorized to modify this bike.");
         }
@@ -157,7 +152,6 @@ public class BikeServiceImpl implements BikeService {
     public void deleteBike(String id) {
         Bike bike = bikeRepository.findById(id)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
-
         bikeRepository.delete(bike);
     }
 

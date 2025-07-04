@@ -3,10 +3,10 @@ package com.doaibu.rebikeapi.controller;
 import com.doaibu.rebikeapi.constant.Endpoint;
 import com.doaibu.rebikeapi.dto.request.PickupPointRequest;
 import com.doaibu.rebikeapi.dto.request.ProcessPayoutRequest;
-import com.doaibu.rebikeapi.dto.request.VerifyPartnerRequest;
 import com.doaibu.rebikeapi.dto.request.VerifyPaymentRequest;
 import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
+import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.service.*;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping(Endpoint.ADMIN)
@@ -56,11 +57,15 @@ public class AdminController {
     }
 
     @PatchMapping("/partners/{partnerId}/verify")
-    public ResponseEntity<?> verifyPartner(@PathVariable String partnerId) {
-        userService.verifyPartner(partnerId);
+    public ResponseEntity<?> verifyPartner(@PathVariable String partnerId, @RequestBody Map<String, Boolean> payload) {
+        Boolean isVerified = payload.get("isVerified");
+        if (isVerified == null) {
+            throw new CustomException.BadRequestException("Field 'isVerified' with a boolean value is required.");
+        }
+        userService.verifyPartner(partnerId, isVerified);
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "Partner verified successfully.",
+                "Partner verification status updated successfully.",
                 null);
     }
 
@@ -82,7 +87,6 @@ public class AdminController {
                 "Payment verification processed.",
                 null);
     }
-
 
     @PostMapping("/pickup-points")
     public ResponseEntity<?> createPickupPoint(@RequestBody PickupPointRequest request) {
@@ -137,5 +141,4 @@ public class AdminController {
                 "Dashboard summary retrieved successfully.",
                 response);
     }
-
 }

@@ -1,7 +1,7 @@
 package com.doaibu.rebikeapi.security;
 
 import com.doaibu.rebikeapi.entity.User;
-import com.doaibu.rebikeapi.service.UserService;
+import com.doaibu.rebikeapi.service.AuthService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -18,7 +18,7 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class CustomOAuth2AuthenticationSuccessHandler implements AuthenticationSuccessHandler {
 
-    private final UserService userService;
+    private final AuthService authService;
     private final JwtUtil jwtUtil;
 
     @Override
@@ -27,7 +27,7 @@ public class CustomOAuth2AuthenticationSuccessHandler implements AuthenticationS
         String email = oauth2User.getAttribute("email");
         String name = oauth2User.getAttribute("name");
 
-        User user = userService.processOAuthPostLogin(email, name);
+        User user = authService.processOAuthPostLogin(email, name);
         String token = jwtUtil.generateToken(user);
 
         String redirectUrl = UriComponentsBuilder.fromUriString("http://localhost:5173/auth/sso-callback")

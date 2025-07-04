@@ -1,6 +1,5 @@
 package com.doaibu.rebikeapi.exception;
 
-import com.doaibu.rebikeapi.dto.response.other.CommonResponse;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -60,9 +59,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleAll(Exception ex) {
         ex.printStackTrace();
+
         return ResponseUtil.response(
                 HttpStatus.INTERNAL_SERVER_ERROR,
-                ex.getMessage(),
+                "An unexpected internal server error occurred.",
                 null);
     }
 }

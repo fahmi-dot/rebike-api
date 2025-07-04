@@ -19,6 +19,7 @@ import com.doaibu.rebikeapi.util.TokenHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -34,6 +35,10 @@ public class PayoutServiceImpl implements PayoutService {
     private final TransactionRepository transactionRepository;
     private final TokenHolder tokenHolder;
     private final SystemConfigurationRepository systemConfigRepository;
+
+    @Value("${app.payout.min-amount}")
+    private BigDecimal minPayoutAmount;
+
     @Override
     public List<PayoutResponse> getAllPayouts() {
         return payoutRepository.findAll().stream()
@@ -95,8 +100,8 @@ public class PayoutServiceImpl implements PayoutService {
             throw new CustomException.BadRequestException("The withdrawal amount exceeds the available balance. Balance is IDR " + availableBalance);
         }
 
-        if (request.getAmount().compareTo(BigDecimal.valueOf(10000)) < 0) {
-            throw new CustomException.BadRequestException("The minimum withdrawal amount is IDR 10.000");
+        if (request.getAmount().compareTo(minPayoutAmount) < 0) {
+            throw new CustomException.BadRequestException("The minimum withdrawal amount is IDR " + minPayoutAmount);
         }
 
         String bankDetails = String.format("%s - %s a/n %s",

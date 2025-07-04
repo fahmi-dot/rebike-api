@@ -4,10 +4,8 @@ import com.doaibu.rebikeapi.constant.Endpoint;
 import com.doaibu.rebikeapi.dto.request.*;
 import com.doaibu.rebikeapi.dto.response.LoginResponse;
 import com.doaibu.rebikeapi.dto.response.RegisterResponse;
-import com.doaibu.rebikeapi.service.UserService;
+import com.doaibu.rebikeapi.service.AuthService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
-import com.doaibu.rebikeapi.dto.request.VerifyOtpRequest;
-
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,14 +21,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AuthController {
 
-    private final UserService userService;
+    private final AuthService authService;
 
     @Value("${app.frontend-base-url}")
     private String feBaseUrl;
 
     @PostMapping("/register/customer")
     public ResponseEntity<?> registerCustomer(@Valid @RequestBody RegisterCustomerRequest request) {
-        RegisterResponse response = userService.registerCustomer(request);
+        RegisterResponse response = authService.registerCustomer(request);
         return ResponseUtil.response(
                 HttpStatus.CREATED,
                 "User registered as a Customer successfully.",
@@ -39,7 +37,7 @@ public class AuthController {
 
     @PostMapping("/register/partner")
     public ResponseEntity<?> registerPartner(@Valid @RequestBody RegisterPartnerRequest request) {
-        RegisterResponse response = userService.registerPartner(request);
+        RegisterResponse response = authService.registerPartner(request);
         return ResponseUtil.response(
                 HttpStatus.CREATED,
                 "User registered as a Partner successfully.",
@@ -48,7 +46,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
-        LoginResponse response = userService.login(request);
+        LoginResponse response = authService.login(request);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Login successfully.",
@@ -57,7 +55,7 @@ public class AuthController {
 
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-        userService.processForgotPassword(request.getEmail(), feBaseUrl);
+        authService.processForgotPassword(request.getEmail(), feBaseUrl);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Password reset link has been sent to your email.",
@@ -66,7 +64,7 @@ public class AuthController {
 
     @PostMapping("/reset-password-with-otp")
     public ResponseEntity<?> resetPasswordWithOtp(@Valid @RequestBody ResetPasswordWithOtpRequest request) {
-        userService.resetPasswordWithOtp(request);
+        authService.resetPasswordWithOtp(request);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Password changed successfully.",
@@ -75,7 +73,7 @@ public class AuthController {
 
     @PostMapping("/verify-email")
     public ResponseEntity<?> verifyEmail(@Valid @RequestBody VerifyOtpRequest request) {
-        userService.verifyEmailOtp(request.getEmail(), request.getOtp());
+        authService.verifyEmailOtp(request.getEmail(), request.getOtp());
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Email verified successfully.",
@@ -84,11 +82,10 @@ public class AuthController {
 
     @PostMapping("/resend-otp")
     public ResponseEntity<?> resendOtp(@Valid @RequestBody ResendOtpRequest request) {
-        userService.resendVerificationOtp(request.getEmail());
+        authService.resendVerificationOtp(request.getEmail());
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "OTP code resent successfully.",
                 null);
     }
-
 }

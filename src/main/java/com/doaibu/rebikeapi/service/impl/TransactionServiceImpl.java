@@ -4,7 +4,6 @@ import com.doaibu.rebikeapi.constant.BikeStatus;
 import com.doaibu.rebikeapi.constant.BookingStatus;
 import com.doaibu.rebikeapi.constant.PaymentStatus;
 import com.doaibu.rebikeapi.dto.request.CreatePaymentRequest;
-import com.doaibu.rebikeapi.dto.request.CreateTransactionRequest;
 import com.doaibu.rebikeapi.dto.request.TransactionRequest;
 import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
@@ -53,44 +52,6 @@ public class TransactionServiceImpl implements TransactionService {
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final TokenHolder tokenHolder;
-    
-    @Override
-    @Transactional
-    public TransactionDetailResponse createTransaction(CreateTransactionRequest request) {
-        String customerEmail = SecurityContextHolder.getContext().getAuthentication().getName();
-        User customer = userRepository.findByEmail(customerEmail)
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Customer not found"));
-        Bike bike = bikeRepository.findById(request.getBikeId())
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found"));
-        BigDecimal totalPrice = bike.getWeekdayPricePerDay().multiply(new BigDecimal(request.getDurationInDays()));
-
-        Transaction transaction = Transaction.builder()
-                .customer(customer)
-                .bike(bike)
-                .bookingDate(LocalDateTime.now())
-                .startDate(request.getStartDate())
-                .endDate(request.getStartDate().plusDays(request.getDurationInDays()))
-                .totalCost(totalPrice)
-                .bookingStatus(BookingStatus.PENDING)
-                .build();
-        Transaction savedTransaction = transactionRepository.save(transaction);
-
-        try {
-            User partner = bike.getPartner();
-            if (partner.getFcmToken() != null && !partner.getFcmToken().isEmpty()) {
-                notificationService.sendNotification(
-                        partner.getFcmToken(),
-                        "🔔 Pesanan Baru Masuk!",
-                        "Anda mendapatkan pesanan baru untuk " + bike.getName() + " dari " + customer.getFirstName(),
-                        Map.of("transactionId", savedTransaction.getId(), "screen", "TransactionManagement")
-                );
-            }
-        } catch (Exception e) {
-            System.err.println("Gagal mengirim notifikasi pesanan baru ke mitra: " + e.getMessage());
-        }
-
-        return mapToTransactionDetailResponse(savedTransaction);
-    }
 
     @Override
     @Transactional
@@ -100,9 +61,13 @@ public class TransactionServiceImpl implements TransactionService {
                     .orElseThrow(() -> new CustomException.ResourceNotFoundException("Customer not found."));
             Bike bike = bikeRepository.findById(request.getBikeID())
                     .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
+
             if (bike.getStatus() != BikeStatus.AVAILABLE) {
                 throw new CustomException.BadRequestException("Bike is not available for booking.");
             }
+
+            bike.setStatus(BikeStatus.PENDING);
+            bikeRepository.save(bike);
 
             long days = ChronoUnit.DAYS.between(request.getStartDate(), request.getEndDate()) + 1;
             BigDecimal baseCost = bike.getWeekdayPricePerDay().multiply(BigDecimal.valueOf(days));
@@ -276,10 +241,6 @@ public class TransactionServiceImpl implements TransactionService {
         } catch (Exception e) {
             System.err.println("Gagal mengirim notifikasi konfirmasi ke pelanggan: " + e.getMessage());
         }
-    }
-
-    private TransactionDetailResponse mapToTransactionDetailResponse(Transaction transaction) {
-        return new TransactionDetailResponse();
     }
 
     @Override
