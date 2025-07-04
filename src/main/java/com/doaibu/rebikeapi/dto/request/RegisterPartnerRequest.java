@@ -7,8 +7,10 @@ import lombok.Getter;
 
 @Getter
 public class RegisterPartnerRequest {
-
+    @NotBlank
     private String firstName;
+
+    @NotBlank
     private String lastName;
 
     @NotBlank(message = "Username tidak boleh kosong")

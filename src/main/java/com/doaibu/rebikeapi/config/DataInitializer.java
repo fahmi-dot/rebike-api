@@ -34,7 +34,7 @@ public class DataInitializer implements CommandLineRunner {
 
     private void createInitialUsers() {
         if (!userRepository.existsByEmail("admin@example.com")) {
-            String rawPassword = "password";
+            String rawPassword = "passadmin";
             Set<Role> adminRole = new HashSet<>();
             adminRole.add(roleService.getOrCreate(UserRole.ADMIN));
 
@@ -71,7 +71,7 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         if (!userRepository.existsByEmail("mitra2@example.com")) {
-            String rawPassword = generateRandomPassword();
+            String rawPassword = "passmitra2";
             Set<Role> partnerRole = new HashSet<>();
             partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
 
@@ -92,7 +92,7 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         if (!userRepository.existsByEmail("customer1@example.com")) {
-            String rawPassword = generateRandomPassword();
+            String rawPassword = "passcustomer1";
             Set<Role> customerRole = new HashSet<>();
             customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
 
@@ -108,7 +108,7 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         if (!userRepository.existsByEmail("customer2@example.com")) {
-            String rawPassword = generateRandomPassword();
+            String rawPassword = "passcustomer2";
             Set<Role> customerRole = new HashSet<>();
             customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
 
@@ -124,7 +124,7 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         if (!userRepository.existsByEmail("customer3@example.com")) {
-            String rawPassword = generateRandomPassword();
+            String rawPassword = "passcustomer3";
             Set<Role> customerRole = new HashSet<>();
             customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
 

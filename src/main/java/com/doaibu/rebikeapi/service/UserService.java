@@ -7,6 +7,7 @@ import com.doaibu.rebikeapi.dto.response.RegisterResponse;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.entity.User;
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
 
 public interface UserService {
     RegisterResponse registerCustomer(RegisterCustomerRequest request);
@@ -23,13 +24,15 @@ public interface UserService {
 
     AdminPartnerResponse getPartnerById(String partnerId);
 
+    void updateProfile(UpdateUserProfileRequest reques, MultipartFile file);
+
     void verifyPartner(String partnerId);
 
     void processForgotPassword(String email, String feBaseUrl);
 
     void resetPasswordWithOtp(ResetPasswordWithOtpRequest request);
 
-    void changePassword(String username, ChangePasswordRequest request);
+    void changePassword(ChangePasswordRequest request);
 
     User processOAuthPostLogin(String email, String name);
 }

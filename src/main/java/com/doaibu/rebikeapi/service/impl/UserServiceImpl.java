@@ -13,9 +13,11 @@ import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.PartnerRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.security.JwtUtil;
+import com.doaibu.rebikeapi.service.CloudinaryService;
 import com.doaibu.rebikeapi.service.EmailService;
 import com.doaibu.rebikeapi.service.RoleService;
 import com.doaibu.rebikeapi.service.UserService;
+import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -24,6 +26,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.SecureRandom;
@@ -39,9 +42,13 @@ public class UserServiceImpl implements UserService {
     private final RoleService roleService;
     private final PasswordEncoder passwordEncoder;
     private final PartnerRepository partnerRepository;
+    private final CloudinaryService cloudinaryService;
     private final EmailService emailService;
     private final JwtUtil jwtUtil;
+    private final TokenHolder tokenHolder;
+
     private final Random random = new SecureRandom();
+    private final long maxSize = 5 * 1024 * 1024;
 
     @Override
     @Transactional
@@ -68,10 +75,14 @@ public class UserServiceImpl implements UserService {
             return mapToRegisterResponse(user);
         }
 
+        if (userRepository.existsByUsername(request.getUsername())) {
+            throw new CustomException.ConflictException("Username already in use.");
+        }
+
         Set<Role> customerRole = new HashSet<>();
         customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
 
-        User user = buildUser(null, null, request.getUsername(), request.getEmail(), request.getPassword(), request.getPhoneNumber(), customerRole);
+        User user = buildUser(request.getFirstName(), request.getLastName(), request.getUsername(), request.getEmail(), request.getPassword(), request.getPhoneNumber(), customerRole);
         userRepository.save(user);
         return mapToRegisterResponse(user);
     }
@@ -114,10 +125,14 @@ public class UserServiceImpl implements UserService {
             return mapToRegisterResponse(user);
         }
 
+        if (userRepository.existsByUsername(request.getUsername())) {
+            throw new CustomException.ConflictException("Username already in use.");
+        }
+
         Set<Role> partnerRole = new HashSet<>();
         partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
 
-        User user = buildUser(null, null, request.getUsername(), request.getEmail(), request.getPassword(), request.getPhoneNumber(), partnerRole);
+        User user = buildUser(request.getFirstName(), request.getLastName(), request.getUsername(), request.getEmail(), request.getPassword(), request.getPhoneNumber(), partnerRole);
 
         Partner partner = Partner.builder()
                 .user(user)
@@ -181,6 +196,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public LoginResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(request.getEmail());
+
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new CustomException.AuthenticationException("Email or password is incorrect.");
         }
@@ -228,6 +244,32 @@ public class UserServiceImpl implements UserService {
         }
 
         return mapToAdminPartnerResponse(user);
+    }
+
+    @Override
+    public void updateProfile(UpdateUserProfileRequest request, MultipartFile file) {
+        String username = tokenHolder.getUsername();
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+
+        if (file.getSize() > maxSize) {
+            throw new CustomException.BadRequestException("File size exceeds 5MB limit.");
+        }
+
+        String fileName = file.getOriginalFilename();
+        if (!fileName.endsWith(".jpg") && !fileName.endsWith(".jpeg") && !fileName.endsWith(".png")) {
+            throw new CustomException.BadRequestException("Only JPG/PNG files are allowed.");
+        }
+
+        String url = cloudinaryService.uploadFile(file, "bikes");
+
+        user.setFirstName(request.getFirstName());
+        user.setLastName(request.getLastName());
+        user.setUsername(request.getUsername());
+        user.setPhoneNumber(request.getPhoneNumber());
+        user.setPhotoUrl(url);
+        userRepository.save(user);
     }
 
     @Override
@@ -287,7 +329,9 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void changePassword(String username, ChangePasswordRequest request) {
+    public void changePassword(ChangePasswordRequest request) {
+        String username = tokenHolder.getUsername();
+
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
 
@@ -348,16 +392,16 @@ public class UserServiceImpl implements UserService {
     private User buildUser(String firstName, String lastName, String username, String email, String password, String phoneNumber, Set<Role> roles) {
         String otp = generateOtp();
 
-        String finalFirstName = (firstName == null || firstName.isBlank()) ? username : firstName;
-        String finalLastName = (lastName == null || lastName.isBlank()) ? "" : lastName;
+        String defaultPhotoUrl = "https://res.cloudinary.com/dpqk0grzl/image/upload/default-photo-profile_pqodkq.png";
 
         User user = User.builder()
-                .firstName(finalFirstName)
-                .lastName(finalLastName)
+                .firstName(firstName)
+                .lastName(lastName)
                 .username(username)
                 .email(email)
                 .password(passwordEncoder.encode(password))
                 .phoneNumber(phoneNumber)
+                .photoUrl(defaultPhotoUrl)
                 .roles(roles)
                 .createdAt(LocalDateTime.now())
                 .isAccountNonExpired(true)

@@ -55,7 +55,7 @@ public class AdminController {
                 response);
     }
 
-    @PostMapping("/partners/{partnerId}/verify")
+    @PatchMapping("/partners/{partnerId}/verify")
     public ResponseEntity<?> verifyPartner(@PathVariable String partnerId) {
         userService.verifyPartner(partnerId);
         return ResponseUtil.response(

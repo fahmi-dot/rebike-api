@@ -21,6 +21,8 @@ public interface UserRepository extends JpaRepository<User, String> {
 
     Boolean existsByEmail(String email);
 
+    Boolean existsByUsername(String username);
+
     Page<User> findByRolesIn(Set<Role> roles, Pageable pageable);
 
     Optional<User> findByResetPasswordToken(String token);
