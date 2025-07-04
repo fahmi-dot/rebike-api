@@ -20,7 +20,7 @@ public interface TransactionService {
 
     void verifyPayment(String transactionId, boolean isValid, String reason);
 
-    void uploadPaymentProof(String transactionId, String paymentProofUrl);
+//    void uploadPaymentProof(String transactionId, String paymentProofUrl);
     void confirmTransaction(String transactionId, BookingStatus status);
 
     FinancialSummaryResponse getFinancialSummaryForPartner();

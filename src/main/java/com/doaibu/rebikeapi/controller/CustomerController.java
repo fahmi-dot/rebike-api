@@ -49,15 +49,15 @@ public class CustomerController {
                 response);
     }
 
-    @PostMapping("/transactions/{transactionId}/payment")
-    public ResponseEntity<?> uploadPaymentProof(@PathVariable String transactionId,
-                                                @RequestParam("paymentProof") MultipartFile paymentProof) {
-        String paymentProofUrl = "http://example.com/payment_proofs/" + transactionId + "_"
-                + paymentProof.getOriginalFilename();
-        transactionService.uploadPaymentProof(transactionId, paymentProofUrl);
-        return ResponseUtil.response(
-                HttpStatus.OK,
-                "Payment proof uploaded successfully",
-                null);
-    }
+//    @PostMapping("/transactions/{transactionId}/payment")
+//    public ResponseEntity<?> uploadPaymentProof(@PathVariable String transactionId,
+//                                                @RequestParam("paymentProof") MultipartFile paymentProof) {
+//        String paymentProofUrl = "http://example.com/payment_proofs/" + transactionId + "_"
+//                + paymentProof.getOriginalFilename();
+//        transactionService.uploadPaymentProof(transactionId, paymentProofUrl);
+//        return ResponseUtil.response(
+//                HttpStatus.OK,
+//                "Payment proof uploaded successfully",
+//                null);
+//    }
 }

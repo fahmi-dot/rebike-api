@@ -13,6 +13,7 @@ import com.doaibu.rebikeapi.security.JwtUtil;
 import com.doaibu.rebikeapi.service.*;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.text.similarity.FuzzyScore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,6 +37,7 @@ public class AuthServiceImpl implements AuthService {
     private final EmailService emailService;
     private final JwtUtil jwtUtil;
     private final NotificationService notificationService;
+    private final UserService userService;
     private final Random random = new SecureRandom();
 
     @Value("${app.user.default-photo-url}")
@@ -93,7 +95,6 @@ public class AuthServiceImpl implements AuthService {
                     request.getEmail(), request.getPassword(), request.getPhoneNumber(),
                     partnerRole
             );
-
             Partner partner = Partner.builder()
                     .user(user)
                     .isVerified(false)
@@ -104,6 +105,12 @@ public class AuthServiceImpl implements AuthService {
                     .build();
             user.setPartnerDetail(partner);
             savedUser = userRepository.save(user);
+
+            Partner partnerDetail = savedUser.getPartnerDetail();
+            if (isPartnerDataTrustworthy(savedUser, partnerDetail)) {
+                userService.verifyPartner(savedUser.getId(), true);
+                logger.info("[AI Assistant] Auto-verified partner: {}", savedUser.getEmail());
+            }
 
         } catch (CustomException.BadRequestException e) {
             logger.error("Failed to send verification email for partner {}. Rolling back transaction.", request.getEmail());
@@ -129,6 +136,30 @@ public class AuthServiceImpl implements AuthService {
         }
 
         return mapToRegisterResponse(savedUser);
+    }
+
+    private boolean isPartnerDataTrustworthy(User user, Partner partner) {
+        if (user == null || partner == null) {
+            return false;
+        }
+
+        if (partner.getBankName() == null || partner.getBankAccountNumber() == null || partner.getBankAccountName() == null) {
+            return false;
+        }
+
+        FuzzyScore fuzzyScore = new FuzzyScore(Locale.ENGLISH);
+        String fullName = (user.getFirstName() + " " + user.getLastName()).toLowerCase();
+        String bankAccountName = partner.getBankAccountName().toLowerCase();
+
+        Integer score = fuzzyScore.fuzzyScore(fullName, bankAccountName);
+
+        if (score < 15) {
+            logger.warn("[AI Assistant] Partner verification check failed for {}. Reason: Name mismatch (Score: {})", user.getEmail(), score);
+            return false;
+        }
+
+        logger.info("[AI Assistant] Partner verification check passed for {}. Name match score: {}", user.getEmail(), score);
+        return true;
     }
 
     @Override
@@ -256,7 +287,6 @@ public class AuthServiceImpl implements AuthService {
 
     private User buildUser(String firstName, String lastName, String username, String email, String password, String phoneNumber, Set<Role> roles) {
         String otp = generateOtp();
-
         User user = User.builder()
                 .firstName(firstName).lastName(lastName)
                 .username(username).email(email)

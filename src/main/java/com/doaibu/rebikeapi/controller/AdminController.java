@@ -31,6 +31,8 @@ public class AdminController {
     private final PickupPointService pickupPointService;
     private final PayoutService payoutService;
     private final AdminDashboardService adminDashboardService;
+    private final FraudDetectionService fraudDetectionService;
+    private final BusinessInsightService businessInsightService;
 
     @GetMapping("/partners")
     public ResponseEntity<?> getAllPartners(@RequestParam(required = false, defaultValue = "0") int page,
@@ -139,6 +141,24 @@ public class AdminController {
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Dashboard summary retrieved successfully.",
+                response);
+    }
+
+    @GetMapping("/fraud-alerts")
+    public ResponseEntity<?> getFraudAlerts() {
+        List<FlaggedTransactionResponse> response = fraudDetectionService.getFlaggedTransactions();
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Fraud alerts retrieved successfully.",
+                response);
+    }
+
+    @GetMapping("/recommendations")
+    public ResponseEntity<?> getBusinessRecommendations() {
+        List<BusinessRecommendationResponse> response = businessInsightService.generateRecommendations();
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Business recommendations retrieved successfully.",
                 response);
     }
 }

@@ -21,4 +21,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, String
     BigDecimal sumTotalCostByBookingStatus(BookingStatus status);
 
     List<Transaction> findAllByBookingStatusAndStartDateBetween(BookingStatus bookingStatus, LocalDateTime start, LocalDateTime end);
+
+    List<Transaction> findAllByIsFlaggedAsPotentialFraud(boolean isFlagged);
+
+    List<Transaction> findAllByCreatedAtAfter(LocalDateTime dateTime);
 }

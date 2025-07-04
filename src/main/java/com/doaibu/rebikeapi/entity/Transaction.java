@@ -58,4 +58,27 @@ public class Transaction {
 
     @Column(name = "booking_date")
     private LocalDateTime bookingDate;
+
+    @Column(name = "is_flagged_as_potential_fraud")
+    private boolean isFlaggedAsPotentialFraud = false;
+
+    @Column(name = "fraud_flag_reason")
+    private String fraudFlagReason;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    public void prePersist() {
+        this.createdAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    public void preUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
+
 }

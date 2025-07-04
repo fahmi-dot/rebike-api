@@ -14,4 +14,5 @@ public interface PayoutService {
     PayoutResponse requestPayout(PayoutRequest request);
 
     void processPayout(String payoutId, ProcessPayoutRequest request);
+
 }

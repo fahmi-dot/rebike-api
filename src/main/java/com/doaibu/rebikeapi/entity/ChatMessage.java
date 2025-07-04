@@ -26,6 +26,7 @@ public class ChatMessage {
     private User recipient;
 
     @Lob
+    @Column(columnDefinition = "TEXT")
     private String content;
 
     private LocalDateTime timestamp;

@@ -191,14 +191,14 @@ public class TransactionServiceImpl implements TransactionService {
         transactionRepository.save(transaction);
     }
 
-    @Transactional
-    @Override
-    public void uploadPaymentProof(String transactionId, String paymentProofUrl) {
-        Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
-        transaction.setPaymentStatus(PaymentStatus.PENDING);
-        transactionRepository.save(transaction);
-    }
+//    @Transactional
+//    @Override
+//    public void uploadPaymentProof(String transactionId, String paymentProofUrl) {
+//        Transaction transaction = transactionRepository.findById(transactionId)
+//                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
+//        transaction.setPaymentStatus(PaymentStatus.PENDING);
+//        transactionRepository.save(transaction);
+//    }
 
     @Override
     @Transactional
