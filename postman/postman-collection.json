@@ -10,13 +10,42 @@
       "name": "Auth",
       "item": [
         {
-          "name": "Register Partner (Minimal)",
+          "name": "Register Customer",
           "request": {
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"username\": \"mitrabaru2\",\n    \"email\": \"mitrabaru2@example.com\",\n    \"password\": \"password123\",\n    \"phoneNumber\": \"081234567892\"\n}",
+              "raw": "{\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"username\": \"johndoe\",\n    \"email\": \"johndoe@example.com\",\n    \"password\": \"password123\",\n    \"phoneNumber\": \"081234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register/customer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register",
+                "customer"
+              ]
+            },
+            "description": "Mendaftarkan customer baru."
+          },
+          "response": []
+        },
+        {
+          "name": "Register Partner",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"firstName\": \"Mitra\",\n    \"lastName\": \"Baru\",\n    \"username\": \"mitrabaru\",\n    \"email\": \"mitrabaru@example.com\",\n    \"password\": \"password123\",\n    \"phoneNumber\": \"081234567891\",\n    \"locationName\": \"Toko Mitra\",\n    \"bankAccountName\": \"Mitra Sejahtera\",\n    \"bankAccountNumber\": \"1234567890\",\n    \"bankName\": \"BCA\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -34,7 +63,7 @@
                 "partner"
               ]
             },
-            "description": "Mendaftarkan partner baru dengan data minimal."
+            "description": "Mendaftarkan partner baru dengan data lengkap."
           },
           "response": []
         },
@@ -45,7 +74,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"email\": \"mitrabaru2@example.com\",\n    \"otp\": \"123456\"\n}",
+              "raw": "{\n    \"email\": \"mitrabaru@example.com\",\n    \"otp\": \"123456\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -63,6 +92,33 @@
               ]
             },
             "description": "Mengaktifkan akun setelah registrasi menggunakan OTP."
+          },
+          "response": []
+        },
+        {
+          "name": "Resend OTP",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"mitrabaru@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/resend-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "resend-otp"
+              ]
+            }
           },
           "response": []
         },
@@ -219,6 +275,33 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Midtrans Webhook Notification",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"transaction_time\": \"2024-05-22 14:55:02\",\n    \"transaction_status\": \"capture\",\n    \"transaction_id\": \"some-transaction-id\",\n    \"status_message\": \"midtrans payment notification\",\n    \"status_code\": \"200\",\n    \"signature_key\": \"...\",\n    \"payment_type\": \"credit_card\",\n    \"order_id\": \"some-order-id\",\n    \"merchant_id\": \"...\",\n    \"gross_amount\": \"150000.00\",\n    \"fraud_status\": \"accept\",\n    \"currency\": \"IDR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/notification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "notification"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -247,6 +330,105 @@
               "path": [
                 "user",
                 "change-password"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Customer",
+      "item": [
+        {
+          "name": "Create Booking",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"bikeID\": \"{{bikeId}}\",\n    \"startDate\": \"2025-07-10\",\n    \"endDate\": \"2025-07-12\",\n    \"pickupPointId\": \"{{pickupPointId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/customer/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customer",
+                "transactions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get My Transaction History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customer/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customer",
+                "transactions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Transaction Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customer/transactions/{{transactionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customer",
+                "transactions",
+                "{{transactionId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Upload Payment Proof",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "paymentProof",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/customer/transactions/{{transactionId}}/payment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customer",
+                "transactions",
+                "{{transactionId}}",
+                "payment"
               ]
             }
           },
@@ -285,6 +467,24 @@
           "response": []
         },
         {
+          "name": "Get Bank Info",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/partner/bank-info",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "partner",
+                "bank-info"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Update Bank Info",
           "request": {
             "method": "PUT",
@@ -317,13 +517,20 @@
             "method": "POST",
             "header": [],
             "body": {
-              "mode": "raw",
-              "raw": "{\n    \"name\": \"Honda Vario 160\",\n    \"photoURL\": \"https://placehold.co/600x400/ccfbf1/0d9488?text=Vario+160\",\n    \"plateNumber\": \"N 1234 ABC\",\n    \"brand\": \"Honda\",\n    \"year\": 2023,\n    \"machineCapacity\": \"160\",\n    \"transmissionType\": \"AUTOMATIC\",\n    \"weekdayPricePerDay\": 75000,\n    \"weekendPricePerDay\": 85000,\n    \"stock\": 1\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "bikeRequest",
+                  "contentType": "application/json",
+                  "type": "text",
+                  "value": "{\n    \"name\": \"Honda Vario 160\",\n    \"plateNumber\": \"N 1234 ABC\",\n    \"brand\": \"Honda\",\n    \"year\": 2023,\n    \"machineCapacity\": \"160\",\n    \"transmissionType\": \"AUTOMATIC\",\n    \"weekdayPricePerDay\": 75000,\n    \"weekendPricePerDay\": 85000,\n    \"stock\": 1\n}"
                 }
-              }
+              ]
             },
             "url": {
               "raw": "{{baseUrl}}/partner/bikes",
@@ -334,7 +541,8 @@
                 "partner",
                 "bikes"
               ]
-            }
+            },
+            "description": "Menambahkan motor baru. Ini adalah request multipart/form-data. Upload gambar di 'file' dan data JSON di 'bikeRequest'."
           },
           "response": []
         },
@@ -351,6 +559,101 @@
               "path": [
                 "partner",
                 "bikes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get My Bike By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/partner/bikes/{{bikeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "partner",
+                "bikes",
+                "{{bikeId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Bike",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Honda Vario 160 New\",\n    \"plateNumber\": \"N 1234 XYZ\",\n    \"brand\": \"Honda\",\n    \"year\": 2024,\n    \"machineCapacity\": \"160\",\n    \"transmissionType\": \"AUTOMATIC\",\n    \"weekdayPricePerDay\": 80000,\n    \"weekendPricePerDay\": 90000,\n    \"stock\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/partner/bikes/{{bikeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "partner",
+                "bikes",
+                "{{bikeId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Bike Status",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"status\": \"UNAVAILABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/partner/bikes/{{bikeId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "partner",
+                "bikes",
+                "{{bikeId}}",
+                "status"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Bike",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/partner/bikes/{{bikeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "partner",
+                "bikes",
+                "{{bikeId}}"
               ]
             }
           },
@@ -422,6 +725,24 @@
           "response": []
         },
         {
+          "name": "Get Payout History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/partner/payouts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "partner",
+                "payouts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Request Payout",
           "request": {
             "method": "POST",
@@ -447,6 +768,25 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Get Revenue Trend",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/partner/dashboard/revenue-trend",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "partner",
+                "dashboard",
+                "revenue-trend"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -459,7 +799,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/admin/partners?page=0&limit=10",
+              "raw": "{{baseUrl}}/admin/partners?page=0&size=10",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -473,9 +813,28 @@
                   "value": "0"
                 },
                 {
-                  "key": "limit",
+                  "key": "size",
                   "value": "10"
                 }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Partner By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/partners/{{partnerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "partners",
+                "{{partnerId}}"
               ]
             }
           },
@@ -486,15 +845,6 @@
           "request": {
             "method": "POST",
             "header": [],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n    \"isVerified\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
             "url": {
               "raw": "{{baseUrl}}/admin/partners/{{partnerId}}/verify",
               "host": [
@@ -585,6 +935,53 @@
           "response": []
         },
         {
+          "name": "Update Pickup Point",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"locationName\": \"Stasiun Kota Lama\",\n    \"address\": \"Jl. Kolonel Sugiono, Ciptomulyo, Kec. Sukun, Kota Malang\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/pickup-points/{{pickupPointId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "pickup-points",
+                "{{pickupPointId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Pickup Point",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/pickup-points/{{pickupPointId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "pickup-points",
+                "{{pickupPointId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Get All Payouts",
           "request": {
             "method": "GET",
@@ -630,6 +1027,77 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Get Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/dashboard/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "dashboard",
+                "summary"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Settings",
+          "item": [
+            {
+              "name": "Get Platform Fee",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/settings/fee",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "settings",
+                    "fee"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Platform Fee",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"percentage\": \"5.0\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/admin/settings/fee",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "settings",
+                    "fee"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
         }
       ]
     }
@@ -687,6 +1155,10 @@
     },
     {
       "key": "payoutId",
+      "value": ""
+    },
+    {
+      "key": "pickupPointId",
       "value": ""
     }
   ]

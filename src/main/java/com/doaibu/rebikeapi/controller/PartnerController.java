@@ -16,6 +16,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -39,8 +40,8 @@ public class PartnerController {
     }
 
     @PostMapping("/bikes")
-    public ResponseEntity<?> addBike(@RequestBody BikeRequest bikeRequest) {
-        BikeResponse response = bikeService.addBike(bikeRequest);
+    public ResponseEntity<?> addBike(@RequestBody BikeRequest bikeRequest, @RequestParam MultipartFile file) {
+        BikeResponse response = bikeService.addBike(bikeRequest, file);
         return ResponseUtil.response(
                 HttpStatus.CREATED,
                 "Bike added successfully",
@@ -48,17 +49,17 @@ public class PartnerController {
     }
 
     @GetMapping("/bikes")
-    public ResponseEntity<?> getAllBikes(@RequestParam(required = false, defaultValue = "0") int page,
+    public ResponseEntity<?> getAllMyBikes(@RequestParam(required = false, defaultValue = "0") int page,
                                          @RequestParam(required = false, defaultValue = "10") int size,
                                          @RequestParam(required = false, defaultValue = "name") String sortBy,
                                          @RequestParam(required = false, defaultValue = "asc") String sortDirection) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection.equalsIgnoreCase("asc") ?
                 Sort.Direction.ASC : Sort.Direction.DESC, sortBy));
 
-        PagedResponse<BikeResponse> response = bikeService.getAllBikes(pageable);
+        PagedResponse<BikeResponse> response = bikeService.getAllMyBikes(pageable);
         return ResponseUtil.response(
                 HttpStatus.OK,
-                "All bikes retrieved successfully",
+                "All my bikes retrieved successfully",
                 response);
     }
 

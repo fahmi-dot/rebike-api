@@ -11,12 +11,14 @@ import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.BikeRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.service.BikeService;
+import com.doaibu.rebikeapi.service.CloudinaryService;
 import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Objects;
@@ -28,46 +30,68 @@ public class BikeServiceImpl implements BikeService {
 
     private final BikeRepository bikeRepository;
     private final UserRepository userRepository;
+    private final CloudinaryService cloudinaryService;
     private final TokenHolder tokenHolder;
+
+    private final long maxSize = 5 * 1024 * 1024;
 
     @Override
     @Transactional
-    public BikeResponse addBike(BikeRequest request) {
+    public BikeResponse addBike(BikeRequest request, MultipartFile file) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found."));
 
         if (partner.getPartnerDetail() == null || !partner.getPartnerDetail().isVerified()) {
-            throw new CustomException.AuthorizationException("Akun mitra Anda belum terverifikasi. Silakan hubungi admin.");
+            throw new CustomException.AuthorizationException("Your partner account is not verified. Please contact administrator.");
         }
+
+        if (file.getSize() > maxSize) {
+            throw new CustomException.BadRequestException("File size exceeds 5MB limit.");
+        }
+
+        String fileName = file.getOriginalFilename();
+        if (!fileName.endsWith(".jpg") && !fileName.endsWith(".jpeg") && !fileName.endsWith(".png")) {
+            throw new CustomException.BadRequestException("Only JPG/PNG files are allowed.");
+        }
+
+        String url = cloudinaryService.uploadFile(file, "bikes");
 
         Bike bike = mapToBike(request);
         bike.setPartner(partner);
         bike.setStatus(BikeStatus.AVAILABLE);
+        bike.setPhotoURL(url);
         bikeRepository.save(bike);
         return mapToBikeResponse(bike);
     }
 
     @Override
     public PagedResponse<BikeResponse> getAllBikes(Pageable pageable) {
-//        String username = tokenHolder.getUsername();
-//        User partner = userRepository.findByUsername(username)
-//                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-//
-//        Page<Bike> bikePage = bikeRepository.findByPartner_PartnerDetail_IsVerified(true, pageable);
-//
-//        List<BikeResponse> bikeResponses = bikePage.getContent().stream()
-//                .map(this::mapToBikeResponse)
-//                .collect(Collectors.toList());
-//
-//        return PagedResponse.<BikeResponse>builder()
-//                .data(bikeResponses)
-//                .page(bikePage.getNumber())
-//                .size(bikePage.getSize())
-//                .totalElements(bikePage.getTotalElements())
-//                .totalPages(bikePage.getTotalPages())
-//                .build();
-
         Page<Bike> bikePage = bikeRepository.findAll(pageable);
+
+        List<BikeResponse> bikeResponses = bikePage.getContent().stream()
+                .map(this::mapToBikeResponse)
+                .collect(Collectors.toList());
+
+        return PagedResponse.<BikeResponse>builder()
+                .data(bikeResponses)
+                .page(bikePage.getNumber())
+                .size(bikePage.getSize())
+                .totalElements(bikePage.getTotalElements())
+                .totalPages(bikePage.getTotalPages())
+                .build();
+
+    }
+
+    @Override
+    public PagedResponse<BikeResponse> getAllMyBikes(Pageable pageable) {
+        User partner = userRepository.findByUsername(tokenHolder.getUsername())
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found."));
+
+        if (!partner.getPartnerDetail().isVerified()) {
+            throw new CustomException.AuthorizationException("Your partner account is not verified. Please contact administrator.");
+        }
+
+        Page<Bike> bikePage = bikeRepository.findByPartner(partner, pageable);
 
         List<BikeResponse> bikeResponses = bikePage.getContent().stream()
                 .map(this::mapToBikeResponse)
@@ -114,13 +138,13 @@ public class BikeServiceImpl implements BikeService {
     @Transactional
     public BikeResponse updateBikeStatus(String bikeId, BikeStatus status) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
 
         Bike bike = bikeRepository.findById(bikeId)
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
 
         if (!Objects.equals(bike.getPartner().getId(), partner.getId())) {
-            throw new CustomException.AuthorizationException("You are not authorized to modify this bike");
+            throw new CustomException.AuthorizationException("You are not authorized to modify this bike.");
         }
 
         bike.setStatus(status);
@@ -132,7 +156,7 @@ public class BikeServiceImpl implements BikeService {
     @Transactional
     public void deleteBike(String id) {
         Bike bike = bikeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Bike not found"));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
 
         bikeRepository.delete(bike);
     }

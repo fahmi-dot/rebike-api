@@ -6,13 +6,16 @@ import com.doaibu.rebikeapi.dto.response.BikeDetailResponse;
 import com.doaibu.rebikeapi.dto.response.BikeResponse;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
 public interface BikeService {
-    BikeResponse addBike(BikeRequest request);
+    BikeResponse addBike(BikeRequest request, MultipartFile file);
 
     PagedResponse<BikeResponse> getAllBikes(Pageable pageable);
+
+    PagedResponse<BikeResponse> getAllMyBikes(Pageable pageable);
 
     BikeDetailResponse getBikeById(String id);
 
