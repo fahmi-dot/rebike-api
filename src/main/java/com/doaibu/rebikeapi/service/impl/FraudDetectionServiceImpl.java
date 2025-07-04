@@ -29,6 +29,7 @@ public class FraudDetectionServiceImpl implements FraudDetectionService {
         log.info("[AI Assistant] Running job: Fraud Detection...");
 
         LocalDateTime thresholdTime = LocalDateTime.now().minusHours(RENTAL_FREQUENCY_HOURS);
+
         List<Transaction> recentTransactions = transactionRepository.findAllByCreatedAtAfter(thresholdTime);
 
         Map<String, List<Transaction>> transactionsByUser = recentTransactions.stream()
@@ -38,6 +39,7 @@ public class FraudDetectionServiceImpl implements FraudDetectionService {
             if (entry.getValue().size() > RENTAL_FREQUENCY_THRESHOLD) {
                 log.warn("[AI Assistant] Potential fraud detected for user ID: {}. Found {} rentals in the last {} hours.",
                         entry.getKey(), entry.getValue().size(), RENTAL_FREQUENCY_HOURS);
+
                 for (Transaction tx : entry.getValue()) {
                     tx.setFlaggedAsPotentialFraud(true);
                     tx.setFraudFlagReason("Frequent rentals (" + entry.getValue().size() + "x in " + RENTAL_FREQUENCY_HOURS + "h) by user.");
