@@ -1,5 +1,6 @@
 package com.doaibu.rebikeapi.repository;
 
+import com.doaibu.rebikeapi.constant.UserRole;
 import com.doaibu.rebikeapi.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -10,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import com.doaibu.rebikeapi.entity.Role;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -17,7 +19,7 @@ import java.util.Set;
 public interface UserRepository extends JpaRepository<User, String> {
     Optional<User> findByUsername(String username);
 
-    User findByEmail(String email);
+    Optional<User> findByEmail(String email);
 
     Boolean existsByEmail(String email);
 
@@ -25,7 +27,7 @@ public interface UserRepository extends JpaRepository<User, String> {
 
     Page<User> findByRolesIn(Set<Role> roles, Pageable pageable);
 
-    Optional<User> findByResetPasswordToken(String token);
+    List<User> findAllByRoles_Name(UserRole name);
 
     long countByRolesContaining(Role partnerRole);
 

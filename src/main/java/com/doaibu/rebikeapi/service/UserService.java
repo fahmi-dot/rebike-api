@@ -32,7 +32,9 @@ public interface UserService {
 
     void resetPasswordWithOtp(ResetPasswordWithOtpRequest request);
 
-    void changePassword(ChangePasswordRequest request);
+    void changePassword(String username, ChangePasswordRequest request);
 
     User processOAuthPostLogin(String email, String name);
+
+    void updateFcmToken(UpdateFcmTokenRequest request);
 }

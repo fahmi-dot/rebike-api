@@ -4,6 +4,7 @@ import com.doaibu.rebikeapi.constant.BikeStatus;
 import com.doaibu.rebikeapi.constant.BookingStatus;
 import com.doaibu.rebikeapi.constant.PaymentStatus;
 import com.doaibu.rebikeapi.dto.request.CreatePaymentRequest;
+import com.doaibu.rebikeapi.dto.request.CreateTransactionRequest;
 import com.doaibu.rebikeapi.dto.request.TransactionRequest;
 import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
@@ -17,6 +18,7 @@ import com.doaibu.rebikeapi.repository.PaymentRepository;
 import com.doaibu.rebikeapi.repository.TransactionRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.service.MidtransService;
+import com.doaibu.rebikeapi.service.NotificationService;
 import com.doaibu.rebikeapi.service.TransactionService;
 import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.transaction.Transactional;
@@ -24,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -48,7 +51,49 @@ public class TransactionServiceImpl implements TransactionService {
     private final MidtransService midtransService;
     private final BikeRepository bikeRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
     private final TokenHolder tokenHolder;
+
+    @Override
+    @Transactional
+    public TransactionDetailResponse createTransaction(CreateTransactionRequest request) {
+        String customerEmail = SecurityContextHolder.getContext().getAuthentication().getName();
+        User customer = userRepository.findByEmail(customerEmail)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Customer not found"));
+
+        Bike bike = bikeRepository.findById(request.getBikeId())
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found"));
+
+        BigDecimal totalPrice = bike.getWeekdayPricePerDay().multiply(new BigDecimal(request.getDurationInDays()));
+
+        Transaction transaction = Transaction.builder()
+                .customer(customer)
+                .bike(bike)
+                .bookingDate(LocalDateTime.now())
+                .startDate(request.getStartDate())
+                .endDate(request.getStartDate().plusDays(request.getDurationInDays()))
+                .totalCost(totalPrice)
+                .bookingStatus(BookingStatus.PENDING)
+                .build();
+
+        Transaction savedTransaction = transactionRepository.save(transaction);
+
+        try {
+            User partner = bike.getPartner();
+            if (partner.getFcmToken() != null && !partner.getFcmToken().isEmpty()) {
+                notificationService.sendNotification(
+                        partner.getFcmToken(),
+                        "🔔 Pesanan Baru Masuk!",
+                        "Anda mendapatkan pesanan baru untuk " + bike.getName() + " dari " + customer.getFirstName(),
+                        Map.of("transactionId", savedTransaction.getId(), "screen", "TransactionManagement")
+                );
+            }
+        } catch (Exception e) {
+            System.err.println("Gagal mengirim notifikasi pesanan baru ke mitra: " + e.getMessage());
+        }
+
+        return mapToTransactionDetailResponse(savedTransaction);
+    }
 
     @Override
     @Transactional
@@ -190,8 +235,10 @@ public class TransactionServiceImpl implements TransactionService {
     public void confirmTransaction(String transactionId, BookingStatus status) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
+
         if (!Objects.equals(transaction.getBike().getPartner().getId(), partner.getId())) {
             throw new CustomException.AuthorizationException("You are not authorized to modify this transaction.");
         }
@@ -200,15 +247,37 @@ public class TransactionServiceImpl implements TransactionService {
             throw new CustomException.BadRequestException("Only pending transactions can be confirmed or cancelled.");
         }
 
-        if (status == BookingStatus.CONFIRMED) {
-            transaction.setBookingStatus(BookingStatus.CONFIRMED);
-        } else if (status == BookingStatus.CANCELLED) {
-            transaction.setBookingStatus(BookingStatus.CANCELLED);
-        } else {
-            throw new CustomException.BadRequestException("Invalid status provided.");
-        }
+        transaction.setBookingStatus(status);
+        Transaction savedTransaction = transactionRepository.save(transaction);
 
-        transactionRepository.save(transaction);
+        try {
+            User customer = savedTransaction.getCustomer();
+            if (customer.getFcmToken() != null && !customer.getFcmToken().isEmpty()) {
+                String title = "";
+                String body = "";
+
+                if (savedTransaction.getBookingStatus() == BookingStatus.CONFIRMED) {
+                    title = "✅ Order Dikonfirmasi!";
+                    body = "Pesanan Anda untuk sepeda '" + savedTransaction.getBike().getName() + "' telah diterima.";
+                } else if (savedTransaction.getBookingStatus() == BookingStatus.CANCELLED) {
+                    title = "❌ Order Dibatalkan";
+                    body = "Pesanan Anda untuk sepeda '" + savedTransaction.getBike().getName() + "' telah dibatalkan oleh partner.";
+                }
+
+                if (!title.isEmpty()) {
+                    notificationService.sendNotification(
+                            customer.getFcmToken(), title, body,
+                            Map.of("transactionId", savedTransaction.getId(), "screen", "TransactionDetail")
+                    );
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Gagal mengirim notifikasi konfirmasi ke pelanggan: " + e.getMessage());
+        }
+    }
+
+    private TransactionDetailResponse mapToTransactionDetailResponse(Transaction transaction) {
+        return new TransactionDetailResponse();
     }
 
     @Override

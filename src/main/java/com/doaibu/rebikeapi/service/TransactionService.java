@@ -1,6 +1,7 @@
 package com.doaibu.rebikeapi.service;
 
 import com.doaibu.rebikeapi.constant.BookingStatus;
+import com.doaibu.rebikeapi.dto.request.CreateTransactionRequest;
 import com.doaibu.rebikeapi.dto.request.TransactionRequest;
 import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
@@ -28,4 +29,6 @@ public interface TransactionService {
     FinancialSummaryResponse getFinancialSummaryForPartner();
 
     RevenueTrendResponse getRevenueTrendForPartner();
+
+    TransactionDetailResponse createTransaction(CreateTransactionRequest request);
 }

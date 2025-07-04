@@ -6,7 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Data
 @AllArgsConstructor
@@ -28,10 +28,10 @@ public class Transaction {
     private User customer;
 
     @Column(name = "start_date", nullable = false)
-    private LocalDate startDate;
+    private LocalDateTime startDate;
 
     @Column(name = "end_date", nullable = false)
-    private LocalDate endDate;
+    private LocalDateTime endDate;
 
     @Column(name = "base_cost", nullable = false)
     private BigDecimal baseCost;
@@ -55,4 +55,7 @@ public class Transaction {
 
     @Column(name = "payment_proof_url", nullable = true)
     private String paymentProofUrl;
+
+    @Column(name = "booking_date")
+    private LocalDateTime bookingDate;
 }

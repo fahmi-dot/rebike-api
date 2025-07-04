@@ -145,13 +145,16 @@ public class DataInitializer implements CommandLineRunner {
             return;
         }
 
-        User mitra1 = userRepository.findByEmail("mitra1@example.com");
-        User mitra2 = userRepository.findByEmail("mitra2@example.com");
+        Optional<User> mitra1Optional = userRepository.findByEmail("mitra1@example.com");
+        Optional<User> mitra2Optional = userRepository.findByEmail("mitra2@example.com");
 
-        if (mitra1 == null || mitra2 == null) {
+        if (mitra1Optional.isEmpty() || mitra2Optional.isEmpty()) {
             System.out.println("[Rebike Initializer] Skipping bike creation: Mitra not found.");
             return;
         }
+
+        User mitra1 = mitra1Optional.get();
+        User mitra2 = mitra2Optional.get();
 
         Set<UsagePolicy> allPolicies = new HashSet<>(usagePolicyRepository.findAll());
         List<Bike> bikesToCreate = new ArrayList<>();
