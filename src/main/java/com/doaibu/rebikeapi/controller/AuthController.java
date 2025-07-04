@@ -8,9 +8,9 @@ import com.doaibu.rebikeapi.service.UserService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import com.doaibu.rebikeapi.dto.request.VerifyOtpRequest;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,6 +24,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final UserService userService;
+
+    @Value("${app.frontend-base-url}")
+    private String feBaseUrl;
 
     @PostMapping("/register/customer")
     public ResponseEntity<?> registerCustomer(@Valid @RequestBody RegisterCustomerRequest request) {
@@ -53,12 +56,7 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request,
-                                            HttpServletRequest servletRequest) {
-        String feBaseUrl = servletRequest.getHeader("Origin");
-        if (feBaseUrl == null) {
-            feBaseUrl = "http://localhost:5173";
-        }
+    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         userService.processForgotPassword(request.getEmail(), feBaseUrl);
         return ResponseUtil.response(
                 HttpStatus.OK,

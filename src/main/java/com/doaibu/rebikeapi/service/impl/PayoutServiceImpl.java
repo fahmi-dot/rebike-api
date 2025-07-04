@@ -34,7 +34,6 @@ public class PayoutServiceImpl implements PayoutService {
     private final TransactionRepository transactionRepository;
     private final TokenHolder tokenHolder;
     private final SystemConfigurationRepository systemConfigRepository;
-
     @Override
     public List<PayoutResponse> getAllPayouts() {
         return payoutRepository.findAll().stream()
@@ -46,7 +45,6 @@ public class PayoutServiceImpl implements PayoutService {
     public List<PayoutResponse> getPayoutsForPartner() {
         User partnerUser = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-
         return payoutRepository.findByPartnerOrderByRequestedAtDesc(partnerUser).stream()
                 .map(this::mapToPayoutResponse)
                 .collect(Collectors.toList());
@@ -72,21 +70,26 @@ public class PayoutServiceImpl implements PayoutService {
                         .orElseThrow(() -> new IllegalStateException("Platform fee not configured."))
                         .getConfigValue()
         );
-
         BigDecimal totalRevenue = transactionRepository.findByBike_Partner(partnerUser).stream()
                 .filter(t -> t.getBookingStatus() == BookingStatus.COMPLETED)
                 .map(Transaction::getTotalCost)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-
         BigDecimal totalFee = totalRevenue.multiply(platformFeePercentage);
         BigDecimal netRevenue = totalRevenue.subtract(totalFee);
 
-        BigDecimal totalPaidOut = payoutRepository.findByPartnerOrderByRequestedAtDesc(partnerUser).stream()
+        List<Payout> partnerPayouts = payoutRepository.findByPartnerOrderByRequestedAtDesc(partnerUser);
+
+        BigDecimal totalPaidOut = partnerPayouts.stream()
                 .filter(p -> p.getStatus() == PayoutStatus.APPROVED)
                 .map(Payout::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal availableBalance = netRevenue.subtract(totalPaidOut);
+        BigDecimal totalPendingOrProcessing = partnerPayouts.stream()
+                .filter(p -> p.getStatus() == PayoutStatus.PENDING || p.getStatus() == PayoutStatus.PROCESSING)
+                .map(Payout::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal availableBalance = netRevenue.subtract(totalPaidOut).subtract(totalPendingOrProcessing);
 
         if (request.getAmount().compareTo(availableBalance) > 0) {
             throw new CustomException.BadRequestException("The withdrawal amount exceeds the available balance. Balance is IDR " + availableBalance);
@@ -100,7 +103,6 @@ public class PayoutServiceImpl implements PayoutService {
                 partnerDetails.getBankName(),
                 partnerDetails.getBankAccountNumber(),
                 partnerDetails.getBankAccountName());
-
         Payout payout = Payout.builder()
                 .partner(partnerUser)
                 .amount(request.getAmount())
@@ -108,7 +110,6 @@ public class PayoutServiceImpl implements PayoutService {
                 .requestedAt(LocalDateTime.now())
                 .bankDetailsSnapshot(bankDetails)
                 .build();
-
         payoutRepository.save(payout);
         return mapToPayoutResponse(payout);
     }
@@ -125,10 +126,14 @@ public class PayoutServiceImpl implements PayoutService {
         if (request.getStatus() == PayoutStatus.APPROVED) {
             payout.setStatus(PayoutStatus.APPROVED);
             payout.setNotes(request.getNotes() != null ? request.getNotes() : "Approved manually by admin.");
-        } else {
+        } else if (request.getStatus() == PayoutStatus.REJECTED) {
             payout.setStatus(PayoutStatus.REJECTED);
             payout.setNotes(request.getNotes());
+        } else {
+            payout.setStatus(request.getStatus());
+            payout.setNotes(request.getNotes());
         }
+
 
         payout.setProcessedAt(LocalDateTime.now());
         payoutRepository.save(payout);

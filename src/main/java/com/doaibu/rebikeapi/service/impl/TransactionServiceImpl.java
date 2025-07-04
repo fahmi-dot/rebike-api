@@ -53,17 +53,15 @@ public class TransactionServiceImpl implements TransactionService {
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final TokenHolder tokenHolder;
-
+    
     @Override
     @Transactional
     public TransactionDetailResponse createTransaction(CreateTransactionRequest request) {
         String customerEmail = SecurityContextHolder.getContext().getAuthentication().getName();
         User customer = userRepository.findByEmail(customerEmail)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Customer not found"));
-
         Bike bike = bikeRepository.findById(request.getBikeId())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found"));
-
         BigDecimal totalPrice = bike.getWeekdayPricePerDay().multiply(new BigDecimal(request.getDurationInDays()));
 
         Transaction transaction = Transaction.builder()
@@ -75,7 +73,6 @@ public class TransactionServiceImpl implements TransactionService {
                 .totalCost(totalPrice)
                 .bookingStatus(BookingStatus.PENDING)
                 .build();
-
         Transaction savedTransaction = transactionRepository.save(transaction);
 
         try {
@@ -125,7 +122,6 @@ public class TransactionServiceImpl implements TransactionService {
             transactionRepository.save(transaction);
 
             String orderId = "INV-RBK-" + transaction.getId();
-
             CreatePaymentRequest payRequest = CreatePaymentRequest.builder()
                     .orderId(orderId)
                     .grossAmount(transaction.getTotalCost())
@@ -133,12 +129,10 @@ public class TransactionServiceImpl implements TransactionService {
                     .customerEmail(customer.getEmail())
                     .bank("BRI") // remove for integration with fe
                     .build();
-
             MidtransChargeResponse response = midtransService.createTransaction(payRequest);
 
             String bank = null;
             String vaNumber = null;
-
             if (response.getVaNumbers() instanceof List<?> vaList && !vaList.isEmpty()) {
                 Object vaObj = vaList.get(0);
                 if (vaObj instanceof Map<?, ?> map) {
@@ -191,8 +185,19 @@ public class TransactionServiceImpl implements TransactionService {
 
     @Override
     public TransactionDetailResponse getTransactionDetails(String transactionId) {
+        User currentUser = userRepository.findByUsername(tokenHolder.getUsername())
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found."));
+
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
+
+        boolean isCustomer = transaction.getCustomer().getId().equals(currentUser.getId());
+        boolean isPartner = transaction.getBike().getPartner().getId().equals(currentUser.getId());
+
+        if (!isCustomer && !isPartner) {
+            throw new CustomException.AuthorizationException("You are not authorized to view this transaction.");
+        }
+
         return mapToTransactionDetailedResponse(transaction);
     }
 
@@ -235,10 +240,8 @@ public class TransactionServiceImpl implements TransactionService {
     public void confirmTransaction(String transactionId, BookingStatus status) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
-
         if (!Objects.equals(transaction.getBike().getPartner().getId(), partner.getId())) {
             throw new CustomException.AuthorizationException("You are not authorized to modify this transaction.");
         }
@@ -249,7 +252,6 @@ public class TransactionServiceImpl implements TransactionService {
 
         transaction.setBookingStatus(status);
         Transaction savedTransaction = transactionRepository.save(transaction);
-
         try {
             User customer = savedTransaction.getCustomer();
             if (customer.getFcmToken() != null && !customer.getFcmToken().isEmpty()) {
@@ -315,11 +317,9 @@ public class TransactionServiceImpl implements TransactionService {
                         t -> t.getStartDate().getMonth(),
                         Collectors.mapping(Transaction::getTotalCost, Collectors.reducing(BigDecimal.ZERO, BigDecimal::add))
                 ));
-
         List<String> labels = new ArrayList<>();
         List<BigDecimal> data = new ArrayList<>();
         LocalDate currentDate = LocalDate.now();
-
         for (int i = 5; i >= 0; i--) {
             Month month = currentDate.minusMonths(i).getMonth();
             String monthLabel = month.getDisplayName(TextStyle.SHORT, new Locale("id", "ID"));
