@@ -5,6 +5,8 @@ import com.doaibu.rebikeapi.dto.request.ChangePasswordRequest;
 import com.doaibu.rebikeapi.dto.request.UpdateFcmTokenRequest;
 import com.doaibu.rebikeapi.dto.request.UpdateUserProfileRequest;
 import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
+import com.doaibu.rebikeapi.dto.response.PartnerDetailResponse;
+import com.doaibu.rebikeapi.dto.response.UserResponse;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.entity.Partner;
 import com.doaibu.rebikeapi.entity.Role;
@@ -40,6 +42,45 @@ public class UserServiceImpl implements UserService {
     private final TokenHolder tokenHolder;
 
     private final long maxSize = 5 * 1024 * 1024;
+
+    @Override
+    public UserResponse getCustomerProfile(String userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Customer not found."));
+        if (user.getRoles().stream().noneMatch(role -> role.getName().equals(UserRole.CUSTOMER))) {
+            throw new CustomException.BadRequestException("User is not a customer.");
+        }
+        return mapToUserResponse(user);
+    }
+
+    private UserResponse mapToUserResponse(User user) {
+        return UserResponse.builder()
+                .userID(user.getId())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .email(user.getEmail())
+                .phoneNumber(user.getPhoneNumber())
+                .build();
+    }
+
+    @Override
+    public PartnerDetailResponse getPartnerProfile(String userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+        if (user.getRoles().stream().noneMatch(role -> role.getName().equals(UserRole.PARTNER))) {
+            throw new CustomException.BadRequestException("User is not a partner.");
+        }
+        Partner partnerDetails = user.getPartnerDetail();
+        if (partnerDetails == null) {
+            throw new CustomException.ResourceNotFoundException("Partner details not found for this user.");
+        }
+        return PartnerDetailResponse.builder()
+                .bankName(partnerDetails.getBankName())
+                .bankAccountName(partnerDetails.getBankAccountName())
+                .bankAccountNumber(partnerDetails.getBankAccountNumber())
+                .isVerified(partnerDetails.isVerified())
+                .build();
+    }
 
     @Override
     public PagedResponse<AdminPartnerResponse> getAllPartners(Pageable pageable) {

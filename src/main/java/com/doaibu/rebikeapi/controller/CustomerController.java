@@ -5,11 +5,16 @@ import com.doaibu.rebikeapi.dto.request.TransactionRequest;
 import com.doaibu.rebikeapi.dto.response.MidtransChargeResponse;
 import com.doaibu.rebikeapi.dto.response.TransactionDetailResponse;
 import com.doaibu.rebikeapi.dto.response.TransactionResponse;
+import com.doaibu.rebikeapi.dto.response.UserResponse;
+import com.doaibu.rebikeapi.entity.User;
+import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.service.TransactionService;
+import com.doaibu.rebikeapi.service.UserService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -21,6 +26,7 @@ import java.util.List;
 public class CustomerController {
 
     private final TransactionService transactionService;
+    private final UserService userService;
 
     @PostMapping("/transactions")
     public ResponseEntity<?> createBooking(@RequestBody TransactionRequest request) {
@@ -60,4 +66,22 @@ public class CustomerController {
 //                "Payment proof uploaded successfully",
 //                null);
 //    }
+
+    // New endpoint for getting customer's own profile
+    @GetMapping("/profile")
+    public ResponseEntity<?> getMyCustomerProfile() {
+        Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        String userId;
+        if (principal instanceof User) {
+            userId = ((User) principal).getId();
+        } else {
+            throw new CustomException.AuthenticationException("User not authenticated or principal type is not User.");
+        }
+
+        UserResponse response = userService.getCustomerProfile(userId);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Customer profile retrieved successfully",
+                response);
+    }
 }

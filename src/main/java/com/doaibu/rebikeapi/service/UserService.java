@@ -4,11 +4,17 @@ import com.doaibu.rebikeapi.dto.request.ChangePasswordRequest;
 import com.doaibu.rebikeapi.dto.request.UpdateFcmTokenRequest;
 import com.doaibu.rebikeapi.dto.request.UpdateUserProfileRequest;
 import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
+import com.doaibu.rebikeapi.dto.response.PartnerDetailResponse;
+import com.doaibu.rebikeapi.dto.response.UserResponse;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
 public interface UserService {
+
+    UserResponse getCustomerProfile(String userId);
+
+    PartnerDetailResponse getPartnerProfile(String userId);
 
     PagedResponse<AdminPartnerResponse> getAllPartners(Pageable pageable);
 

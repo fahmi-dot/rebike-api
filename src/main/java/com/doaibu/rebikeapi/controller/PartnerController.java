@@ -4,10 +4,9 @@ import com.doaibu.rebikeapi.constant.Endpoint;
 import com.doaibu.rebikeapi.dto.request.*;
 import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
-import com.doaibu.rebikeapi.service.BikeService;
-import com.doaibu.rebikeapi.service.PartnerService;
-import com.doaibu.rebikeapi.service.PayoutService;
-import com.doaibu.rebikeapi.service.TransactionService;
+import com.doaibu.rebikeapi.entity.User;
+import com.doaibu.rebikeapi.exception.CustomException;
+import com.doaibu.rebikeapi.service.*;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -15,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -29,6 +29,7 @@ public class PartnerController {
     private final PartnerService partnerService;
     private final TransactionService transactionService;
     private final PayoutService payoutService;
+    private final UserService userService;
 
     @PutMapping("/profile")
     public ResponseEntity<?> updatePartnerProfile(@RequestBody PartnerDetailUpdateRequest request) {
@@ -173,5 +174,27 @@ public class PartnerController {
                 "Revenue trend retrieved successfully",
                 response
         );
+    }
+
+    @GetMapping("/profile")
+    public ResponseEntity<?> getMyPartnerProfile() {
+        System.out.println("DEBUG Controller: Entering getMyPartnerProfile()"); // Tambahkan ini
+        Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        User currentUser = (User) principal;
+        System.out.println("DEBUG Controller: Current User ID: " + currentUser.getId());
+        System.out.println("DEBUG Controller: Current User Roles: " + SecurityContextHolder.getContext().getAuthentication().getAuthorities());
+
+        try {
+            PartnerDetailResponse response = userService.getPartnerProfile(currentUser.getId());
+            System.out.println("DEBUG Controller: Exiting getMyPartnerProfile() successfully."); // Tambahkan ini
+            return ResponseUtil.response(
+                    HttpStatus.OK,
+                    "Partner profile retrieved successfully",
+                    response);
+        } catch (Exception e) {
+            System.err.println("DEBUG Controller: Exception in getMyPartnerProfile(): " + e.getMessage()); // Tambahkan ini
+            e.printStackTrace(); // Penting untuk melihat stack trace
+            throw e; // Lempar ulang exception agar GlobalExceptionHandler menangkapnya
+        }
     }
 }

@@ -1,3 +1,4 @@
+// be-rebike/src/main/java/com/doaibu/rebikeapi/security/JwtUtil.java
 package com.doaibu.rebikeapi.security;
 
 import com.doaibu.rebikeapi.config.JwtConfig;
@@ -21,6 +22,7 @@ public class JwtUtil {
     private final JwtConfig jwtConfig;
 
     public String generateToken(User user) {
+        // ... (kode generateToken tidak berubah, tapi pastikan ini menghasilkan token dengan benar saat login)
         return JWT.create()
                 .withSubject(user.getUsername())
                 .withClaim("roles", user.getAuthorities().stream().map(GrantedAuthority::getAuthority).collect(Collectors.toList()))
@@ -38,8 +40,10 @@ public class JwtUtil {
         try {
             JWTVerifier verifier = JWT.require(Algorithm.HMAC256(jwtConfig.getSecretKey())).build();
             verifier.verify(token);
+            System.out.println("DEBUG JwtUtil: Token verification SUCCESS."); // Tambahkan ini
             return true;
         } catch (JWTVerificationException e) {
+            System.err.println("DEBUG JwtUtil: Token verification FAILED: " + e.getMessage()); // Tambahkan ini
             return false;
         }
     }
