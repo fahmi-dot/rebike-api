@@ -94,6 +94,7 @@ public class TransactionServiceImpl implements TransactionService {
                     .customerEmail(customer.getEmail())
                     .bank("BRI") // remove for integration with fe
                     .build();
+
             MidtransChargeResponse response = midtransService.createTransaction(payRequest);
 
             String bank = null;

@@ -173,9 +173,13 @@ public class BikeServiceImpl implements BikeService {
         return BikeResponse.builder()
                 .bikeID(bike.getId())
                 .name(bike.getName())
+                .year(bike.getYear())
+                .transmissionType(bike.getTransmissionType())
+                .machineCapacity(bike.getMachineCapacity())
                 .photoURL(bike.getPhotoURL())
                 .brand(bike.getBrand())
                 .weekdayPricePerDay(bike.getWeekdayPricePerDay())
+                .weekendPricePerDay(bike.getWeekendPricePerDay())
                 .build();
     }
 

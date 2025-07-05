@@ -95,7 +95,6 @@ CREATE TABLE trx_transaction (
                                  total_cost NUMERIC(19, 2) NOT NULL,
                                  booking_status VARCHAR(50) NOT NULL,
                                  payment_status VARCHAR(50) NOT NULL,
-                                 payment_proof_url VARCHAR(255),
                                  FOREIGN KEY (bike_id) REFERENCES mst_bike(id),
                                  FOREIGN KEY (customer_id) REFERENCES mst_user(id)
 );

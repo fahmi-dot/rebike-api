@@ -53,9 +53,6 @@ public class Transaction {
     @OneToOne(mappedBy = "transaction", cascade = CascadeType.ALL)
     private Payment payment;
 
-    @Column(name = "payment_proof_url", nullable = true)
-    private String paymentProofUrl;
-
     @Column(name = "booking_date")
     private LocalDateTime bookingDate;
 
