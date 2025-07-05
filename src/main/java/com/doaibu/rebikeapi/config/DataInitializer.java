@@ -1,9 +1,13 @@
 package com.doaibu.rebikeapi.config;
 
 import com.doaibu.rebikeapi.constant.BikeStatus;
+import com.doaibu.rebikeapi.constant.BookingStatus;
+import com.doaibu.rebikeapi.constant.PaymentStatus;
 import com.doaibu.rebikeapi.constant.UserRole;
 import com.doaibu.rebikeapi.entity.*;
 import com.doaibu.rebikeapi.repository.BikeRepository;
+import com.doaibu.rebikeapi.repository.PickupPointRepository;
+import com.doaibu.rebikeapi.repository.TransactionRepository;
 import com.doaibu.rebikeapi.repository.UsagePolicyRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.service.RoleService;
@@ -15,7 +19,9 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Component
 @Profile("dev")
@@ -27,207 +33,306 @@ public class DataInitializer implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final BikeRepository bikeRepository;
     private final UsagePolicyRepository usagePolicyRepository;
+    private final PickupPointRepository pickupPointRepository;
+    private final TransactionRepository transactionRepository;
 
     private final String defaultPhotoUrl = "https://res.cloudinary.com/dpqk0grzl/image/upload/default-photo-profile_pqodkq.png";
 
+    private final Random random = new Random();
+
     @Override
     public void run(String... args) throws Exception {
-        createInitialUsers();
-        createInitialBikes();
-    }
+        Set<Role> customerRole = new HashSet<>();
+        customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
 
-    private void createInitialUsers() {
-        if (!userRepository.existsByEmail("admin@example.com")) {
-            String rawPassword = "passadmin";
-            Set<Role> adminRole = new HashSet<>();
-            adminRole.add(roleService.getOrCreate(UserRole.ADMIN));
+        Set<Role> partnerRole = new HashSet<>();
+        partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
 
-            User adminUser = User.builder()
-                    .firstName("Admin").lastName("Rebike").username("admin")
-                    .email("admin@example.com").password(passwordEncoder.encode(rawPassword))
-                    .phoneNumber("081234567890").roles(adminRole).photoUrl(defaultPhotoUrl)
-                    .createdAt(LocalDateTime.now()).isAccountNonExpired(true).isAccountNonLocked(true)
-                    .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
-                    .build();
-            userRepository.save(adminUser);
-            System.out.println("[Rebike Initializer] Created ADMIN: admin@example.com | password: " + rawPassword);
-        }
+        if (userRepository.count() < 100 || bikeRepository.count() < 100 || transactionRepository.count() < 50) {
+            System.out.println("[Rebike DataInitializer] Starting generation of additional dummy data.");
 
-        if (!userRepository.existsByEmail("mitra1@example.com")) {
-            String rawPassword = "passmitra1";
-            Set<Role> partnerRole = new HashSet<>();
-            partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
+            ensureInitialRolesAndPoliciesExist();
 
-            User partnerUser = User.builder()
-                    .firstName("Mitra").lastName("Satu").username("mitra1")
-                    .email("mitra1@example.com").password(passwordEncoder.encode(rawPassword))
-                    .phoneNumber("089876543210").roles(partnerRole).photoUrl(defaultPhotoUrl)
-                    .createdAt(LocalDateTime.now()).isAccountNonExpired(true).isAccountNonLocked(true)
-                    .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
-                    .build();
-            Partner partner = Partner.builder()
-                    .user(partnerUser).locationName("Rental Barokah Jaya")
-                    .bankAccountName("Mitra Satu").bankAccountNumber("1234567890")
-                    .bankName("BCA").isVerified(true).build();
-            partnerUser.setPartnerDetail(partner);
-            userRepository.save(partnerUser);
-            System.out.println("[Rebike Initializer] Created PARTNER: mitra1@example.com | password: " + rawPassword);
-        }
+            createAdditionalDummyUsers(customerRole, partnerRole);
+            createAdditionalDummyBikes();
+            createAdditionalDummyTransactions();
 
-        if (!userRepository.existsByEmail("mitra2@example.com")) {
-            String rawPassword = "passmitra2";
-            Set<Role> partnerRole = new HashSet<>();
-            partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
-
-            User partnerUser = User.builder()
-                    .firstName("Imam").lastName("Baehaqi").username("iambaehaqi")
-                    .email("mitra2@example.com").password(passwordEncoder.encode(rawPassword))
-                    .phoneNumber("081222333444").roles(partnerRole).photoUrl(defaultPhotoUrl)
-                    .createdAt(LocalDateTime.now()).isAccountNonExpired(true).isAccountNonLocked(true)
-                    .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
-                    .build();
-            Partner partner = Partner.builder()
-                    .user(partnerUser).locationName("Baehaqi Motor")
-                    .bankAccountName("Imam Baehaqi").bankAccountNumber("0987654321")
-                    .bankName("Mandiri").isVerified(true).build();
-            partnerUser.setPartnerDetail(partner);
-            userRepository.save(partnerUser);
-            System.out.println("[Rebike Initializer] Created PARTNER: mitra2@example.com | password: " + rawPassword);
-        }
-
-        if (!userRepository.existsByEmail("customer1@example.com")) {
-            String rawPassword = "passcustomer1";
-            Set<Role> customerRole = new HashSet<>();
-            customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
-
-            User customerUser = User.builder()
-                    .firstName("Budi").lastName("Santoso").username("budi")
-                    .email("customer1@example.com").password(passwordEncoder.encode(rawPassword))
-                    .phoneNumber("085611112222").roles(customerRole).photoUrl(defaultPhotoUrl)
-                    .createdAt(LocalDateTime.now()).isAccountNonExpired(true).isAccountNonLocked(true)
-                    .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
-                    .build();
-            userRepository.save(customerUser);
-            System.out.println("[Rebike Initializer] Created CUSTOMER: customer1@example.com | password: " + rawPassword);
-        }
-
-        if (!userRepository.existsByEmail("customer2@example.com")) {
-            String rawPassword = "passcustomer2";
-            Set<Role> customerRole = new HashSet<>();
-            customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
-
-            User customerUser = User.builder()
-                    .firstName("Citra").lastName("Lestari").username("citra")
-                    .email("customer2@example.com").password(passwordEncoder.encode(rawPassword))
-                    .phoneNumber("085733334444").roles(customerRole).photoUrl(defaultPhotoUrl)
-                    .createdAt(LocalDateTime.now()).isAccountNonExpired(true).isAccountNonLocked(true)
-                    .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
-                    .build();
-            userRepository.save(customerUser);
-            System.out.println("[Rebike Initializer] Created CUSTOMER: customer2@example.com | password: " + rawPassword);
-        }
-
-        if (!userRepository.existsByEmail("customer3@example.com")) {
-            String rawPassword = "passcustomer3";
-            Set<Role> customerRole = new HashSet<>();
-            customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
-
-            User customerUser = User.builder()
-                    .firstName("Dewi").lastName("Anggraini").username("dewi")
-                    .email("customer3@example.com").password(passwordEncoder.encode(rawPassword))
-                    .phoneNumber("081355556666").roles(customerRole).photoUrl(defaultPhotoUrl)
-                    .createdAt(LocalDateTime.now()).isAccountNonExpired(true).isAccountNonLocked(true)
-                    .isCredentialsNonExpired(true).isEnabled(true).isEmailVerified(true)
-                    .build();
-            userRepository.save(customerUser);
-            System.out.println("[Rebike Initializer] Created CUSTOMER: customer3@example.com | password: " + rawPassword);
+            System.out.println("[Rebike DataInitializer] Additional dummy data generation finished.");
+        } else {
+            System.out.println("[Rebike DataInitializer] Sufficient dummy data already exists. Skipping generation.");
         }
     }
 
-    private void createInitialBikes() {
-        if (bikeRepository.count() > 0) {
+    private void ensureInitialRolesAndPoliciesExist() {
+        roleService.getOrCreate(UserRole.ADMIN);
+        roleService.getOrCreate(UserRole.PARTNER);
+        roleService.getOrCreate(UserRole.CUSTOMER);
+
+        if (usagePolicyRepository.count() == 0) {
+            usagePolicyRepository.saveAll(Arrays.asList(
+                    UsagePolicy.builder().policyName("No Smoking").description("No smoking on the bike").isPermitted(false).build(),
+                    UsagePolicy.builder().policyName("Helmet Required").description("Helmet must be worn at all times").isPermitted(true).build(),
+                    UsagePolicy.builder().policyName("Fuel Full Tank").description("Return with full tank").isPermitted(true).build()
+            ));
+        }
+
+        if (pickupPointRepository.count() == 0) {
+            pickupPointRepository.saveAll(Arrays.asList(
+                    PickupPoint.builder().locationName("Kantor Pusat Rebike").address("Jl. Raya Contoh No. 123, Kota Malang").build(),
+                    PickupPoint.builder().locationName("Bandara Abdul Rachman Saleh").address("Jl. Raya Bandara, Pakis, Malang").build(),
+                    PickupPoint.builder().locationName("Stasiun Malang Kota Baru").address("Jl. Trunojoyo No.10, Klojen, Malang").build()
+            ));
+        }
+    }
+
+
+    private void createAdditionalDummyUsers(Set<Role> customerRole, Set<Role> partnerRole) {
+        long existingUsersCount = userRepository.count();
+        int targetUsers = 100;
+        int usersToGenerate = (int) (targetUsers - existingUsersCount);
+
+        if (usersToGenerate <= 0) {
+            System.out.println("[Rebike Initializer] Target user count already met or exceeded.");
             return;
         }
 
-        Optional<User> mitra1Optional = userRepository.findByEmail("mitra1@example.com");
-        Optional<User> mitra2Optional = userRepository.findByEmail("mitra2@example.com");
+        for (int i = 0; i < usersToGenerate; i++) {
+            UserRole roleType = random.nextBoolean() ? UserRole.CUSTOMER : UserRole.PARTNER;
+            Set<Role> roles = (roleType == UserRole.CUSTOMER) ? customerRole : partnerRole;
 
-        if (mitra1Optional.isEmpty() || mitra2Optional.isEmpty()) {
-            System.out.println("[Rebike Initializer] Skipping bike creation: Mitra not found.");
+            String firstName = "GenUser" + (i + 1);
+            String lastName = (roleType == UserRole.CUSTOMER ? "Customer" : "Partner") + random.nextInt(100);
+            String baseUsername = (roleType.name().toLowerCase() + "gen" + (i + 1)).replaceAll("[^a-zA-Z0-9]", "");
+            String username = baseUsername;
+            String email = username + "@rebike.com";
+
+            int attempt = 0;
+            while (userRepository.existsByEmail(email) || userRepository.existsByUsername(username)) {
+                attempt++;
+                username = baseUsername + attempt;
+                email = username + "@rebike.com";
+                if (attempt > 100) {
+                    System.err.println("Failed to generate unique username/email after many attempts.");
+                    return;
+                }
+            }
+
+
+            String password = passwordEncoder.encode("password" + (i + 1));
+            String phoneNumber = "08" + String.format("%09d", random.nextInt(1000000000));
+
+            User user = User.builder()
+                    .firstName(firstName)
+                    .lastName(lastName)
+                    .username(username)
+                    .email(email)
+                    .password(password)
+                    .phoneNumber(phoneNumber)
+                    .roles(roles)
+                    .photoUrl(defaultPhotoUrl)
+                    .createdAt(LocalDateTime.now())
+                    .isAccountNonExpired(true)
+                    .isAccountNonLocked(true)
+                    .isCredentialsNonExpired(true)
+                    .isEnabled(true)
+                    .isEmailVerified(true)
+                    .build();
+
+            if (roleType.equals(UserRole.PARTNER)) {
+                Partner partner = Partner.builder()
+                        .user(user)
+                        .locationName("Rental " + firstName + " " + lastName)
+                        .bankAccountName(firstName + " " + lastName)
+                        .bankAccountNumber(String.format("%010d", random.nextInt(1000000000)))
+                        .bankName(random.nextBoolean() ? "BCA" : "Mandiri")
+                        .isVerified(true)
+                        .build();
+                user.setPartnerDetail(partner);
+            }
+            userRepository.save(user);
+            System.out.println("[Rebike Initializer] Created additional " + roleType.name() + ": " + email);
+        }
+    }
+
+
+    private void createAdditionalDummyBikes() {
+        long existingBikesCount = bikeRepository.count();
+        int targetBikes = 100;
+        int bikesToGenerate = (int) (targetBikes - existingBikesCount);
+
+        if (bikesToGenerate <= 0) {
+            System.out.println("[Rebike Initializer] Target bike count already met or exceeded.");
             return;
         }
 
-        User mitra1 = mitra1Optional.get();
-        User mitra2 = mitra2Optional.get();
+        List<User> partners = userRepository.findAllByRoles_Name(UserRole.PARTNER);
+        if (partners.isEmpty()) {
+            System.out.println("[Rebike Initializer] No partners found to create dummy bikes. Ensure users (partners) are created first.");
+            return;
+        }
 
         Set<UsagePolicy> allPolicies = new HashSet<>(usagePolicyRepository.findAll());
+        if (allPolicies.isEmpty()) {
+            System.out.println("[Rebike Initializer] No usage policies found. Please ensure policies are migrated via Flyway.");
+            return;
+        }
+
+        List<String> brands = Arrays.asList("Honda", "Yamaha", "Suzuki", "Kawasaki", "Vespa", "BMW", "Ducati");
+        List<String> models = Arrays.asList("Vario", "Scoopy", "Beat", "NMAX", "Aerox", "PCX", "CBR", "Ninja", "GS", "Monster", "Sprint");
+        String[] transmissionTypes = {"AUTOMATIC", "MANUAL"};
+        BikeStatus[] statuses = {BikeStatus.AVAILABLE, BikeStatus.PENDING, BikeStatus.RENTED, BikeStatus.INACTIVE};
+
         List<Bike> bikesToCreate = new ArrayList<>();
+        for (int i = 0; i < bikesToGenerate; i++) {
+            User randomPartner = partners.get(random.nextInt(partners.size()));
+            String brand = brands.get(random.nextInt(brands.size()));
+            String model = models.get(random.nextInt(models.size()));
+            String name = brand + " " + model + " " + (100 + random.nextInt(100));
+            String plateNumber = generateRandomPlateNumber();
 
-        bikesToCreate.add(Bike.builder()
-                .partner(mitra1)
-                .name("Honda Vario 125 CBS")
-                .brand("Honda")
-                .plateNumber("N 1234 ABC")
-                .year(2022)
-                .machineCapacity("125cc")
-                .transmissionType("AUTOMATIC")
-                .weekdayPricePerDay(new BigDecimal("70000"))
-                .weekendPricePerDay(new BigDecimal("85000"))
-                .status(BikeStatus.AVAILABLE)
-                .photoURL("https://i.ibb.co/6y4Yc6Z/honda-vario-125.png")
-                .usagePolicies(allPolicies)
-                .build());
+            int attempt = 0;
+            while (bikeRepository.findByPlateNumber(plateNumber).isPresent()) {
+                attempt++;
+                plateNumber = generateRandomPlateNumber();
+                if (attempt > 100) {
+                    System.err.println("Failed to generate unique plate number after many attempts. Skipping some bikes.");
+                    break;
+                }
+            }
+            if (attempt > 100) continue;
 
-        bikesToCreate.add(Bike.builder()
-                .partner(mitra1)
-                .name("Honda Scoopy Stylish")
-                .brand("Honda")
-                .plateNumber("N 5678 DEF")
-                .year(2023)
-                .machineCapacity("110cc")
-                .transmissionType("AUTOMATIC")
-                .weekdayPricePerDay(new BigDecimal("75000"))
-                .weekendPricePerDay(new BigDecimal("90000"))
-                .status(BikeStatus.AVAILABLE)
-                .photoURL("https://i.ibb.co/3sY3jYx/honda-scoopy.png")
-                .usagePolicies(allPolicies)
-                .build());
+            int year = 2018 + random.nextInt(7);
+            String machineCapacity = (100 + random.nextInt(150)) + "cc";
+            String transmissionType = transmissionTypes[random.nextInt(transmissionTypes.length)];
+            BigDecimal weekdayPrice = new BigDecimal(50000 + random.nextInt(150000));
+            BigDecimal weekendPrice = weekdayPrice.add(new BigDecimal(10000 + random.nextInt(30000)));
+            BikeStatus status = statuses[random.nextInt(statuses.length)];
+            String photoURL = "https://picsum.photos/id/" + (100 + random.nextInt(100)) + "/200/300";
 
-        bikesToCreate.add(Bike.builder()
-                .partner(mitra2)
-                .name("Yamaha NMAX Connected")
-                .brand("Yamaha")
-                .plateNumber("N 9101 GHI")
-                .year(2022)
-                .machineCapacity("155cc")
-                .transmissionType("AUTOMATIC")
-                .weekdayPricePerDay(new BigDecimal("120000"))
-                .weekendPricePerDay(new BigDecimal("150000"))
-                .status(BikeStatus.AVAILABLE)
-                .photoURL("https://i.ibb.co/WcWzWB9/yamaha-nmax.png")
-                .usagePolicies(allPolicies)
-                .build());
-
-        bikesToCreate.add(Bike.builder()
-                .partner(mitra2)
-                .name("Honda PCX 160 ABS")
-                .brand("Honda")
-                .plateNumber("N 1121 JKL")
-                .year(2023)
-                .machineCapacity("160cc")
-                .transmissionType("AUTOMATIC")
-                .weekdayPricePerDay(new BigDecimal("130000"))
-                .weekendPricePerDay(new BigDecimal("160000"))
-                .status(BikeStatus.RENTED) // Contoh status berbeda
-                .photoURL("https://i.ibb.co/QjgpT3M/honda-pcx-160.png")
-                .usagePolicies(allPolicies)
-                .build());
-
+            Bike bike = Bike.builder()
+                    .partner(randomPartner)
+                    .name(name)
+                    .brand(brand)
+                    .plateNumber(plateNumber)
+                    .year(year)
+                    .machineCapacity(machineCapacity)
+                    .transmissionType(transmissionType)
+                    .weekdayPricePerDay(weekdayPrice)
+                    .weekendPricePerDay(weekendPrice)
+                    .status(status)
+                    .photoURL(photoURL)
+                    .usagePolicies(allPolicies)
+                    .build();
+            bikesToCreate.add(bike);
+        }
         bikeRepository.saveAll(bikesToCreate);
-        System.out.println("[Rebike Initializer] Created " + bikesToCreate.size() + " initial bikes for development.");
+        System.out.println("[Rebike Initializer] Created " + bikesToCreate.size() + " additional dummy bikes.");
     }
 
-    private String generateRandomPassword() {
-        return UUID.randomUUID().toString().substring(0, 8);
+    private String generateRandomPlateNumber() {
+        String[] prefixes = {"N", "L", "W", "P", "DK", "B", "F", "D", "AG"};
+        String prefix = prefixes[random.nextInt(prefixes.length)];
+        int number = 1 + random.nextInt(9999);
+        char suffix1 = (char) ('A' + random.nextInt(26));
+        char suffix2 = (char) ('A' + random.nextInt(26));
+        char suffix3 = (char) ('A' + random.nextInt(26));
+        return String.format("%s %d %c%c%c", prefix, number, suffix1, suffix2, suffix3);
+    }
+
+    private void createAdditionalDummyTransactions() {
+        long existingTransactionsCount = transactionRepository.count();
+        int targetTransactions = 50;
+        int transactionsToGenerate = (int) (targetTransactions - existingTransactionsCount);
+
+        if (transactionsToGenerate <= 0) {
+            System.out.println("[Rebike Initializer] Target transaction count already met or exceeded.");
+            return;
+        }
+
+        List<User> customers = userRepository.findAllByRoles_Name(UserRole.CUSTOMER);
+        List<Bike> allBikes = bikeRepository.findAll();
+        List<PickupPoint> pickupPoints = pickupPointRepository.findAll();
+
+        if (customers.isEmpty()) {
+            System.out.println("[Rebike Initializer] Skipping transaction creation: No customers found. Ensure users are created first.");
+            return;
+        }
+        if (allBikes.isEmpty()) {
+            System.out.println("[Rebike Initializer] Skipping transaction creation: No bikes found. Ensure bikes are created first.");
+            return;
+        }
+        if (pickupPoints.isEmpty()) {
+            System.out.println("[Rebike Initializer] Skipping transaction creation: No pickup points found. Ensure pickup points are migrated via Flyway.");
+            return;
+        }
+
+        List<Transaction> transactionsToCreate = new ArrayList<>();
+        for (int i = 0; i < transactionsToGenerate; i++) {
+            User randomCustomer = customers.get(random.nextInt(customers.size()));
+            String bikeId = allBikes.get(random.nextInt(allBikes.size())).getId();
+
+            Optional<Bike> bikeOptional = bikeRepository.findById(bikeId);
+            if (bikeOptional.isEmpty()) {
+                System.err.println("Error: Bike with ID " + bikeId + " not found for transaction creation. Skipping.");
+                continue;
+            }
+            Bike currentBike = bikeOptional.get();
+
+            LocalDateTime startDate = LocalDateTime.now().plusDays(random.nextInt(61) - 30);
+            LocalDateTime endDate = startDate.plusDays(1 + random.nextInt(7));
+
+            if (endDate.isBefore(startDate)) {
+                LocalDateTime temp = startDate;
+                startDate = endDate;
+                endDate = temp;
+            }
+
+            BigDecimal baseCost = currentBike.getWeekdayPricePerDay().multiply(BigDecimal.valueOf(ChronoUnit.DAYS.between(startDate, endDate) + 1));
+            BigDecimal additionalCost = new BigDecimal(random.nextInt(50001));
+            BigDecimal totalCost = baseCost.add(additionalCost);
+
+            BookingStatus bookingStatus;
+            PaymentStatus paymentStatus;
+
+            int statusChoice = random.nextInt(4);
+
+            if (statusChoice == 0) {
+                bookingStatus = BookingStatus.CONFIRMED;
+                paymentStatus = PaymentStatus.PAID;
+                currentBike.setStatus(BikeStatus.RENTED);
+            } else if (statusChoice == 1) {
+                bookingStatus = BookingStatus.COMPLETED;
+                paymentStatus = PaymentStatus.PAID;
+                currentBike.setStatus(BikeStatus.AVAILABLE);
+            } else if (statusChoice == 2) {
+                bookingStatus = BookingStatus.PENDING;
+                paymentStatus = PaymentStatus.PENDING;
+                currentBike.setStatus(BikeStatus.PENDING);
+            } else {
+                bookingStatus = BookingStatus.CANCELLED;
+                paymentStatus = random.nextBoolean() ? PaymentStatus.CANCELLED : PaymentStatus.EXPIRED;
+                currentBike.setStatus(BikeStatus.AVAILABLE);
+            }
+
+            Transaction transaction = Transaction.builder()
+                    .bike(currentBike)
+                    .customer(randomCustomer)
+                    .startDate(startDate)
+                    .endDate(endDate)
+                    .baseCost(baseCost)
+                    .additionalCosts(additionalCost)
+                    .totalCost(totalCost)
+                    .bookingStatus(bookingStatus)
+                    .paymentStatus(paymentStatus)
+                    .bookingDate(LocalDateTime.now().minusDays(random.nextInt(31)))
+                    .isFlaggedAsPotentialFraud(random.nextBoolean())
+                    .fraudFlagReason(random.nextBoolean() ? "Frequent rentals by user." : null)
+                    .build();
+            transactionsToCreate.add(transaction);
+
+            bikeRepository.save(currentBike);
+        }
+        transactionRepository.saveAll(transactionsToCreate);
+        System.out.println("[Rebike Initializer] Created " + transactionsToCreate.size() + " dummy transactions.");
     }
 }
