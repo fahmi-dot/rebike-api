@@ -22,6 +22,7 @@ public class EmailServiceImpl implements EmailService {
             message.setText(text);
             mailSender.send(message);
         } catch (Exception e) {
+            e.printStackTrace(); // This line will print the full stack trace to your console
             throw new CustomException.BadRequestException("Failed to send verification email, please try again later.");
         }
     }
