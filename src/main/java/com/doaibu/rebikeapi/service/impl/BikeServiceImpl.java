@@ -40,8 +40,13 @@ public class BikeServiceImpl implements BikeService {
     public BikeResponse addBike(BikeRequest request, MultipartFile file) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found."));
+
         if (partner.getPartnerDetail() == null || !partner.getPartnerDetail().isVerified()) {
             throw new CustomException.AuthorizationException("Your partner account is not verified. Please contact administrator.");
+        }
+
+        if (bikeRepository.findByPlateNumber(request.getPlateNumber()).isPresent()) {
+            throw new CustomException.ConflictException("Plate number '" + request.getPlateNumber() + "' is already registered.");
         }
 
         if (file.getSize() > maxSize) {

@@ -13,6 +13,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
@@ -40,8 +41,11 @@ public class PartnerController {
                 null);
     }
 
-    @PostMapping("/bikes")
-    public ResponseEntity<?> addBike(@RequestBody BikeRequest bikeRequest, @RequestParam MultipartFile file) {
+    @PostMapping(value = "/bikes", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+    public ResponseEntity<?> addBike(
+            @RequestPart("bikeRequest") BikeRequest bikeRequest,
+            @RequestPart("file") MultipartFile file) {
+
         BikeResponse response = bikeService.addBike(bikeRequest, file);
         return ResponseUtil.response(
                 HttpStatus.CREATED,

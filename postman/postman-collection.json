@@ -13,10 +13,15 @@
           "name": "Register Customer",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"username\": \"johndoe\",\n    \"email\": \"johndoe@example.com\",
+              "raw": "{\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"username\": \"johndoe\",\n    \"email\": \"johndoe@example.com\",\n    \"password\": \"password123\",\n    \"phoneNumber\": \"081234567890\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -42,10 +47,15 @@
           "name": "Register Partner",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"firstName\": \"Mitra\",\n    \"lastName\": \"Baru\",\n    "username": \"mitrabaru\",\n    \"email\": \"mitrabaru@example.com\",
+              "raw": "{\n    \"firstName\": \"Mitra\",\n    \"lastName\": \"Baru\",\n    \"username\": \"mitrabaru\",\n    \"email\": \"mitrabaru@example.com\",\n    \"password\": \"password123\",\n    \"phoneNumber\": \"089876543210\",\n    \"locationName\": \"Rental Mitra Sejahtera\",\n    \"bankAccountName\": \"Mitra Baru\",\n    \"bankAccountNumber\": \"1234567890\",\n    \"bankName\": \"BCA\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -71,7 +81,12 @@
           "name": "Verify Email (OTP)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"email\": \"mitrabaru@example.com\",\n    \"otp\": \"123456\"\n}",
@@ -99,7 +114,12 @@
           "name": "Resend OTP",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"email\": \"mitrabaru@example.com\"\n}",
@@ -138,7 +158,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"email\": \"mitra@example.com\",\n    \"password\": \"password\"\n}",
@@ -166,7 +191,12 @@
           "name": "Forgot Password",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"email\": \"mitra@example.com\"\n}",
@@ -193,7 +223,12 @@
           "name": "Reset Password with OTP",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"email\": \"mitra@example.com\",\n    \"otp\": \"123456\",\n    \"newPassword\": \"passwordbaru123\"\n}",
@@ -280,10 +315,15 @@
           "name": "Midtrans Webhook Notification",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"transaction_time\": \"2024-05-22 14:55:02\",\n    \"transaction_status\": \"capture\",\n    \"transaction_id\": \"some-transaction-id\",\n    \"status_message\": \"midtrans payment notification\",\n    \"status_code\": \"200\",\n    \"signature_key\": \"...\",\n    \"payment_type\": \"credit_card\",\n    "order_id\": \"some-order-id\",\n    \"merchant_id\": \"...\",\n    \"gross_amount\": \"150000.00\",\n    \"fraud_status\": \"accept\",\n    \"currency\": \"IDR\"\n}",
+              "raw": "{\n    \"transaction_time\": \"2024-05-22 14:55:02\",\n    \"transaction_status\": \"capture\",\n    \"transaction_id\": \"some-transaction-id\",\n    \"status_message\": \"midtrans payment notification\",\n    \"status_code\": \"200\",\n    \"signature_key\": \"...\",\n    \"payment_type\": \"credit_card\",\n    \"order_id\": \"some-order-id\",\n    \"merchant_id\": \"...\",\n    \"gross_amount\": \"150000.00\",\n    \"fraud_status\": \"accept\",\n    \"currency\": \"IDR\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -312,7 +352,12 @@
           "name": "Change Password",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"oldPassword\": \"password\",\n    \"newPassword\": \"passwordbaru\",\n    \"confirmPassword\": \"passwordbaru\"\n}",
@@ -340,7 +385,12 @@
           "name": "Update FCM Token",
           "request": {
             "method": "PUT",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"fcmToken\": \"your_fcm_token_here\"\n}",
@@ -441,10 +491,15 @@
           "name": "Create Booking",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"bikeID\": \"{{bikeId}}\",\n    \"startDate\": \"2025-07-10\",\n    \"endDate\": \"2025-07-12\",\n    \"pickupPointId\": \"{{pickupPointId}}\"\n}",
+              "raw": "{\n    \"bikeID\": \"{{bikeId}}\",\n    \"startDate\": \"2025-07-10T10:00:00\",\n    \"endDate\": \"2025-07-12T10:00:00\",\n    \"pickupPointId\": \"{{pickupPointId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -560,7 +615,12 @@
           "name": "Update Profile (Location)",
           "request": {
             "method": "PUT",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"locationName\": \"Rental Mitra Jaya Abadi\"\n}",
@@ -605,7 +665,12 @@
           "name": "Update Bank Info",
           "request": {
             "method": "PUT",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"bankName\": \"BCA\",\n    \"bankAccountName\": \"Mitra Satu Jaya\",\n    \"bankAccountNumber\": \"1122334455\"\n}",
@@ -645,7 +710,7 @@
                   "key": "bikeRequest",
                   "contentType": "application/json",
                   "type": "text",
-                  "value": "{\n    \"name\": \"Honda Vario 160\",\n    \"plateNumber\": \"N 1234 ABC\",\n    \"brand\": \"Honda\",\n    \"year\": 2023,\n    \"machineCapacity\": \"160\",\n    \"transmissionType\": \"AUTOMATIC\",\n    \"weekdayPricePerDay\": 75000,\n    \"weekendPricePerDay\": 85000,\n    \"stock\": 1\n}"
+                  "value": "{\n    \"name\": \"Honda Vario 160\",\n    \"plateNumber\": \"N 1234 ABC\",\n    \"brand\": \"Honda\",\n    \"year\": 2023,\n    \"machineCapacity\": \"160cc\",\n    \"transmissionType\": \"AUTOMATIC\",\n    \"weekdayPricePerDay\": 75000,\n    \"weekendPricePerDay\": 85000\n}"
                 }
               ]
             },
@@ -704,10 +769,15 @@
           "name": "Update Bike",
           "request": {
             "method": "PUT",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"name\": \"Honda Vario 160 New\",\n    \"plateNumber\": \"N 1234 XYZ\",\n    \"brand\": \"Honda\",\n    \"year\": 2024,\n    \"machineCapacity\": \"160\",\n    \"transmissionType\": \"AUTOMATIC\",\n    \"weekdayPricePerDay\": 80000,\n    \"weekendPricePerDay\": 90000,\n    \"stock\": 2\n}",
+              "raw": "{\n    \"name\": \"Honda Vario 160 New\",\n    \"plateNumber\": \"N 1234 XYZ\",\n    \"brand\": \"Honda\",\n    \"year\": 2024,\n    \"machineCapacity\": \"160cc\",\n    \"transmissionType\": \"AUTOMATIC\",\n    \"weekdayPricePerDay\": 80000,\n    \"weekendPricePerDay\": 90000\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -732,10 +802,15 @@
           "name": "Update Bike Status",
           "request": {
             "method": "PUT",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"status\": \"UNAVAILABLE\"\n}",
+              "raw": "{\n    \"status\": \"INACTIVE\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -798,7 +873,12 @@
           "name": "Confirm Transaction",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"status\": \"CONFIRMED\"\n}",
@@ -863,7 +943,12 @@
           "name": "Request Payout",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"amount\": 50000\n}",
@@ -961,7 +1046,12 @@
           "name": "Verify Partner",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"isVerified\": true\n}",
@@ -1008,7 +1098,12 @@
           "name": "Verify Payment",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"isValid\": true,\n    \"reason\": \"Pembayaran valid\"\n}",
@@ -1037,7 +1132,12 @@
           "name": "Create Pickup Point",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"locationName\": \"Stasiun Kota Baru\",\n    \"address\": \"Jl. Trunojoyo No.10, Kiduldalem, Kec. Klojen, Kota Malang\"\n}",
@@ -1064,7 +1164,12 @@
           "name": "Update Pickup Point",
           "request": {
             "method": "PUT",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"locationName\": \"Stasiun Kota Lama\",\n    \"address\": \"Jl. Kolonel Sugiono, Ciptomulyo, Kec. Sukun, Kota Malang\"\n}",
@@ -1129,7 +1234,12 @@
           "name": "Process Payout",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n    \"status\": \"APPROVED\",\n    \"notes\": \"Sudah ditransfer\"\n}",
@@ -1199,7 +1309,12 @@
               "name": "Update Platform Fee",
               "request": {
                 "method": "POST",
-                "header": [],
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
                 "body": {
                   "mode": "raw",
                   "raw": "{\n    \"percentage\": \"5.0\"\n}",
@@ -1255,35 +1370,47 @@
             ]
           }
         }
-      ],
-      "variable": [
-        {
-          "key": "baseUrl",
-          "value": "http://localhost:8083/api"
-        },
-        {
-          "key": "jwt_token",
-          "value": ""
-        },
-        {
-          "key": "partnerId",
-          "value": ""
-        },
-        {
-          "key": "bikeId",
-          "value": ""
-        },
-        {
-          "key": "transactionId",
-          "value": ""
-        },
-        {
-          "key": "payoutId",
-          "value": ""
-        },
-        {
-          "key": "pickupPointId",
-          "value": ""
-        }
       ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8083/api"
     },
+    {
+      "key": "jwt_token",
+      "value": ""
+    },
+    {
+      "key": "partnerId",
+      "value": ""
+    },
+    {
+      "key": "bikeId",
+      "value": ""
+    },
+    {
+      "key": "transactionId",
+      "value": ""
+    },
+    {
+      "key": "payoutId",
+      "value": ""
+    },
+    {
+      "key": "pickupPointId",
+      "value": ""
+    }
+  ]
+}
