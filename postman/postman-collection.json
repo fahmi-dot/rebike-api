@@ -16,7 +16,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"username\": \"johndoe\",\n    \"email\": \"johndoe@example.com\",\n    \"password\": \"password123\",\n    \"phoneNumber\": \"081234567890\"\n}",
+              "raw": "{\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"username\": \"johndoe\",\n    \"email\": \"johndoe@example.com\",
               "options": {
                 "raw": {
                   "language": "json"
@@ -45,7 +45,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"firstName\": \"Mitra\",\n    \"lastName\": \"Baru\",\n    \"username\": \"mitrabaru\",\n    \"email\": \"mitrabaru@example.com\",\n    \"password\": \"password123\",\n    \"phoneNumber\": \"081234567891\",\n    \"locationName\": \"Toko Mitra\",\n    \"bankAccountName\": \"Mitra Sejahtera\",\n    \"bankAccountNumber\": \"1234567890\",\n    \"bankName\": \"BCA\"\n}",
+              "raw": "{\n    \"firstName\": \"Mitra\",\n    \"lastName\": \"Baru\",\n    "username": \"mitrabaru\",\n    \"email\": \"mitrabaru@example.com\",
               "options": {
                 "raw": {
                   "language": "json"
@@ -283,7 +283,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"transaction_time\": \"2024-05-22 14:55:02\",\n    \"transaction_status\": \"capture\",\n    \"transaction_id\": \"some-transaction-id\",\n    \"status_message\": \"midtrans payment notification\",\n    \"status_code\": \"200\",\n    \"signature_key\": \"...\",\n    \"payment_type\": \"credit_card\",\n    \"order_id\": \"some-order-id\",\n    \"merchant_id\": \"...\",\n    \"gross_amount\": \"150000.00\",\n    \"fraud_status\": \"accept\",\n    \"currency\": \"IDR\"\n}",
+              "raw": "{\n    \"transaction_time\": \"2024-05-22 14:55:02\",\n    \"transaction_status\": \"capture\",\n    \"transaction_id\": \"some-transaction-id\",\n    \"status_message\": \"midtrans payment notification\",\n    \"status_code\": \"200\",\n    \"signature_key\": \"...\",\n    \"payment_type\": \"credit_card\",\n    "order_id\": \"some-order-id\",\n    \"merchant_id\": \"...\",\n    \"gross_amount\": \"150000.00\",\n    \"fraud_status\": \"accept\",\n    \"currency\": \"IDR\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -323,15 +323,93 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/user/change-password",
+              "raw": "{{baseUrl}}/user/password",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "user",
-                "change-password"
+                "password"
               ]
-            }
+            },
+            "description": "Mengubah password pengguna yang sedang login."
+          },
+          "response": []
+        },
+        {
+          "name": "Update FCM Token",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"fcmToken\": \"your_fcm_token_here\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/fcm-token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "fcm-token"
+              ]
+            },
+            "description": "Mengupdate FCM token untuk push notification."
+          },
+          "response": []
+        },
+        {
+          "name": "Update User Profile",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "firstName",
+                  "value": "NamaDepanBaru",
+                  "type": "text"
+                },
+                {
+                  "key": "lastName",
+                  "value": "NamaBelakangBaru",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "usernamebaru",
+                  "type": "text"
+                },
+                {
+                  "key": "phoneNumber",
+                  "value": "081122334455",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "profile"
+              ]
+            },
+            "description": "Mengupdate profil pengguna (nama, username, nomor telepon, dan foto profil). Gunakan Content-Type multipart/form-data."
           },
           "response": []
         }
@@ -340,6 +418,25 @@
     {
       "name": "Customer",
       "item": [
+        {
+          "name": "Get My Customer Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/customer/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customer",
+                "profile"
+              ]
+            },
+            "description": "Mendapatkan detail profil customer yang sedang login."
+          },
+          "response": []
+        },
         {
           "name": "Create Booking",
           "request": {
@@ -405,7 +502,7 @@
           "response": []
         },
         {
-          "name": "Upload Payment Proof",
+          "name": "Upload Payment Proof (DEPRECATED)",
           "request": {
             "method": "POST",
             "header": [],
@@ -430,7 +527,8 @@
                 "{{transactionId}}",
                 "payment"
               ]
-            }
+            },
+            "description": "Endpoint ini sudah DEPRECATED karena integrasi dengan Midtrans."
           },
           "response": []
         }
@@ -439,6 +537,25 @@
     {
       "name": "Partner",
       "item": [
+        {
+          "name": "Get My Partner Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/partner/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "partner",
+                "profile"
+              ]
+            },
+            "description": "Mendapatkan detail profil partner yang sedang login."
+          },
+          "response": []
+        },
         {
           "name": "Update Profile (Location)",
           "request": {
@@ -845,6 +962,15 @@
           "request": {
             "method": "POST",
             "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"isVerified\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{baseUrl}}/admin/partners/{{partnerId}}/verify",
               "host": [
@@ -1099,67 +1225,65 @@
             }
           ]
         }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{jwt_token}}",
+            "type": "string"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              ""
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              ""
+            ]
+          }
+        }
+      ],
+      "variable": [
+        {
+          "key": "baseUrl",
+          "value": "http://localhost:8083/api"
+        },
+        {
+          "key": "jwt_token",
+          "value": ""
+        },
+        {
+          "key": "partnerId",
+          "value": ""
+        },
+        {
+          "key": "bikeId",
+          "value": ""
+        },
+        {
+          "key": "transactionId",
+          "value": ""
+        },
+        {
+          "key": "payoutId",
+          "value": ""
+        },
+        {
+          "key": "pickupPointId",
+          "value": ""
+        }
       ]
-    }
-  ],
-  "auth": {
-    "type": "bearer",
-    "bearer": [
-      {
-        "key": "token",
-        "value": "{{jwt_token}}",
-        "type": "string"
-      }
-    ]
-  },
-  "event": [
-    {
-      "listen": "prerequest",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          ""
-        ]
-      }
     },
-    {
-      "listen": "test",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          ""
-        ]
-      }
-    }
-  ],
-  "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://localhost:8083/api"
-    },
-    {
-      "key": "jwt_token",
-      "value": ""
-    },
-    {
-      "key": "partnerId",
-      "value": ""
-    },
-    {
-      "key": "bikeId",
-      "value": ""
-    },
-    {
-      "key": "transactionId",
-      "value": ""
-    },
-    {
-      "key": "payoutId",
-      "value": ""
-    },
-    {
-      "key": "pickupPointId",
-      "value": ""
-    }
-  ]
-}
