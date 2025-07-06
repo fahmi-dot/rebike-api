@@ -3,12 +3,14 @@ package com.doaibu.rebikeapi.controller;
 import com.doaibu.rebikeapi.constant.Endpoint;
 import com.doaibu.rebikeapi.dto.request.PickupPointRequest;
 import com.doaibu.rebikeapi.dto.request.ProcessPayoutRequest;
+import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
 import com.doaibu.rebikeapi.dto.request.VerifyPaymentRequest;
 import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.service.*;
 import com.doaibu.rebikeapi.util.ResponseUtil;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.data.domain.PageRequest;
@@ -33,6 +35,7 @@ public class AdminController {
     private final AdminDashboardService adminDashboardService;
     private final FraudDetectionService fraudDetectionService;
     private final BusinessInsightService businessInsightService;
+    private final AuthService authService;
 
     @GetMapping("/partners")
     public ResponseEntity<?> getAllPartners(@RequestParam(required = false, defaultValue = "0") int page,
@@ -56,6 +59,16 @@ public class AdminController {
                 HttpStatus.OK,
                 "Partner details retrieved successfully.",
                 response);
+    }
+
+    @PostMapping("/admins")
+    public ResponseEntity<?> registerNewAdmin(@Valid @RequestBody RegisterCustomerRequest request) {
+        RegisterResponse response = authService.registerAdmin(request);
+        return ResponseUtil.response(
+                HttpStatus.CREATED,
+                "Admin registered successfully.",
+                response
+        );
     }
 
     @PatchMapping("/partners/{partnerId}/verify")

@@ -36,7 +36,6 @@ public class DataInitializer implements CommandLineRunner {
     private final UsagePolicyRepository usagePolicyRepository;
     private final PickupPointRepository pickupPointRepository;
     private final TransactionRepository transactionRepository;
-
     private final String defaultPhotoUrl = "https://res.cloudinary.com/dpqk0grzl/image/upload/default-photo-profile_pqodkq.png";
 
     private final Random random = new Random();
@@ -44,16 +43,15 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) throws Exception {
-        Set<Role> customerRole = new HashSet<>();
-        customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
+        ensureInitialRolesAndPoliciesExist();
 
-        Set<Role> partnerRole = new HashSet<>();
-        partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
+        createInitialCoreUsers();
 
         if (userRepository.count() < 100 || bikeRepository.count() < 100 || transactionRepository.count() < 50) {
             System.out.println("[Rebike DataInitializer] Starting generation of additional dummy data.");
 
-            ensureInitialRolesAndPoliciesExist();
+            Set<Role> customerRole = Collections.singleton(roleService.getOrCreate(UserRole.CUSTOMER));
+            Set<Role> partnerRole = Collections.singleton(roleService.getOrCreate(UserRole.PARTNER));
 
             createAdditionalDummyUsers(customerRole, partnerRole);
             createAdditionalDummyBikes();
@@ -64,6 +62,89 @@ public class DataInitializer implements CommandLineRunner {
             System.out.println("[Rebike DataInitializer] Sufficient dummy data already exists. Skipping generation.");
         }
     }
+
+    private void createInitialCoreUsers() {
+        System.out.println("[Rebike Initializer] Ensuring core users (admin, partner, customer) exist...");
+
+        Role adminRole = roleService.getOrCreate(UserRole.ADMIN);
+        Role partnerRole = roleService.getOrCreate(UserRole.PARTNER);
+        Role customerRole = roleService.getOrCreate(UserRole.CUSTOMER);
+
+        if (!userRepository.existsByEmail("admin@rebike.com")) {
+            User admin = User.builder()
+                    .firstName("Admin")
+                    .lastName("Rebike")
+                    .username("admin")
+                    .email("admin@rebike.com")
+                    .password(passwordEncoder.encode("password"))
+                    .phoneNumber("081234567890")
+                    .roles(Collections.singleton(adminRole))
+                    .photoUrl(defaultPhotoUrl)
+                    .createdAt(LocalDateTime.now())
+                    .isAccountNonExpired(true)
+                    .isAccountNonLocked(true)
+                    .isCredentialsNonExpired(true)
+                    .isEnabled(true)
+                    .isEmailVerified(true)
+                    .build();
+            userRepository.save(admin);
+            System.out.println("[Rebike Initializer] Created ADMIN user: admin@rebike.com");
+        }
+
+        if (!userRepository.existsByEmail("partner@rebike.com")) {
+            User partnerUser = User.builder()
+                    .firstName("Mitra")
+                    .lastName("Utama")
+                    .username("partner")
+                    .email("partner@rebike.com")
+                    .password(passwordEncoder.encode("password"))
+                    .phoneNumber("089876543210")
+                    .roles(Collections.singleton(partnerRole))
+                    .photoUrl(defaultPhotoUrl)
+                    .createdAt(LocalDateTime.now())
+                    .isAccountNonExpired(true)
+                    .isAccountNonLocked(true)
+                    .isCredentialsNonExpired(true)
+                    .isEnabled(true)
+                    .isEmailVerified(true)
+                    .build();
+
+            Partner partnerDetails = Partner.builder()
+                    .user(partnerUser)
+                    .locationName("Rental Mitra Utama")
+                    .bankAccountName("Mitra Utama")
+                    .bankAccountNumber("1234567890")
+                    .bankName("BCA")
+                    .isVerified(true)
+                    .build();
+            partnerUser.setPartnerDetail(partnerDetails);
+            userRepository.save(partnerUser);
+            System.out.println("[Rebike Initializer] Created PARTNER user: partner@rebike.com");
+        }
+
+        if (!userRepository.existsByEmail("customer@rebike.com")) {
+            User customer = User.builder()
+                    .firstName("Pelanggan")
+                    .lastName("Setia")
+                    .username("customer")
+                    .email("customer@rebike.com")
+                    .password(passwordEncoder.encode("password"))
+                    .phoneNumber("081122334455")
+                    .roles(Collections.singleton(customerRole))
+                    .photoUrl(defaultPhotoUrl)
+                    .createdAt(LocalDateTime.now())
+                    .isAccountNonExpired(true)
+                    .isAccountNonLocked(true)
+                    .isCredentialsNonExpired(true)
+                    .isEnabled(true)
+                    .isEmailVerified(true)
+                    .build();
+            userRepository.save(customer);
+            System.out.println("[Rebike Initializer] Created CUSTOMER user: customer@rebike.com");
+        }
+        System.out.println("[Rebike Initializer] Core user check finished.");
+    }
+
 
     private void ensureInitialRolesAndPoliciesExist() {
         roleService.getOrCreate(UserRole.ADMIN);
@@ -92,7 +173,6 @@ public class DataInitializer implements CommandLineRunner {
         long existingUsersCount = userRepository.count();
         int targetUsers = 100;
         int usersToGenerate = (int) (targetUsers - existingUsersCount);
-
         if (usersToGenerate <= 0) {
             System.out.println("[Rebike Initializer] Target user count already met or exceeded.");
             return;
@@ -101,7 +181,6 @@ public class DataInitializer implements CommandLineRunner {
         for (int i = 0; i < usersToGenerate; i++) {
             UserRole roleType = random.nextBoolean() ? UserRole.CUSTOMER : UserRole.PARTNER;
             Set<Role> roles = (roleType == UserRole.CUSTOMER) ? customerRole : partnerRole;
-
             String firstName = "GenUser" + (i + 1);
             String lastName = (roleType == UserRole.CUSTOMER ? "Customer" : "Partner") + random.nextInt(100);
             String baseUsername = (roleType.name().toLowerCase() + "gen" + (i + 1)).replaceAll("[^a-zA-Z0-9]", "");
@@ -139,7 +218,6 @@ public class DataInitializer implements CommandLineRunner {
                     .isEnabled(true)
                     .isEmailVerified(true)
                     .build();
-
             if (roleType.equals(UserRole.PARTNER)) {
                 Partner partner = Partner.builder()
                         .user(user)
@@ -156,12 +234,10 @@ public class DataInitializer implements CommandLineRunner {
         }
     }
 
-
     private void createAdditionalDummyBikes() {
         long existingBikesCount = bikeRepository.count();
         int targetBikes = 100;
         int bikesToGenerate = (int) (targetBikes - existingBikesCount);
-
         if (bikesToGenerate <= 0) {
             System.out.println("[Rebike Initializer] Target bike count already met or exceeded.");
             return;
@@ -202,7 +278,6 @@ public class DataInitializer implements CommandLineRunner {
                 }
             }
             if (attempt > 100) continue;
-
             int year = 2018 + random.nextInt(7);
             String machineCapacity = (100 + random.nextInt(150)) + "cc";
             String transmissionType = transmissionTypes[random.nextInt(transmissionTypes.length)];
@@ -210,7 +285,6 @@ public class DataInitializer implements CommandLineRunner {
             BigDecimal weekendPrice = weekdayPrice.add(new BigDecimal(10000 + random.nextInt(30000)));
             BikeStatus status = statuses[random.nextInt(statuses.length)];
             String photoURL = "https://picsum.photos/id/" + (100 + random.nextInt(100)) + "/200/300";
-
             Bike bike = Bike.builder()
                     .partner(randomPartner)
                     .name(name)
@@ -246,7 +320,6 @@ public class DataInitializer implements CommandLineRunner {
         long existingTransactionsCount = transactionRepository.count();
         int targetTransactions = 50;
         int transactionsToGenerate = (int) (targetTransactions - existingTransactionsCount);
-
         if (transactionsToGenerate <= 0) {
             System.out.println("[Rebike Initializer] Target transaction count already met or exceeded.");
             return;
@@ -271,7 +344,6 @@ public class DataInitializer implements CommandLineRunner {
 
         List<Transaction> transactionsToCreate = new ArrayList<>();
         List<Bike> bikesToUpdate = new ArrayList<>();
-
         for (int i = 0; i < transactionsToGenerate; i++) {
             User randomCustomer = customers.get(random.nextInt(customers.size()));
             Bike currentBike = allBikes.get(random.nextInt(allBikes.size()));
@@ -282,11 +354,8 @@ public class DataInitializer implements CommandLineRunner {
                 continue;
             }
             currentBike = bikeOptional.get();
-
-
             LocalDateTime startDate = LocalDateTime.now().plusDays(random.nextInt(61) - 30);
             LocalDateTime endDate = startDate.plusDays(1 + random.nextInt(7));
-
             if (endDate.isBefore(startDate)) {
                 LocalDateTime temp = startDate;
                 startDate = endDate;
@@ -301,7 +370,6 @@ public class DataInitializer implements CommandLineRunner {
             PaymentStatus paymentStatus;
 
             int statusChoice = random.nextInt(4);
-
             if (statusChoice == 0) {
                 bookingStatus = BookingStatus.CONFIRMED;
                 paymentStatus = PaymentStatus.PAID;

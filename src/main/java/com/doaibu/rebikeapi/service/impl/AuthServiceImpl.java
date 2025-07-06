@@ -213,6 +213,26 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
+    public RegisterResponse registerAdmin(RegisterCustomerRequest request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new CustomException.ConflictException("Email already in use.");
+        }
+        if (userRepository.existsByUsername(request.getUsername())) {
+            throw new CustomException.ConflictException("Username already in use.");
+        }
+
+        Set<Role> adminRole = new HashSet<>();
+        adminRole.add(roleService.getOrCreate(UserRole.ADMIN));
+
+        User user = buildUser(request.getFirstName(), request.getLastName(), request.getUsername(), request.getEmail(), request.getPassword(), request.getPhoneNumber(), adminRole);
+
+        User savedUser = userRepository.save(user);
+
+        return mapToRegisterResponse(savedUser);
+    }
+
+    @Override
+    @Transactional
     public void verifyEmailOtp(String email, String otp) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found."));

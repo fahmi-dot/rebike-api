@@ -11,6 +11,8 @@ public interface AuthService {
 
     RegisterResponse registerPartner(RegisterPartnerRequest request);
 
+    RegisterResponse registerAdmin(RegisterCustomerRequest request);
+
     void verifyEmailOtp(String email, String otp);
 
     void resendVerificationOtp(String email);
