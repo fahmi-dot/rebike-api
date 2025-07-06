@@ -16,6 +16,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -41,6 +42,7 @@ public class DataInitializer implements CommandLineRunner {
     private final Random random = new Random();
 
     @Override
+    @Transactional
     public void run(String... args) throws Exception {
         Set<Role> customerRole = new HashSet<>();
         customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
@@ -239,7 +241,8 @@ public class DataInitializer implements CommandLineRunner {
         return String.format("%s %d %c%c%c", prefix, number, suffix1, suffix2, suffix3);
     }
 
-    private void createAdditionalDummyTransactions() {
+    @Transactional
+    protected void createAdditionalDummyTransactions() {
         long existingTransactionsCount = transactionRepository.count();
         int targetTransactions = 50;
         int transactionsToGenerate = (int) (targetTransactions - existingTransactionsCount);
@@ -267,16 +270,19 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         List<Transaction> transactionsToCreate = new ArrayList<>();
+        List<Bike> bikesToUpdate = new ArrayList<>();
+
         for (int i = 0; i < transactionsToGenerate; i++) {
             User randomCustomer = customers.get(random.nextInt(customers.size()));
-            String bikeId = allBikes.get(random.nextInt(allBikes.size())).getId();
+            Bike currentBike = allBikes.get(random.nextInt(allBikes.size()));
 
-            Optional<Bike> bikeOptional = bikeRepository.findById(bikeId);
+            Optional<Bike> bikeOptional = bikeRepository.findById(currentBike.getId());
             if (bikeOptional.isEmpty()) {
-                System.err.println("Error: Bike with ID " + bikeId + " not found for transaction creation. Skipping.");
+                System.err.println("Error: Bike with ID " + currentBike.getId() + " not found for transaction creation. Skipping.");
                 continue;
             }
-            Bike currentBike = bikeOptional.get();
+            currentBike = bikeOptional.get();
+
 
             LocalDateTime startDate = LocalDateTime.now().plusDays(random.nextInt(61) - 30);
             LocalDateTime endDate = startDate.plusDays(1 + random.nextInt(7));
@@ -330,9 +336,11 @@ public class DataInitializer implements CommandLineRunner {
                     .build();
             transactionsToCreate.add(transaction);
 
-            bikeRepository.save(currentBike);
+            bikesToUpdate.add(currentBike);
         }
+
         transactionRepository.saveAll(transactionsToCreate);
-        System.out.println("[Rebike Initializer] Created " + transactionsToCreate.size() + " dummy transactions.");
+        bikeRepository.saveAll(bikesToUpdate);
+        System.out.println("[Rebike Initializer] Created " + transactionsToCreate.size() + " dummy transactions and updated " + bikesToUpdate.size() + " bikes.");
     }
 }

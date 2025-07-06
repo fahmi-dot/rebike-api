@@ -17,13 +17,10 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        System.out.println("DEBUG UserDetailsService: Attempting to load user by username: " + username); // Tambahkan ini
         UserDetails user = userRepository.findByUsername(username)
                 .orElseThrow(() -> {
-                    System.err.println("DEBUG UserDetailsService: User '" + username + "' NOT found in database."); // Tambahkan ini
                     return new UsernameNotFoundException("Username not found");
                 });
-        System.out.println("DEBUG UserDetailsService: User '" + username + "' FOUND. Roles: " + user.getAuthorities()); // Tambahkan ini
         return user;
     }
 }
