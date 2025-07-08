@@ -26,4 +26,5 @@ public class TransactionDetailResponse {
     private BookingStatus bookingStatus;
     private BikeResponse bike;
     private UserResponse customer;
+    private PickupPointResponse pickupPoint;
 }

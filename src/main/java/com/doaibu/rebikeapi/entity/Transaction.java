@@ -27,6 +27,10 @@ public class Transaction {
     @JoinColumn(name = "customer_id", nullable = false)
     private User customer;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "pickup_point_id", nullable = false)
+    private PickupPoint pickupPoint;
+
     @Column(name = "start_date", nullable = false)
     private LocalDateTime startDate;
 

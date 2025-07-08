@@ -7,15 +7,9 @@ import com.doaibu.rebikeapi.dto.request.CreatePaymentRequest;
 import com.doaibu.rebikeapi.dto.request.TransactionRequest;
 import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
-import com.doaibu.rebikeapi.entity.Bike;
-import com.doaibu.rebikeapi.entity.Payment;
-import com.doaibu.rebikeapi.entity.Transaction;
-import com.doaibu.rebikeapi.entity.User;
+import com.doaibu.rebikeapi.entity.*;
 import com.doaibu.rebikeapi.exception.CustomException;
-import com.doaibu.rebikeapi.repository.BikeRepository;
-import com.doaibu.rebikeapi.repository.PaymentRepository;
-import com.doaibu.rebikeapi.repository.TransactionRepository;
-import com.doaibu.rebikeapi.repository.UserRepository;
+import com.doaibu.rebikeapi.repository.*;
 import com.doaibu.rebikeapi.service.MidtransService;
 import com.doaibu.rebikeapi.service.NotificationService;
 import com.doaibu.rebikeapi.service.TransactionService;
@@ -48,6 +42,7 @@ public class TransactionServiceImpl implements TransactionService {
     private static final int BOOKING_PAST_TOLERANCE_MINUTES = 5;
 
     private final TransactionRepository transactionRepository;
+    private PickupPointRepository pickupPointRepository;
     private final PaymentRepository paymentRepository;
     private final MidtransService midtransService;
     private final BikeRepository bikeRepository;
@@ -442,6 +437,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .bookingStatus(transaction.getBookingStatus())
                 .bike(mapToBikeResponse(transaction.getBike()))
                 .customer(mapToUserResponse(transaction.getCustomer()))
+                .pickupPoint(mapToPickupPointResponse(transaction.getPickupPoint()))
                 .build();
     }
 
@@ -461,6 +457,17 @@ public class TransactionServiceImpl implements TransactionService {
                 .lastName(user.getLastName())
                 .email(user.getEmail())
                 .phoneNumber(user.getPhoneNumber())
+                .build();
+    }
+
+    private PickupPointResponse mapToPickupPointResponse(PickupPoint pickupPoint) {
+        if (pickupPoint == null) {
+            return null;
+        }
+        return PickupPointResponse.builder()
+                .pickupPointID(pickupPoint.getId())
+                .locationName(pickupPoint.getLocationName())
+                .address(pickupPoint.getAddress())
                 .build();
     }
 }
