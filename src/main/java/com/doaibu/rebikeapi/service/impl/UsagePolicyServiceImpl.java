@@ -1,0 +1,68 @@
+package com.doaibu.rebikeapi.service.impl;
+
+import com.doaibu.rebikeapi.dto.request.UsagePolicyRequest;
+import com.doaibu.rebikeapi.dto.response.UsagePolicyResponse;
+import com.doaibu.rebikeapi.entity.UsagePolicy;
+import com.doaibu.rebikeapi.exception.CustomException;
+import com.doaibu.rebikeapi.repository.UsagePolicyRepository;
+import com.doaibu.rebikeapi.service.UsagePolicyService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class UsagePolicyServiceImpl implements UsagePolicyService {
+
+    private final UsagePolicyRepository usagePolicyRepository;
+
+    @Override
+    public List<UsagePolicyResponse> getAllUsagePolicies() {
+        return usagePolicyRepository.findAll().stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public UsagePolicyResponse createUsagePolicy(UsagePolicyRequest request) {
+        UsagePolicy usagePolicy = UsagePolicy.builder()
+                .policyName(request.getPolicyName())
+                .description(request.getDescription())
+                .isPermitted(request.getIsPermitted())
+                .build();
+        UsagePolicy savedPolicy = usagePolicyRepository.save(usagePolicy);
+        return mapToResponse(savedPolicy);
+    }
+
+    @Override
+    public UsagePolicyResponse updateUsagePolicy(String policyId, UsagePolicyRequest request) {
+        UsagePolicy usagePolicy = usagePolicyRepository.findById(policyId)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Usage policy not found with id: " + policyId));
+
+        usagePolicy.setPolicyName(request.getPolicyName());
+        usagePolicy.setDescription(request.getDescription());
+        usagePolicy.setPermitted(request.getIsPermitted());
+
+        UsagePolicy updatedPolicy = usagePolicyRepository.save(usagePolicy);
+        return mapToResponse(updatedPolicy);
+    }
+
+    @Override
+    public void deleteUsagePolicy(String policyId) {
+        if (!usagePolicyRepository.existsById(policyId)) {
+            throw new CustomException.ResourceNotFoundException("Usage policy not found with id: " + policyId);
+        }
+        usagePolicyRepository.deleteById(policyId);
+    }
+
+    private UsagePolicyResponse mapToResponse(UsagePolicy policy) {
+        return UsagePolicyResponse.builder()
+                .id(policy.getId())
+                .policyName(policy.getPolicyName())
+                .description(policy.getDescription())
+                .isPermitted(policy.isPermitted())
+                .build();
+    }
+}

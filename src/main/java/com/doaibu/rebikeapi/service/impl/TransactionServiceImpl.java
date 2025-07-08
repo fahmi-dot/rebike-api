@@ -29,11 +29,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Month;
 import java.time.format.TextStyle;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -55,31 +55,108 @@ public class TransactionServiceImpl implements TransactionService {
 
     @Override
     @Transactional
+    public void processSuccessfulPayment(String transactionId) {
+        Transaction transaction = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found..."));
+
+        if (transaction.getPaymentStatus() == PaymentStatus.PAID) {
+            return;
+        }
+
+        transaction.setPaymentStatus(PaymentStatus.PAID);
+        transaction.setBookingStatus(BookingStatus.CONFIRMED);
+
+        transactionRepository.save(transaction);
+
+        try {
+            User partner = transaction.getBike().getPartner();
+            if (partner.getFcmToken() != null && !partner.getFcmToken().isEmpty()) {
+                notificationService.sendNotification(
+                        partner.getFcmToken(),
+                        "✅ Booking Baru Diterima!",
+                        "Pembayaran untuk motor " + transaction.getBike().getName() + " telah lunas. Pesanan telah dikonfirmasi.",
+                        Map.of("transactionId", transaction.getId(), "screen", "TransactionDetail")
+                );
+            }
+        } catch (Exception e) {
+            System.err.println("Gagal mengirim notifikasi pembayaran berhasil ke partner: " + e.getMessage());
+        }
+    }
+
+    @Override
+    @Transactional
+    public void processFailedOrCancelledPayment(String transactionId) {
+        Transaction transaction = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found for failed payment processing. ID: " + transactionId));
+
+        if (transaction.getBookingStatus() != BookingStatus.PENDING) {
+            return;
+        }
+
+        transaction.setBookingStatus(BookingStatus.CANCELLED);
+        transactionRepository.save(transaction);
+    }
+
+    private BigDecimal calculateTotalCost(Bike bike, LocalDateTime start, LocalDateTime end) {
+        BigDecimal totalCost = BigDecimal.ZERO;
+        LocalDate currentDate = start.toLocalDate();
+        LocalDate endDate = end.toLocalDate();
+
+        while (!currentDate.isAfter(endDate)) {
+            DayOfWeek day = currentDate.getDayOfWeek();
+            if (day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY) {
+                totalCost = totalCost.add(bike.getWeekendPricePerDay());
+            } else {
+                totalCost = totalCost.add(bike.getWeekdayPricePerDay());
+            }
+            currentDate = currentDate.plusDays(1);
+        }
+        return totalCost;
+    }
+
+    @Override
+    @Transactional
     public MidtransChargeResponse createBooking(TransactionRequest request) {
         try {
+            if (request.getStartDate() == null || request.getEndDate() == null) {
+                throw new CustomException.BadRequestException("Start date and end date are required.");
+            }
+            if (request.getStartDate().isBefore(LocalDateTime.now().minusMinutes(5))) {
+                throw new CustomException.BadRequestException("Booking start date cannot be in the past.");
+            }
+            if (request.getEndDate().isBefore(request.getStartDate())) {
+                throw new CustomException.BadRequestException("End date must be after the start date.");
+            }
+
             User customer = userRepository.findByUsername(tokenHolder.getUsername())
                     .orElseThrow(() -> new CustomException.ResourceNotFoundException("Customer not found."));
             Bike bike = bikeRepository.findById(request.getBikeID())
                     .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
 
-            if (bike.getStatus() != BikeStatus.AVAILABLE) {
-                throw new CustomException.BadRequestException("Bike is not available for booking.");
+            if (bike.getStatus() == BikeStatus.INACTIVE) {
+                throw new CustomException.BadRequestException("This bike is currently inactive and cannot be booked.");
             }
 
-            bike.setStatus(BikeStatus.PENDING);
-            bikeRepository.save(bike);
+            List<Transaction> conflictingTransactions = transactionRepository.findConflictingTransactions(
+                    bike.getId(),
+                    request.getStartDate(),
+                    request.getEndDate()
+            );
 
-            long days = ChronoUnit.DAYS.between(request.getStartDate(), request.getEndDate()) + 1;
-            BigDecimal baseCost = bike.getWeekdayPricePerDay().multiply(BigDecimal.valueOf(days));
+            if (!conflictingTransactions.isEmpty()) {
+                throw new CustomException.ConflictException("Sorry, this bike is already booked or in the process of being booked for the selected dates.");
+            }
+
+            BigDecimal totalCost = calculateTotalCost(bike, request.getStartDate(), request.getEndDate());
 
             Transaction transaction = Transaction.builder()
                     .bike(bike)
                     .customer(customer)
                     .startDate(request.getStartDate())
                     .endDate(request.getEndDate())
-                    .baseCost(baseCost)
+                    .baseCost(totalCost)
                     .additionalCosts(BigDecimal.ZERO)
-                    .totalCost(baseCost)
+                    .totalCost(totalCost)
                     .bookingStatus(BookingStatus.PENDING)
                     .paymentStatus(PaymentStatus.PENDING)
                     .build();
@@ -92,7 +169,7 @@ public class TransactionServiceImpl implements TransactionService {
                     .grossAmount(transaction.getTotalCost())
                     .customerName(customer.getFirstName() + " " + customer.getLastName())
                     .customerEmail(customer.getEmail())
-                    .bank("BRI") // remove for integration with fe
+                    .bank("BRI")
                     .build();
 
             MidtransChargeResponse response = midtransService.createTransaction(payRequest);
@@ -111,7 +188,7 @@ public class TransactionServiceImpl implements TransactionService {
                     .orderId(orderId)
                     .status(PaymentStatus.PENDING)
                     .paymentType(response.getPaymentType())
-                    .amount(baseCost)
+                    .amount(totalCost)
                     .bank(bank)
                     .vaNumber(vaNumber)
                     .snapUrl(response.getRedirectUrl())
@@ -151,16 +228,22 @@ public class TransactionServiceImpl implements TransactionService {
 
     @Override
     public TransactionDetailResponse getTransactionDetails(String transactionId) {
-        User currentUser = userRepository.findByUsername(tokenHolder.getUsername())
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found."));
+        User currentUser = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
 
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
 
-        boolean isCustomer = transaction.getCustomer().getId().equals(currentUser.getId());
-        boolean isPartner = transaction.getBike().getPartner().getId().equals(currentUser.getId());
+        boolean isAdmin = currentUser.getAuthorities().stream()
+                .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_ADMIN"));
 
-        if (!isCustomer && !isPartner) {
+        if (isAdmin) {
+            return mapToTransactionDetailedResponse(transaction);
+        }
+
+        boolean isOwnerCustomer = transaction.getCustomer().getId().equals(currentUser.getId());
+        boolean isOwnerPartner = transaction.getBike().getPartner().getId().equals(currentUser.getId());
+
+        if (!isOwnerCustomer && !isOwnerPartner) {
             throw new CustomException.AuthorizationException("You are not authorized to view this transaction.");
         }
 
@@ -179,27 +262,16 @@ public class TransactionServiceImpl implements TransactionService {
     @Override
     @Transactional
     public void verifyPayment(String transactionId, boolean isValid, String reason) {
-        Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
         if (isValid) {
-            transaction.setPaymentStatus(PaymentStatus.PAID);
-            transaction.setBookingStatus(BookingStatus.CONFIRMED);
+            processSuccessfulPayment(transactionId);
         } else {
+            Transaction transaction = transactionRepository.findById(transactionId)
+                    .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
             transaction.setPaymentStatus(PaymentStatus.EXPIRED);
-            transaction.setBookingStatus(BookingStatus.CANCELLED);
+            transactionRepository.save(transaction);
+            processFailedOrCancelledPayment(transactionId);
         }
-
-        transactionRepository.save(transaction);
     }
-
-//    @Transactional
-//    @Override
-//    public void uploadPaymentProof(String transactionId, String paymentProofUrl) {
-//        Transaction transaction = transactionRepository.findById(transactionId)
-//                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
-//        transaction.setPaymentStatus(PaymentStatus.PENDING);
-//        transactionRepository.save(transaction);
-//    }
 
     @Override
     @Transactional
@@ -212,11 +284,21 @@ public class TransactionServiceImpl implements TransactionService {
             throw new CustomException.AuthorizationException("You are not authorized to modify this transaction.");
         }
 
-        if (transaction.getBookingStatus() != BookingStatus.PENDING) {
-            throw new CustomException.BadRequestException("Only pending transactions can be confirmed or cancelled.");
+        if (transaction.getPaymentStatus() != PaymentStatus.PAID) {
+            throw new CustomException.BadRequestException("Cannot confirm a transaction that has not been paid.");
+        }
+
+        if (status != BookingStatus.CONFIRMED && status != BookingStatus.COMPLETED) {
+            throw new CustomException.BadRequestException("Partners can only confirm or complete a transaction.");
         }
 
         transaction.setBookingStatus(status);
+        if (status == BookingStatus.COMPLETED) {
+            Bike bike = transaction.getBike();
+            bike.setStatus(BikeStatus.AVAILABLE);
+            bikeRepository.save(bike);
+        }
+
         Transaction savedTransaction = transactionRepository.save(transaction);
         try {
             User customer = savedTransaction.getCustomer();

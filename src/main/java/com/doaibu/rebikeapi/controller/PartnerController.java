@@ -133,6 +133,15 @@ public class PartnerController {
                 response);
     }
 
+    @GetMapping("/transactions/{transactionId}")
+    public ResponseEntity<?> getTransactionDetails(@PathVariable String transactionId) {
+        TransactionDetailResponse response = transactionService.getTransactionDetails(transactionId);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Partner transaction details retrieved successfully",
+                response);
+    }
+
     @PostMapping("/transactions/{transactionId}/confirm")
     public ResponseEntity<?> confirmTransaction(@PathVariable String transactionId,
                                                 @RequestBody ConfirmTransactionRequest request) {

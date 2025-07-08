@@ -31,4 +31,8 @@ public class RegisterPartnerRequest {
     private String bankAccountName;
     private String bankAccountNumber;
     private String bankName;
+
+    private Double latitude;
+    private Double longitude;
+
 }

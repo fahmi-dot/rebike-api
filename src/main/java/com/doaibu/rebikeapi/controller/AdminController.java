@@ -12,6 +12,9 @@ import com.doaibu.rebikeapi.service.*;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import com.doaibu.rebikeapi.dto.request.UsagePolicyRequest;
+import com.doaibu.rebikeapi.dto.response.UsagePolicyResponse;
+import com.doaibu.rebikeapi.service.UsagePolicyService;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -36,6 +39,79 @@ public class AdminController {
     private final FraudDetectionService fraudDetectionService;
     private final BusinessInsightService businessInsightService;
     private final AuthService authService;
+    private final UsagePolicyService usagePolicyService;
+
+    @GetMapping("/usage-policies")
+    public ResponseEntity<?> getAllUsagePolicies() {
+        List<UsagePolicyResponse> response = usagePolicyService.getAllUsagePolicies();
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "All usage policies retrieved successfully.",
+                response);
+    }
+
+    @PostMapping("/usage-policies")
+    public ResponseEntity<?> createUsagePolicy(@Valid @RequestBody UsagePolicyRequest request) {
+        UsagePolicyResponse response = usagePolicyService.createUsagePolicy(request);
+        return ResponseUtil.response(
+                HttpStatus.CREATED,
+                "Usage policy created successfully.",
+                response);
+    }
+
+    @PutMapping("/usage-policies/{policyId}")
+    public ResponseEntity<?> updateUsagePolicy(@PathVariable String policyId, @Valid @RequestBody UsagePolicyRequest request) {
+        UsagePolicyResponse response = usagePolicyService.updateUsagePolicy(policyId, request);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Usage policy updated successfully.",
+                response);
+    }
+
+    @DeleteMapping("/usage-policies/{policyId}")
+    public ResponseEntity<?> deleteUsagePolicy(@PathVariable String policyId) {
+        usagePolicyService.deleteUsagePolicy(policyId);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Usage policy deleted successfully.",
+                null);
+    }
+
+    @GetMapping("/users")
+    public ResponseEntity<?> getAllUsers(@RequestParam(required = false, defaultValue = "0") int page,
+                                         @RequestParam(required = false, defaultValue = "10") int size,
+                                         @RequestParam(required = false, defaultValue = "createdAt") String sortBy,
+                                         @RequestParam(required = false, defaultValue = "desc") String sortDirection) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection.equalsIgnoreCase("asc") ?
+                Sort.Direction.ASC : Sort.Direction.DESC, sortBy));
+        PagedResponse<UserResponse> response = userService.getAllUsers(pageable);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "All users retrieved successfully.",
+                response);
+    }
+
+    @GetMapping("/users/{userId}")
+    public ResponseEntity<?> getUserById(@PathVariable String userId) {
+        UserResponse response = userService.getUserById(userId);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "User details retrieved successfully.",
+                response);
+    }
+
+    @PatchMapping("/users/{userId}/status")
+    public ResponseEntity<?> updateUserStatus(@PathVariable String userId, @RequestBody Map<String, Boolean> payload) {
+        Boolean isEnabled = payload.get("isEnabled");
+        if (isEnabled == null) {
+            throw new CustomException.BadRequestException("Field 'isEnabled' with a boolean value is required.");
+        }
+        userService.updateUserStatus(userId, isEnabled);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "User status updated successfully.",
+                null);
+    }
 
     @GetMapping("/partners")
     public ResponseEntity<?> getAllPartners(@RequestParam(required = false, defaultValue = "0") int page,
@@ -90,6 +166,15 @@ public class AdminController {
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "All transactions retrieved successfully.",
+                response);
+    }
+
+    @GetMapping("/transactions/{transactionId}")
+    public ResponseEntity<?> getTransactionById(@PathVariable String transactionId) {
+        TransactionDetailResponse response = transactionService.getTransactionDetails(transactionId);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Transaction details retrieved successfully.",
                 response);
     }
 

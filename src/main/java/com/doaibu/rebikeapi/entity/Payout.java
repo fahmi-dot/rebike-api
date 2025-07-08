@@ -38,9 +38,6 @@ public class Payout {
     @Column(name = "processed_at")
     private LocalDateTime processedAt;
 
-    @Column(name = "bank_details_snapshot", columnDefinition = "TEXT")
-    private String bankDetailsSnapshot;
-
     @Column
     private String notes;
 }

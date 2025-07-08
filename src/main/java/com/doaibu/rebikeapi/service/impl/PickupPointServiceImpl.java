@@ -7,6 +7,10 @@ import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.PickupPointRepository;
 import com.doaibu.rebikeapi.service.PickupPointService;
 import lombok.RequiredArgsConstructor;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -18,11 +22,20 @@ public class PickupPointServiceImpl implements PickupPointService {
 
     private final PickupPointRepository pickupPointRepository;
 
+    private Point createPoint(Double latitude, Double longitude) {
+        if (latitude == null || longitude == null) {
+            return null;
+        }
+        GeometryFactory geometryFactory = new GeometryFactory(new PrecisionModel(), 4326);
+        return geometryFactory.createPoint(new Coordinate(longitude, latitude));
+    }
+
     @Override
     public PickupPointResponse createPickupPoint(PickupPointRequest request) {
         PickupPoint pickupPoint = PickupPoint.builder()
                 .locationName(request.getLocationName())
                 .address(request.getAddress())
+                .location(createPoint(request.getLatitude(), request.getLongitude()))
                 .build();
 
         pickupPointRepository.save(pickupPoint);

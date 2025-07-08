@@ -16,6 +16,5 @@ public class PayoutResponse {
     private PayoutStatus status;
     private LocalDateTime requestedAt;
     private LocalDateTime processedAt;
-    private String bankDetailsSnapshot;
     private String notes;
 }

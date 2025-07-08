@@ -5,13 +5,14 @@ import com.doaibu.rebikeapi.constant.BookingStatus;
 import com.doaibu.rebikeapi.constant.PaymentStatus;
 import com.doaibu.rebikeapi.constant.UserRole;
 import com.doaibu.rebikeapi.entity.*;
-import com.doaibu.rebikeapi.repository.BikeRepository;
-import com.doaibu.rebikeapi.repository.PickupPointRepository;
-import com.doaibu.rebikeapi.repository.TransactionRepository;
-import com.doaibu.rebikeapi.repository.UsagePolicyRepository;
-import com.doaibu.rebikeapi.repository.UserRepository;
+import com.doaibu.rebikeapi.repository.*;
 import com.doaibu.rebikeapi.service.RoleService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,11 +23,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Component
 @Profile("dev")
 @RequiredArgsConstructor
+@Slf4j
 public class DataInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;
@@ -39,6 +40,11 @@ public class DataInitializer implements CommandLineRunner {
     private final String defaultPhotoUrl = "https://res.cloudinary.com/dpqk0grzl/image/upload/default-photo-profile_pqodkq.png";
 
     private final Random random = new Random();
+    private final GeometryFactory geometryFactory = new GeometryFactory(new PrecisionModel(), 4326);
+
+    private static final double MALANG_CENTER_LAT = -7.982960;
+    private static final double MALANG_CENTER_LON = 112.630875;
+    private static final double LOCATION_RADIUS_DEGREES = 0.1;
 
     @Override
     @Transactional
@@ -48,7 +54,7 @@ public class DataInitializer implements CommandLineRunner {
         createInitialCoreUsers();
 
         if (userRepository.count() < 100 || bikeRepository.count() < 100 || transactionRepository.count() < 50) {
-            System.out.println("[Rebike DataInitializer] Starting generation of additional dummy data.");
+            log.info("[Rebike DataInitializer] Starting generation of additional dummy data in Malang area.");
 
             Set<Role> customerRole = Collections.singleton(roleService.getOrCreate(UserRole.CUSTOMER));
             Set<Role> partnerRole = Collections.singleton(roleService.getOrCreate(UserRole.PARTNER));
@@ -57,14 +63,26 @@ public class DataInitializer implements CommandLineRunner {
             createAdditionalDummyBikes();
             createAdditionalDummyTransactions();
 
-            System.out.println("[Rebike DataInitializer] Additional dummy data generation finished.");
+            log.info("[Rebike DataInitializer] Additional dummy data generation finished.");
         } else {
-            System.out.println("[Rebike DataInitializer] Sufficient dummy data already exists. Skipping generation.");
+            log.info("[Rebike DataInitializer] Sufficient dummy data already exists. Skipping generation.");
         }
     }
 
+    private Point createPoint(double lat, double lon) {
+        return geometryFactory.createPoint(new Coordinate(lon, lat));
+    }
+
+    private Point createRandomMalangLocation() {
+        double latOffset = (random.nextDouble() - 0.5) * LOCATION_RADIUS_DEGREES * 2;
+        double lonOffset = (random.nextDouble() - 0.5) * LOCATION_RADIUS_DEGREES * 2;
+        double lat = MALANG_CENTER_LAT + latOffset;
+        double lon = MALANG_CENTER_LON + lonOffset;
+        return createPoint(lat, lon);
+    }
+
     private void createInitialCoreUsers() {
-        System.out.println("[Rebike Initializer] Ensuring core users (admin, partner, customer) exist...");
+        log.info("[Rebike Initializer] Ensuring core users (admin, partner, customer) exist...");
 
         Role adminRole = roleService.getOrCreate(UserRole.ADMIN);
         Role partnerRole = roleService.getOrCreate(UserRole.PARTNER);
@@ -88,7 +106,7 @@ public class DataInitializer implements CommandLineRunner {
                     .isEmailVerified(true)
                     .build();
             userRepository.save(admin);
-            System.out.println("[Rebike Initializer] Created ADMIN user: admin@rebike.com");
+            log.info("[Rebike Initializer] Created ADMIN user: admin@rebike.com");
         }
 
         if (!userRepository.existsByEmail("partner@rebike.com")) {
@@ -111,15 +129,16 @@ public class DataInitializer implements CommandLineRunner {
 
             Partner partnerDetails = Partner.builder()
                     .user(partnerUser)
-                    .locationName("Rental Mitra Utama")
+                    .locationName("Rental Mitra Utama Stasiun")
                     .bankAccountName("Mitra Utama")
                     .bankAccountNumber("1234567890")
                     .bankName("BCA")
                     .isVerified(true)
+                    .location(createPoint(-7.9772, 112.6332)) // **ADDED LOCATION**
                     .build();
             partnerUser.setPartnerDetail(partnerDetails);
             userRepository.save(partnerUser);
-            System.out.println("[Rebike Initializer] Created PARTNER user: partner@rebike.com");
+            log.info("[Rebike Initializer] Created PARTNER user: partner@rebike.com with a location.");
         }
 
         if (!userRepository.existsByEmail("customer@rebike.com")) {
@@ -140,9 +159,9 @@ public class DataInitializer implements CommandLineRunner {
                     .isEmailVerified(true)
                     .build();
             userRepository.save(customer);
-            System.out.println("[Rebike Initializer] Created CUSTOMER user: customer@rebike.com");
+            log.info("[Rebike Initializer] Created CUSTOMER user: customer@rebike.com");
         }
-        System.out.println("[Rebike Initializer] Core user check finished.");
+        log.info("[Rebike Initializer] Core user check finished.");
     }
 
 
@@ -161,9 +180,9 @@ public class DataInitializer implements CommandLineRunner {
 
         if (pickupPointRepository.count() == 0) {
             pickupPointRepository.saveAll(Arrays.asList(
-                    PickupPoint.builder().locationName("Kantor Pusat Rebike").address("Jl. Raya Contoh No. 123, Kota Malang").build(),
-                    PickupPoint.builder().locationName("Bandara Abdul Rachman Saleh").address("Jl. Raya Bandara, Pakis, Malang").build(),
-                    PickupPoint.builder().locationName("Stasiun Malang Kota Baru").address("Jl. Trunojoyo No.10, Klojen, Malang").build()
+                    PickupPoint.builder().locationName("Kantor Pusat Rebike").address("Jl. Raya Contoh No. 123, Kota Malang").location(createPoint(-7.9666, 112.6326)).build(),
+                    PickupPoint.builder().locationName("Bandara Abdul Rachman Saleh").address("Jl. Raya Bandara, Pakis, Malang").location(createPoint(-7.9262, 112.7145)).build(),
+                    PickupPoint.builder().locationName("Stasiun Malang Kota Baru").address("Jl. Trunojoyo No.10, Klojen, Malang").location(createPoint(-7.9772, 112.6332)).build()
             ));
         }
     }
@@ -174,10 +193,11 @@ public class DataInitializer implements CommandLineRunner {
         int targetUsers = 100;
         int usersToGenerate = (int) (targetUsers - existingUsersCount);
         if (usersToGenerate <= 0) {
-            System.out.println("[Rebike Initializer] Target user count already met or exceeded.");
+            log.info("[Rebike Initializer] Target user count already met or exceeded.");
             return;
         }
 
+        List<User> usersToSave = new ArrayList<>();
         for (int i = 0; i < usersToGenerate; i++) {
             UserRole roleType = random.nextBoolean() ? UserRole.CUSTOMER : UserRole.PARTNER;
             Set<Role> roles = (roleType == UserRole.CUSTOMER) ? customerRole : partnerRole;
@@ -193,8 +213,8 @@ public class DataInitializer implements CommandLineRunner {
                 username = baseUsername + attempt;
                 email = username + "@rebike.com";
                 if (attempt > 100) {
-                    System.err.println("Failed to generate unique username/email after many attempts.");
-                    return;
+                    log.error("Failed to generate unique username/email after many attempts.");
+                    continue;
                 }
             }
 
@@ -226,12 +246,14 @@ public class DataInitializer implements CommandLineRunner {
                         .bankAccountNumber(String.format("%010d", random.nextInt(1000000000)))
                         .bankName(random.nextBoolean() ? "BCA" : "Mandiri")
                         .isVerified(true)
+                        .location(createRandomMalangLocation()) // **ADDED RANDOM LOCATION**
                         .build();
                 user.setPartnerDetail(partner);
             }
-            userRepository.save(user);
-            System.out.println("[Rebike Initializer] Created additional " + roleType.name() + ": " + email);
+            usersToSave.add(user);
         }
+        userRepository.saveAll(usersToSave);
+        log.info("[Rebike Initializer] Created {} additional dummy users.", usersToSave.size());
     }
 
     private void createAdditionalDummyBikes() {
@@ -239,19 +261,19 @@ public class DataInitializer implements CommandLineRunner {
         int targetBikes = 100;
         int bikesToGenerate = (int) (targetBikes - existingBikesCount);
         if (bikesToGenerate <= 0) {
-            System.out.println("[Rebike Initializer] Target bike count already met or exceeded.");
+            log.info("[Rebike Initializer] Target bike count already met or exceeded.");
             return;
         }
 
         List<User> partners = userRepository.findAllByRoles_Name(UserRole.PARTNER);
         if (partners.isEmpty()) {
-            System.out.println("[Rebike Initializer] No partners found to create dummy bikes. Ensure users (partners) are created first.");
+            log.warn("[Rebike Initializer] No partners found to create dummy bikes. Ensure users (partners) are created first.");
             return;
         }
 
         Set<UsagePolicy> allPolicies = new HashSet<>(usagePolicyRepository.findAll());
         if (allPolicies.isEmpty()) {
-            System.out.println("[Rebike Initializer] No usage policies found. Please ensure policies are migrated via Flyway.");
+            log.warn("[Rebike Initializer] No usage policies found. Please ensure policies are migrated via Flyway.");
             return;
         }
 
@@ -273,7 +295,7 @@ public class DataInitializer implements CommandLineRunner {
                 attempt++;
                 plateNumber = generateRandomPlateNumber();
                 if (attempt > 100) {
-                    System.err.println("Failed to generate unique plate number after many attempts. Skipping some bikes.");
+                    log.error("Failed to generate unique plate number after many attempts. Skipping some bikes.");
                     break;
                 }
             }
@@ -302,7 +324,7 @@ public class DataInitializer implements CommandLineRunner {
             bikesToCreate.add(bike);
         }
         bikeRepository.saveAll(bikesToCreate);
-        System.out.println("[Rebike Initializer] Created " + bikesToCreate.size() + " additional dummy bikes.");
+        log.info("[Rebike Initializer] Created " + bikesToCreate.size() + " additional dummy bikes.");
     }
 
     private String generateRandomPlateNumber() {
@@ -321,7 +343,7 @@ public class DataInitializer implements CommandLineRunner {
         int targetTransactions = 50;
         int transactionsToGenerate = (int) (targetTransactions - existingTransactionsCount);
         if (transactionsToGenerate <= 0) {
-            System.out.println("[Rebike Initializer] Target transaction count already met or exceeded.");
+            log.info("[Rebike Initializer] Target transaction count already met or exceeded.");
             return;
         }
 
@@ -330,30 +352,27 @@ public class DataInitializer implements CommandLineRunner {
         List<PickupPoint> pickupPoints = pickupPointRepository.findAll();
 
         if (customers.isEmpty()) {
-            System.out.println("[Rebike Initializer] Skipping transaction creation: No customers found. Ensure users are created first.");
+            log.warn("[Rebike Initializer] Skipping transaction creation: No customers found. Ensure users are created first.");
             return;
         }
         if (allBikes.isEmpty()) {
-            System.out.println("[Rebike Initializer] Skipping transaction creation: No bikes found. Ensure bikes are created first.");
+            log.warn("[Rebike Initializer] Skipping transaction creation: No bikes found. Ensure bikes are created first.");
             return;
         }
         if (pickupPoints.isEmpty()) {
-            System.out.println("[Rebike Initializer] Skipping transaction creation: No pickup points found. Ensure pickup points are migrated via Flyway.");
+            log.warn("[Rebike Initializer] Skipping transaction creation: No pickup points found. Ensure pickup points are migrated via Flyway.");
             return;
         }
 
         List<Transaction> transactionsToCreate = new ArrayList<>();
-        List<Bike> bikesToUpdate = new ArrayList<>();
+        Map<String, Bike> bikesToUpdate = new HashMap<>();
+
         for (int i = 0; i < transactionsToGenerate; i++) {
             User randomCustomer = customers.get(random.nextInt(customers.size()));
-            Bike currentBike = allBikes.get(random.nextInt(allBikes.size()));
+            Bike randomBike = allBikes.get(random.nextInt(allBikes.size()));
 
-            Optional<Bike> bikeOptional = bikeRepository.findById(currentBike.getId());
-            if (bikeOptional.isEmpty()) {
-                System.err.println("Error: Bike with ID " + currentBike.getId() + " not found for transaction creation. Skipping.");
-                continue;
-            }
-            currentBike = bikeOptional.get();
+            Bike currentBike = bikesToUpdate.getOrDefault(randomBike.getId(), randomBike);
+
             LocalDateTime startDate = LocalDateTime.now().plusDays(random.nextInt(61) - 30);
             LocalDateTime endDate = startDate.plusDays(1 + random.nextInt(7));
             if (endDate.isBefore(startDate)) {
@@ -404,11 +423,11 @@ public class DataInitializer implements CommandLineRunner {
                     .build();
             transactionsToCreate.add(transaction);
 
-            bikesToUpdate.add(currentBike);
+            bikesToUpdate.put(currentBike.getId(), currentBike);
         }
 
         transactionRepository.saveAll(transactionsToCreate);
-        bikeRepository.saveAll(bikesToUpdate);
-        System.out.println("[Rebike Initializer] Created " + transactionsToCreate.size() + " dummy transactions and updated " + bikesToUpdate.size() + " bikes.");
+        bikeRepository.saveAll(bikesToUpdate.values());
+        log.info("[Rebike Initializer] Created {} dummy transactions and updated {} unique bikes.", transactionsToCreate.size(), bikesToUpdate.size());
     }
 }

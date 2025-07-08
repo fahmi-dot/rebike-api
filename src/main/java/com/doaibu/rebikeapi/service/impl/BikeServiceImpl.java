@@ -13,13 +13,21 @@ import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.service.BikeService;
 import com.doaibu.rebikeapi.service.CloudinaryService;
 import com.doaibu.rebikeapi.util.TokenHolder;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -34,6 +42,35 @@ public class BikeServiceImpl implements BikeService {
     private final TokenHolder tokenHolder;
 
     private final long maxSize = 5 * 1024 * 1024;
+
+    private Point createPoint(Double latitude, Double longitude) {
+        if (latitude == null || longitude == null) {
+            return null;
+        }
+        GeometryFactory geometryFactory = new GeometryFactory(new PrecisionModel(), 4326);
+        return geometryFactory.createPoint(new Coordinate(longitude, latitude));
+    }
+
+    @Override
+    public PagedResponse<BikeResponse> findNearbyBikes(double latitude, double longitude, double distanceInMeters, Pageable pageable) {
+        Point userLocation = createPoint(latitude, longitude);
+        if (userLocation == null) {
+            throw new CustomException.BadRequestException("Latitude and longitude are required.");
+        }
+
+        Page<Bike> bikePage = bikeRepository.findAvailableBikesNearby(userLocation, distanceInMeters, pageable);
+        List<BikeResponse> bikeResponses = bikePage.getContent().stream()
+                .map(this::mapToBikeResponse)
+                .collect(Collectors.toList());
+
+        return PagedResponse.<BikeResponse>builder()
+                .data(bikeResponses)
+                .page(bikePage.getNumber())
+                .size(bikePage.getSize())
+                .totalElements(bikePage.getTotalElements())
+                .totalPages(bikePage.getTotalPages())
+                .build();
+    }
 
     @Override
     @Transactional
@@ -54,7 +91,7 @@ public class BikeServiceImpl implements BikeService {
         }
 
         String fileName = file.getOriginalFilename();
-        if (!fileName.endsWith(".jpg") && !fileName.endsWith(".jpeg") && !fileName.endsWith(".png")) {
+        if (fileName == null || (!fileName.endsWith(".jpg") && !fileName.endsWith(".jpeg") && !fileName.endsWith(".png"))) {
             throw new CustomException.BadRequestException("Only JPG/PNG files are allowed.");
         }
 
@@ -69,11 +106,35 @@ public class BikeServiceImpl implements BikeService {
     }
 
     @Override
-    public PagedResponse<BikeResponse> getAllBikes(Pageable pageable) {
-        Page<Bike> bikePage = bikeRepository.findAll(pageable);
+    public PagedResponse<BikeResponse> getAllBikes(Pageable pageable, String search, BigDecimal maxPrice, String transmissionType) {
+        Specification<Bike> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            predicates.add(criteriaBuilder.equal(root.get("status"), BikeStatus.AVAILABLE));
+
+            if (search != null && !search.isBlank()) {
+                String searchPattern = "%" + search.toLowerCase() + "%";
+                Predicate searchByName = criteriaBuilder.like(criteriaBuilder.lower(root.get("name")), searchPattern);
+                Predicate searchByBrand = criteriaBuilder.like(criteriaBuilder.lower(root.get("brand")), searchPattern);
+                predicates.add(criteriaBuilder.or(searchByName, searchByBrand));
+            }
+
+            if (maxPrice != null) {
+                predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("weekdayPricePerDay"), maxPrice));
+            }
+
+            if (transmissionType != null && !transmissionType.isBlank()) {
+                predicates.add(criteriaBuilder.equal(criteriaBuilder.lower(root.get("transmissionType")), transmissionType.toLowerCase()));
+            }
+
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<Bike> bikePage = bikeRepository.findAll(spec, pageable);
         List<BikeResponse> bikeResponses = bikePage.getContent().stream()
                 .map(this::mapToBikeResponse)
                 .collect(Collectors.toList());
+
         return PagedResponse.<BikeResponse>builder()
                 .data(bikeResponses)
                 .page(bikePage.getNumber())

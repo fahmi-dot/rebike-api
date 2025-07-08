@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -29,8 +30,29 @@ public class PublicController {
     private final BikeService bikeService;
     private final MidtransService midtransService;
 
+    @GetMapping("/bikes/nearby")
+    public ResponseEntity<?> findNearbyBikes(
+            @RequestParam double lat,
+            @RequestParam double lon,
+            @RequestParam(defaultValue = "5000") double distance,
+            @RequestParam(required = false, defaultValue = "0") int page,
+            @RequestParam(required = false, defaultValue = "10") int size,
+            @RequestParam(required = false, defaultValue = "name") String sortBy,
+            @RequestParam(required = false, defaultValue = "asc") String sortDirection) {
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection.equalsIgnoreCase("asc") ?
+                Sort.Direction.ASC : Sort.Direction.DESC, sortBy));
+
+        PagedResponse<BikeResponse> response = bikeService.findNearbyBikes(lat, lon, distance, pageable);
+
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Nearby bikes retrieved successfully.",
+                response);
+    }
+
     @GetMapping("/pickup-points")
-    public ResponseEntity<?> getAllPickupPoints() {
+    public ResponseEntity<?>getAllPickupPoints() {
         List<PickupPointResponse> response = pickupPointService.getAllPickupPoints();
         return ResponseUtil.response(
                 HttpStatus.OK,
@@ -39,14 +61,19 @@ public class PublicController {
     }
 
     @GetMapping("/bikes")
-    public ResponseEntity<?> getAllBikes(@RequestParam(required = false, defaultValue = "0") int page,
-                                         @RequestParam(required = false, defaultValue = "10") int size,
-                                         @RequestParam(required = false, defaultValue = "name") String sortBy,
-                                         @RequestParam(required = false, defaultValue = "asc") String sortDirection) {
+    public ResponseEntity<?> getAllBikes(
+            @RequestParam(required = false, defaultValue = "0") int page,
+            @RequestParam(required = false, defaultValue = "10") int size,
+            @RequestParam(required = false, defaultValue = "name") String sortBy,
+            @RequestParam(required = false, defaultValue = "asc") String sortDirection,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) String transmissionType) {
+
         Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection.equalsIgnoreCase("asc") ?
                 Sort.Direction.ASC : Sort.Direction.DESC, sortBy));
 
-        PagedResponse<BikeResponse> response = bikeService.getAllBikes(pageable);
+        PagedResponse<BikeResponse> response = bikeService.getAllBikes(pageable, search, maxPrice, transmissionType);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "All bikes retrieved successfully",

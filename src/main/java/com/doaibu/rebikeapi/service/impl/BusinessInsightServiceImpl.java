@@ -29,7 +29,7 @@ public class BusinessInsightServiceImpl implements BusinessInsightService {
                 LocalDateTime.now().withDayOfMonth(1).toLocalDate().atStartOfDay().minusNanos(1)
         );
 
-        if (lastMonthUsers > 0 && ((double)thisMonthUsers / lastMonthUsers) < 0.85) { // Pertumbuhan < 85% (turun > 15%)
+        if (lastMonthUsers > 0 && ((double)thisMonthUsers / lastMonthUsers) < 0.85) {
             recommendations.add(BusinessRecommendationResponse.builder()
                     .recommendation("Lakukan promosi untuk pengguna baru.")
                     .reason("Pertumbuhan pengguna baru bulan ini melambat signifikan dibandingkan bulan lalu.")

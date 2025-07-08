@@ -14,6 +14,10 @@ import com.doaibu.rebikeapi.service.*;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.text.similarity.FuzzyScore;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -43,148 +47,141 @@ public class AuthServiceImpl implements AuthService {
     @Value("${app.user.default-photo-url}")
     private String defaultPhotoUrl;
 
-    @Override //
-    @Transactional //
+    private Point createPoint(Double latitude, Double longitude) {
+        if (latitude == null || longitude == null) {
+            return null;
+        }
+        GeometryFactory geometryFactory = new GeometryFactory(new PrecisionModel(), 4326);
+        return geometryFactory.createPoint(new Coordinate(longitude, latitude));
+    }
+    @Override
+    @Transactional
     public RegisterResponse registerCustomer(RegisterCustomerRequest request) {
         try {
             if (request.getEmail() == null || request.getEmail().isBlank() ||
                     request.getPassword() == null || request.getPassword().isBlank()) {
-                throw new CustomException.BadRequestException("Email and password are required."); // [cite: 892, 893]
+                throw new CustomException.BadRequestException("Email and password are required.");
             }
 
-            // --- PERUBAHAN DIMULAI DI SINI ---
-            Optional<User> existingUserOptional = userRepository.findByEmail(request.getEmail()); // [cite: 788]
+            Optional<User> existingUserOptional = userRepository.findByEmail(request.getEmail());
 
             if (existingUserOptional.isPresent()) {
                 User existingUser = existingUserOptional.get();
-                if (existingUser.isEmailVerified()) { // [cite: 737]
-                    // Jika email sudah terverifikasi, berarti akun sudah sepenuhnya terdaftar.
-                    throw new CustomException.ConflictException("Email already in use and verified. Please login or use 'Forgot Password'."); // [cite: 893]
+                if (existingUser.isEmailVerified()) {
+                    throw new CustomException.ConflictException("Email already in use and verified. Please login or use 'Forgot Password'.");
                 } else {
-                    // Jika email sudah ada tapi belum terverifikasi, kita bisa asumsikan pengguna ingin melanjutkan verifikasi.
-                    // Kirim ulang OTP dan berikan respons yang sesuai.
-                    // Penting: Di sini Anda mungkin ingin memperbarui OTP dan waktu kedaluwarsanya di user yang sudah ada.
-                    String newOtp = generateOtp(); //
-                    existingUser.setVerificationOtp(passwordEncoder.encode(newOtp)); // [cite: 737]
-                    existingUser.setOtpExpiryTime(LocalDateTime.now().plusMinutes(10)); // [cite: 738]
-                    userRepository.save(existingUser); //
-                    sendVerificationEmail(existingUser, newOtp); //
+                    String newOtp = generateOtp();
+                    existingUser.setVerificationOtp(passwordEncoder.encode(newOtp));
+                    existingUser.setOtpExpiryTime(LocalDateTime.now().plusMinutes(10));
+                    userRepository.save(existingUser);
+                    sendVerificationEmail(existingUser, newOtp);
 
                     return RegisterResponse.builder()
-                            .userID(existingUser.getId()) //
-                            .email(existingUser.getEmail()) //
-                            .build(); //
+                            .userID(existingUser.getId())
+                            .email(existingUser.getEmail())
+                            .build();
                 }
             }
-            // --- PERUBAHAN BERAKHIR DI SINI ---
 
-
-            if (userRepository.existsByUsername(request.getUsername())) { // [cite: 894]
-                throw new CustomException.ConflictException("Username already in use."); // [cite: 895]
+            if (userRepository.existsByUsername(request.getUsername())) {
+                throw new CustomException.ConflictException("Username already in use.");
             }
 
-            Set<Role> customerRole = new HashSet<>(); //
-            customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER)); // [cite: 895]
-            User user = buildUser(request.getFirstName(), request.getLastName(), request.getUsername(), request.getEmail(), request.getPassword(), request.getPhoneNumber(), customerRole); // [cite: 896]
-            User savedUser = userRepository.save(user); //
-            return mapToRegisterResponse(savedUser); // [cite: 897]
+            Set<Role> customerRole = new HashSet<>();
+            customerRole.add(roleService.getOrCreate(UserRole.CUSTOMER));
+            User user = buildUser(request.getFirstName(), request.getLastName(), request.getUsername(), request.getEmail(), request.getPassword(), request.getPhoneNumber(), customerRole);
+            User savedUser = userRepository.save(user);
+            return mapToRegisterResponse(savedUser);
         } catch (CustomException.BadRequestException e) {
-            logger.error("Failed to send verification email for {}. Rolling back transaction.", request.getEmail()); // [cite: 897]
-            throw e; // [cite: 898]
+            logger.error("Failed to send verification email for {}. Rolling back transaction.", request.getEmail());
+            throw e;
         }
     }
 
-    @Override //
-    @Transactional //
+    @Override
+    @Transactional
     public RegisterResponse registerPartner(RegisterPartnerRequest request) {
-        User savedUser; // [cite: 898]
+        User savedUser;
         try {
             if (request.getEmail() == null || request.getEmail().isBlank() ||
                     request.getPassword() == null || request.getPassword().isBlank()) {
-                throw new CustomException.BadRequestException("Email and password are required."); // [cite: 899, 900]
+                throw new CustomException.BadRequestException("Email and password are required.");
             }
 
-            // --- PERUBAHAN DIMULAI DI SINI (MIRIP DENGAN REGISTER CUSTOMER) ---
-            Optional<User> existingUserOptional = userRepository.findByEmail(request.getEmail()); // [cite: 788]
+            Optional<User> existingUserOptional = userRepository.findByEmail(request.getEmail());
 
             if (existingUserOptional.isPresent()) {
                 User existingUser = existingUserOptional.get();
-                if (existingUser.isEmailVerified()) { // [cite: 737]
-                    // Jika email sudah terverifikasi, berarti akun sudah sepenuhnya terdaftar.
-                    throw new CustomException.ConflictException("Email already in use and verified. Please login or use 'Forgot Password'."); // [cite: 900]
+                if (existingUser.isEmailVerified()) {
+                    throw new CustomException.ConflictException("Email already in use and verified. Please login or use 'Forgot Password'.");
                 } else {
-                    // Jika email sudah ada tapi belum terverifikasi, Anda bisa memilih untuk:
-                    // 1. Mengirim ulang OTP dan mengembalikan respons yang sesuai.
-                    // 2. Jika Anda tidak ingin partner auto-resend OTP saat register ulang,
-                    //    Anda bisa lempar exception dengan pesan yang mengarahkan mereka ke resend OTP.
-                    //    Untuk tujuan ini, saya akan asumsikan kita kirim ulang OTP juga.
-
-                    String newOtp = generateOtp(); //
-                    existingUser.setVerificationOtp(passwordEncoder.encode(newOtp)); // [cite: 737]
-                    existingUser.setOtpExpiryTime(LocalDateTime.now().plusMinutes(10)); // [cite: 738]
-                    userRepository.save(existingUser); //
-                    sendVerificationEmail(existingUser, newOtp); //
+                    String newOtp = generateOtp();
+                    existingUser.setVerificationOtp(passwordEncoder.encode(newOtp));
+                    existingUser.setOtpExpiryTime(LocalDateTime.now().plusMinutes(10));
+                    userRepository.save(existingUser);
+                    sendVerificationEmail(existingUser, newOtp);
 
                     return RegisterResponse.builder()
-                            .userID(existingUser.getId()) //
-                            .email(existingUser.getEmail()) //
-                            .build(); //
+                            .userID(existingUser.getId())
+                            .email(existingUser.getEmail())
+                            .build();
                 }
             }
-            // --- PERUBAHAN BERAKHIR DI SINI ---
 
-            if (userRepository.existsByUsername(request.getUsername())) { // [cite: 901]
-                throw new CustomException.ConflictException("Username already in use."); // [cite: 902]
+            if (userRepository.existsByUsername(request.getUsername())) {
+                throw new CustomException.ConflictException("Username already in use.");
             }
 
-            Set<Role> partnerRole = new HashSet<>(); //
-            partnerRole.add(roleService.getOrCreate(UserRole.PARTNER)); // [cite: 902]
+            Set<Role> partnerRole = new HashSet<>();
+            partnerRole.add(roleService.getOrCreate(UserRole.PARTNER));
             User user = buildUser(
                     request.getFirstName(), request.getLastName(), request.getUsername(),
                     request.getEmail(), request.getPassword(), request.getPhoneNumber(),
-                    partnerRole //
-            ); // [cite: 903]
+                    partnerRole
+            );
             Partner partner = Partner.builder()
-                    .user(user) //
-                    .isVerified(false) //
-                    .locationName(request.getLocationName()) //
-                    .bankAccountName(request.getBankAccountName()) //
-                    .bankAccountNumber(request.getBankAccountNumber()) // [cite: 905]
-                    .bankName(request.getBankName()) //
-                    .build(); // [cite: 905]
-            user.setPartnerDetail(partner); // [cite: 906]
-            savedUser = userRepository.save(user); //
+                    .user(user)
+                    .isVerified(false)
+                    .locationName(request.getLocationName())
+                    .bankAccountName(request.getBankAccountName())
+                    .bankAccountNumber(request.getBankAccountNumber())
+                    .bankName(request.getBankName())
+                    .location(createPoint(request.getLatitude(), request.getLongitude()))
+                    .build();
 
-            Partner partnerDetail = savedUser.getPartnerDetail(); //
-            if (isPartnerDataTrustworthy(savedUser, partnerDetail)) { //
-                userService.verifyPartner(savedUser.getId(), true); //
-                logger.info("[AI Assistant] Auto-verified partner: {}", savedUser.getEmail()); // [cite: 907]
+            user.setPartnerDetail(partner);
+            savedUser = userRepository.save(user);
+
+            Partner partnerDetail = savedUser.getPartnerDetail();
+            if (isPartnerDataTrustworthy(savedUser, partnerDetail)) {
+                userService.verifyPartner(savedUser.getId(), true);
+                logger.info("[AI Assistant] Auto-verified partner: {}", savedUser.getEmail());
             }
 
         } catch (CustomException.BadRequestException e) {
-            logger.error("Failed to send verification email for partner {}. Rolling back transaction.", request.getEmail()); // [cite: 908]
-            throw e; // [cite: 908]
+            logger.error("Failed to send verification email for partner {}. Rolling back transaction.", request.getEmail());
+            throw e;
         }
 
         try {
-            List<User> admins = userRepository.findAllByRoles_Name(UserRole.ADMIN); // [cite: 908]
-            for (User admin : admins) { //
-                if (admin.getFcmToken() != null && !admin.getFcmToken().isEmpty()) { //
-                    String locationName = savedUser.getPartnerDetail() != null ? //
-                            savedUser.getPartnerDetail().getLocationName() : "N/A"; // [cite: 910]
+            List<User> admins = userRepository.findAllByRoles_Name(UserRole.ADMIN);
+            for (User admin : admins) {
+                if (admin.getFcmToken() != null && !admin.getFcmToken().isEmpty()) {
+                    String locationName = savedUser.getPartnerDetail() != null ?
+                            savedUser.getPartnerDetail().getLocationName() : "N/A";
                     notificationService.sendNotification(
-                            admin.getFcmToken(), //
-                            "🆕 Pendaftaran Mitra Baru", //
-                            "Mitra '" + locationName + "' telah mendaftar dan menunggu verifikasi.", // [cite: 911]
-                            Map.of("partnerId", savedUser.getId(), "screen", "PartnerVerification") //
-                    ); // [cite: 912]
+                            admin.getFcmToken(),
+                            "🆕 Pendaftaran Mitra Baru",
+                            "Mitra '" + locationName + "' telah mendaftar dan menunggu verifikasi.",
+                            Map.of("partnerId", savedUser.getId(), "screen", "PartnerVerification")
+                    );
                 }
             }
         } catch (Exception e) {
-            System.err.println("Gagal mengirim notifikasi pendaftaran mitra ke admin: " + e.getMessage()); // [cite: 912]
+            System.err.println("Gagal mengirim notifikasi pendaftaran mitra ke admin: " + e.getMessage());
         }
 
-        return mapToRegisterResponse(savedUser); // [cite: 913]
+        return mapToRegisterResponse(savedUser);
     }
 
     private boolean isPartnerDataTrustworthy(User user, Partner partner) {

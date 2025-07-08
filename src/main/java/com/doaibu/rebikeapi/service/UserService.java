@@ -12,6 +12,12 @@ import org.springframework.web.multipart.MultipartFile;
 
 public interface UserService {
 
+    PagedResponse<UserResponse> getAllUsers(Pageable pageable);
+
+    UserResponse getUserById(String userId);
+
+    void updateUserStatus(String userId, boolean isEnabled);
+
     UserResponse getCustomerProfile(String userId);
 
     PartnerDetailResponse getPartnerProfile(String userId);

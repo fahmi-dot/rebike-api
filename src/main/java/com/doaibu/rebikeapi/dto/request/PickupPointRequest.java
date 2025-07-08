@@ -8,4 +8,7 @@ import lombok.Setter;
 public class PickupPointRequest {
     private String locationName;
     private String address;
+
+    private Double latitude;
+    private Double longitude;
 }

@@ -2,6 +2,7 @@ package com.doaibu.rebikeapi.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.locationtech.jts.geom.Point;
 
 @Data
 @AllArgsConstructor
@@ -32,5 +33,8 @@ public class Partner {
 
     @Column(name = "is_verified", nullable = false)
     private boolean isVerified;
+
+    @Column(name = "location", columnDefinition = "geography(Point, 4326)")
+    private Point location;
 }
 

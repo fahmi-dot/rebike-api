@@ -104,16 +104,11 @@ public class PayoutServiceImpl implements PayoutService {
             throw new CustomException.BadRequestException("The minimum withdrawal amount is IDR " + minPayoutAmount);
         }
 
-        String bankDetails = String.format("%s - %s a/n %s",
-                partnerDetails.getBankName(),
-                partnerDetails.getBankAccountNumber(),
-                partnerDetails.getBankAccountName());
         Payout payout = Payout.builder()
                 .partner(partnerUser)
                 .amount(request.getAmount())
                 .status(PayoutStatus.PENDING)
                 .requestedAt(LocalDateTime.now())
-                .bankDetailsSnapshot(bankDetails)
                 .build();
         payoutRepository.save(payout);
         return mapToPayoutResponse(payout);
@@ -152,7 +147,6 @@ public class PayoutServiceImpl implements PayoutService {
                 .status(payout.getStatus())
                 .requestedAt(payout.getRequestedAt())
                 .processedAt(payout.getProcessedAt())
-                .bankDetailsSnapshot(payout.getBankDetailsSnapshot())
                 .notes(payout.getNotes())
                 .build();
     }

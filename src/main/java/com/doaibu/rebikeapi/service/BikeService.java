@@ -8,12 +8,15 @@ import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public interface BikeService {
     BikeResponse addBike(BikeRequest request, MultipartFile file);
 
-    PagedResponse<BikeResponse> getAllBikes(Pageable pageable);
+    PagedResponse<BikeResponse> findNearbyBikes(double latitude, double longitude, double distanceInMeters, Pageable pageable);
+
+    PagedResponse<BikeResponse> getAllBikes(Pageable pageable, String search, BigDecimal maxPrice, String transmissionType);
 
     PagedResponse<BikeResponse> getAllMyBikes(Pageable pageable);
 

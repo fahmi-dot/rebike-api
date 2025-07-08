@@ -30,6 +30,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
@@ -42,6 +45,38 @@ public class UserServiceImpl implements UserService {
     private final TokenHolder tokenHolder;
 
     private final long maxSize = 5 * 1024 * 1024;
+
+    @Override
+    public PagedResponse<UserResponse> getAllUsers(Pageable pageable) {
+        Page<User> userPage = userRepository.findAll(pageable);
+        List<UserResponse> userResponses = userPage.getContent().stream()
+                .map(this::mapToUserResponse)
+                .collect(Collectors.toList());
+
+        return PagedResponse.<UserResponse>builder()
+                .data(userResponses)
+                .page(userPage.getNumber())
+                .size(userPage.getSize())
+                .totalElements(userPage.getTotalElements())
+                .totalPages(userPage.getTotalPages())
+                .build();
+    }
+
+    @Override
+    public UserResponse getUserById(String userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found with id: " + userId));
+        return mapToUserResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public void updateUserStatus(String userId, boolean isEnabled) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found with id: " + userId));
+        user.setEnabled(isEnabled);
+        userRepository.save(user);
+    }
 
     @Override
     public UserResponse getCustomerProfile(String userId) {
