@@ -75,7 +75,8 @@ public class PayoutServiceImpl implements PayoutService {
                         .orElseThrow(() -> new IllegalStateException("Platform fee not configured."))
                         .getConfigValue()
         );
-        BigDecimal totalRevenue = transactionRepository.findByBike_Partner(partnerUser).stream()
+
+        BigDecimal totalRevenue = transactionRepository.findAllByBike_Partner(partnerUser).stream()
                 .filter(t -> t.getBookingStatus() == BookingStatus.COMPLETED)
                 .map(Transaction::getTotalCost)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);

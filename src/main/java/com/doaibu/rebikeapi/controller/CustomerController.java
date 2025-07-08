@@ -6,12 +6,14 @@ import com.doaibu.rebikeapi.dto.response.MidtransChargeResponse;
 import com.doaibu.rebikeapi.dto.response.TransactionDetailResponse;
 import com.doaibu.rebikeapi.dto.response.TransactionResponse;
 import com.doaibu.rebikeapi.dto.response.UserResponse;
+import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.entity.User;
 import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.service.TransactionService;
 import com.doaibu.rebikeapi.service.UserService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -38,8 +40,8 @@ public class CustomerController {
     }
 
     @GetMapping("/transactions")
-    public ResponseEntity<?> getTransactionHistory() {
-        List<TransactionResponse> response = transactionService.getTransactionHistory();
+    public ResponseEntity<?> getTransactionHistory(Pageable pageable) {
+        PagedResponse<TransactionResponse> response = transactionService.getTransactionHistory(pageable);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Transaction history retrieved successfully",

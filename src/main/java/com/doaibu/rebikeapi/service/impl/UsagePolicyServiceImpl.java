@@ -8,6 +8,7 @@ import com.doaibu.rebikeapi.repository.UsagePolicyRepository;
 import com.doaibu.rebikeapi.service.UsagePolicyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional; // Import ini
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -50,10 +51,18 @@ public class UsagePolicyServiceImpl implements UsagePolicyService {
     }
 
     @Override
+    @Transactional
     public void deleteUsagePolicy(String policyId) {
-        if (!usagePolicyRepository.existsById(policyId)) {
-            throw new CustomException.ResourceNotFoundException("Usage policy not found with id: " + policyId);
+        UsagePolicy policy = usagePolicyRepository.findById(policyId)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Usage policy not found with id: " + policyId));
+
+        long bikeCount = usagePolicyRepository.countBikesByPolicy(policy);
+        if (bikeCount > 0) {
+            throw new CustomException.BadRequestException(
+                    "Policy cannot be deleted. It is currently associated with " + bikeCount + " bike(s)."
+            );
         }
+
         usagePolicyRepository.deleteById(policyId);
     }
 

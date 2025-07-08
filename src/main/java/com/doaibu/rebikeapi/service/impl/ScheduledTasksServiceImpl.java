@@ -27,8 +27,8 @@ public class ScheduledTasksServiceImpl implements ScheduledTasksService {
     private final BikeRepository bikeRepository;
     private final NotificationService notificationService;
 
-    @Override
-    @Scheduled(cron = "0 0 * * * *")
+    @Scheduled(cron = "0 */5 * * * *")
+    @Transactional
     public void sendRentalReminders() {
         log.info("Running scheduled task: sendRentalReminders");
         LocalDateTime now = LocalDateTime.now();

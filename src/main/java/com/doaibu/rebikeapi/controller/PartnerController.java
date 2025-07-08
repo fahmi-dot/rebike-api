@@ -125,8 +125,8 @@ public class PartnerController {
     }
 
     @GetMapping("/transactions")
-    public ResponseEntity<?> getTransactions() {
-        List<TransactionDetailResponse> response = transactionService.getTransactionsForPartner();
+    public ResponseEntity<?> getTransactions(Pageable pageable) {
+        PagedResponse<TransactionDetailResponse> response = transactionService.getTransactionsForPartner(pageable);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Partner transactions retrieved successfully",
@@ -142,10 +142,10 @@ public class PartnerController {
                 response);
     }
 
-    @PostMapping("/transactions/{transactionId}/confirm")
-    public ResponseEntity<?> confirmTransaction(@PathVariable String transactionId,
-                                                @RequestBody ConfirmTransactionRequest request) {
-        transactionService.confirmTransaction(transactionId, request.getStatus());
+    @PostMapping("/transactions/{transactionId}/status")
+    public ResponseEntity<?> updateBookingStatus(@PathVariable String transactionId,
+                                                 @RequestBody ConfirmTransactionRequest request) {
+        transactionService.updateBookingStatusByPartner(transactionId, request.getStatus());
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Transaction status updated successfully",

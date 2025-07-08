@@ -45,6 +45,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class TransactionServiceImpl implements TransactionService {
 
+    private static final int BOOKING_PAST_TOLERANCE_MINUTES = 5;
+
     private final TransactionRepository transactionRepository;
     private final PaymentRepository paymentRepository;
     private final MidtransService midtransService;
@@ -121,7 +123,7 @@ public class TransactionServiceImpl implements TransactionService {
             if (request.getStartDate() == null || request.getEndDate() == null) {
                 throw new CustomException.BadRequestException("Start date and end date are required.");
             }
-            if (request.getStartDate().isBefore(LocalDateTime.now().minusMinutes(5))) {
+            if (request.getStartDate().isBefore(LocalDateTime.now().minusMinutes(BOOKING_PAST_TOLERANCE_MINUTES))) {
                 throw new CustomException.BadRequestException("Booking start date cannot be in the past.");
             }
             if (request.getEndDate().isBefore(request.getStartDate())) {
@@ -218,12 +220,23 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
-    public List<TransactionResponse> getTransactionHistory() {
+    public PagedResponse<TransactionResponse> getTransactionHistory(Pageable pageable) {
         User customer = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Customer not found."));
-        return transactionRepository.findByCustomer(customer).stream()
+
+        Page<Transaction> transactionPage = transactionRepository.findByCustomer(customer, pageable);
+
+        List<TransactionResponse> transactionResponses = transactionPage.getContent().stream()
                 .map(this::mapToTransactionResponse)
                 .collect(Collectors.toList());
+
+        return PagedResponse.<TransactionResponse>builder()
+                .data(transactionResponses)
+                .page(transactionPage.getNumber())
+                .size(transactionPage.getSize())
+                .totalElements(transactionPage.getTotalElements())
+                .totalPages(transactionPage.getTotalPages())
+                .build();
     }
 
     @Override
@@ -251,12 +264,23 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
-    public List<TransactionDetailResponse> getTransactionsForPartner() {
+    public PagedResponse<TransactionDetailResponse> getTransactionsForPartner(Pageable pageable) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-        return transactionRepository.findByBike_Partner(partner).stream()
+
+        Page<Transaction> transactionPage = transactionRepository.findByBike_Partner(partner, pageable);
+
+        List<TransactionDetailResponse> transactionResponses = transactionPage.getContent().stream()
                 .map(this::mapToTransactionDetailedResponse)
                 .collect(Collectors.toList());
+
+        return PagedResponse.<TransactionDetailResponse>builder()
+                .data(transactionResponses)
+                .page(transactionPage.getNumber())
+                .size(transactionPage.getSize())
+                .totalElements(transactionPage.getTotalElements())
+                .totalPages(transactionPage.getTotalPages())
+                .build();
     }
 
     @Override
@@ -275,45 +299,54 @@ public class TransactionServiceImpl implements TransactionService {
 
     @Override
     @Transactional
-    public void confirmTransaction(String transactionId, BookingStatus status) {
+    public void updateBookingStatusByPartner(String transactionId, BookingStatus newStatus) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found."));
+
         if (!Objects.equals(transaction.getBike().getPartner().getId(), partner.getId())) {
             throw new CustomException.AuthorizationException("You are not authorized to modify this transaction.");
         }
 
-        if (transaction.getPaymentStatus() != PaymentStatus.PAID) {
-            throw new CustomException.BadRequestException("Cannot confirm a transaction that has not been paid.");
-        }
+        BookingStatus currentStatus = transaction.getBookingStatus();
+        Bike bike = transaction.getBike();
+        String title = "";
+        String body = "";
 
-        if (status != BookingStatus.CONFIRMED && status != BookingStatus.COMPLETED) {
-            throw new CustomException.BadRequestException("Partners can only confirm or complete a transaction.");
-        }
+        switch (newStatus) {
+            case COMPLETED:
+                if (currentStatus != BookingStatus.IN_PROGRESS) {
+                    throw new CustomException.BadRequestException("Cannot complete a transaction that is not in progress.");
+                }
+                transaction.setBookingStatus(BookingStatus.COMPLETED);
+                bike.setStatus(BikeStatus.AVAILABLE);
+                bikeRepository.save(bike);
 
-        transaction.setBookingStatus(status);
-        if (status == BookingStatus.COMPLETED) {
-            Bike bike = transaction.getBike();
-            bike.setStatus(BikeStatus.AVAILABLE);
-            bikeRepository.save(bike);
+                title = "✅ Sewa Selesai";
+                body = "Terima kasih! Transaksi sewa Anda untuk motor '" + bike.getName() + "' telah selesai.";
+                break;
+
+            case CANCELLED:
+                if (currentStatus != BookingStatus.CONFIRMED && currentStatus != BookingStatus.PENDING) {
+                    throw new CustomException.BadRequestException("Only confirmed or pending transactions can be cancelled by a partner.");
+                }
+                transaction.setBookingStatus(BookingStatus.CANCELLED);
+
+                title = "❌ Pesanan Dibatalkan";
+                body = "Mohon maaf, pesanan Anda untuk motor '" + bike.getName() + "' telah dibatalkan oleh pihak rental.";
+                break;
+
+            default:
+                throw new CustomException.BadRequestException("Invalid status update. Partner can only mark as COMPLETED or CANCELLED.");
         }
 
         Transaction savedTransaction = transactionRepository.save(transaction);
+
         try {
             User customer = savedTransaction.getCustomer();
             if (customer.getFcmToken() != null && !customer.getFcmToken().isEmpty()) {
-                String title = "";
-                String body = "";
-
-                if (savedTransaction.getBookingStatus() == BookingStatus.CONFIRMED) {
-                    title = "✅ Order Dikonfirmasi!";
-                    body = "Pesanan Anda untuk sepeda '" + savedTransaction.getBike().getName() + "' telah diterima.";
-                } else if (savedTransaction.getBookingStatus() == BookingStatus.CANCELLED) {
-                    title = "❌ Order Dibatalkan";
-                    body = "Pesanan Anda untuk sepeda '" + savedTransaction.getBike().getName() + "' telah dibatalkan oleh partner.";
-                }
-
                 if (!title.isEmpty()) {
                     notificationService.sendNotification(
                             customer.getFcmToken(), title, body,
@@ -322,7 +355,7 @@ public class TransactionServiceImpl implements TransactionService {
                 }
             }
         } catch (Exception e) {
-            System.err.println("Gagal mengirim notifikasi konfirmasi ke pelanggan: " + e.getMessage());
+            System.err.println("Gagal mengirim notifikasi status update ke pelanggan: " + e.getMessage());
         }
     }
 
@@ -330,7 +363,8 @@ public class TransactionServiceImpl implements TransactionService {
     public FinancialSummaryResponse getFinancialSummaryForPartner() {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-        List<Transaction> transactions = transactionRepository.findByBike_Partner(partner);
+
+        List<Transaction> transactions = transactionRepository.findAllByBike_Partner(partner);
 
         BigDecimal totalRevenue = transactions.stream()
                 .filter(t -> t.getBookingStatus() == BookingStatus.COMPLETED)
@@ -353,7 +387,8 @@ public class TransactionServiceImpl implements TransactionService {
     public RevenueTrendResponse getRevenueTrendForPartner() {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-        List<Transaction> transactions = transactionRepository.findByBike_Partner(partner);
+
+        List<Transaction> transactions = transactionRepository.findAllByBike_Partner(partner);
 
         Map<Month, BigDecimal> monthlyRevenue = transactions.stream()
                 .filter(t -> t.getBookingStatus() == BookingStatus.COMPLETED && t.getStartDate().getYear() == LocalDate.now().getYear())

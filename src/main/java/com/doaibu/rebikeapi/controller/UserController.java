@@ -15,6 +15,7 @@ import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -42,8 +43,11 @@ public class UserController {
                 null);
     }
 
-    @PutMapping("/profile")
-    public ResponseEntity<?> updateProfile(@Valid @RequestBody UpdateUserProfileRequest request, MultipartFile file) {
+    @PutMapping(value = "/profile", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+    public ResponseEntity<?> updateProfile(
+            @Valid @RequestPart("request") UpdateUserProfileRequest request,
+            @RequestPart(value = "file", required = false) MultipartFile file) {
+
         userService.updateProfile(request, file);
         return ResponseUtil.response(
                 HttpStatus.OK,

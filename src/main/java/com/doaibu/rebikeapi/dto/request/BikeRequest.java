@@ -15,5 +15,4 @@ public class BikeRequest {
     private String transmissionType;
     private BigDecimal weekdayPricePerDay;
     private BigDecimal weekendPricePerDay;
-    private int stock;
 }

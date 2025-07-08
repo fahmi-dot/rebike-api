@@ -12,17 +12,17 @@ public interface TransactionService {
     MidtransChargeResponse createBooking(TransactionRequest request);
 
     PagedResponse<TransactionDetailResponse> getAllTransactions(Pageable pageable);
-    List<TransactionResponse> getTransactionHistory();
+    PagedResponse<TransactionResponse> getTransactionHistory(Pageable pageable);
 
     TransactionDetailResponse getTransactionDetails(String transactionId);
 
-    List<TransactionDetailResponse> getTransactionsForPartner();
+    PagedResponse<TransactionDetailResponse> getTransactionsForPartner(Pageable pageable);
 
     void verifyPayment(String transactionId, boolean isValid, String reason);
 
     void processSuccessfulPayment(String transactionId);
     void processFailedOrCancelledPayment(String transactionId);
-    void confirmTransaction(String transactionId, BookingStatus status);
+    void updateBookingStatusByPartner(String transactionId, BookingStatus status);
 
     FinancialSummaryResponse getFinancialSummaryForPartner();
 

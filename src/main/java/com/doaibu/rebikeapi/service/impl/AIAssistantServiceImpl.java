@@ -69,7 +69,7 @@ public class AIAssistantServiceImpl implements AIAssistantService{
     }
 
     private BigDecimal calculateAvailableBalance(User partner) {
-        BigDecimal totalRevenue = transactionRepository.findByBike_Partner(partner).stream()
+        BigDecimal totalRevenue = transactionRepository.findAllByBike_Partner(partner).stream()
                 .filter(t -> t.getBookingStatus() == BookingStatus.COMPLETED)
                 .map(Transaction::getTotalCost)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);

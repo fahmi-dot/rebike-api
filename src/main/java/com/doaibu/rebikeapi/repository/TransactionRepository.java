@@ -3,6 +3,8 @@ package com.doaibu.rebikeapi.repository;
 import com.doaibu.rebikeapi.constant.BookingStatus;
 import com.doaibu.rebikeapi.entity.Transaction;
 import com.doaibu.rebikeapi.entity.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,9 +16,13 @@ import java.util.List;
 
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, String> {
-    List<Transaction> findByCustomer(User customer);
+    Page<Transaction> findByCustomer(User customer, Pageable pageable);
 
-    List<Transaction> findByBike_Partner(User partner);
+    Page<Transaction> findByBike_Partner(User partner, Pageable pageable);
+
+    List<Transaction> findAllByCustomer(User customer);
+
+    List<Transaction> findAllByBike_Partner(User partner);
 
     @Query("SELECT t FROM Transaction t WHERE t.bookingStatus = com.doaibu.rebikeapi.constant.BookingStatus.CONFIRMED AND t.startDate <= :now")
     List<Transaction> findTransactionsReadyToStart(@Param("now") LocalDateTime now);

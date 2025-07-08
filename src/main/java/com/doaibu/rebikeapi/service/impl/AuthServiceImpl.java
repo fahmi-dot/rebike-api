@@ -34,6 +34,8 @@ import java.util.stream.Collectors;
 public class AuthServiceImpl implements AuthService {
 
     private static final Logger logger = LoggerFactory.getLogger(AuthServiceImpl.class);
+    private static final int OTP_EXPIRY_MINUTES = 10;
+    private static final int MINIMUM_NAME_MATCH_SCORE = 15;
 
     private final UserRepository userRepository;
     private final RoleService roleService;
@@ -199,7 +201,7 @@ public class AuthServiceImpl implements AuthService {
 
         Integer score = fuzzyScore.fuzzyScore(fullName, bankAccountName);
 
-        if (score < 15) {
+        if (score < MINIMUM_NAME_MATCH_SCORE) {
             logger.warn("[AI Assistant] Partner verification check failed for {}. Reason: Name mismatch (Score: {})", user.getEmail(), score);
             return false;
         }
@@ -260,7 +262,7 @@ public class AuthServiceImpl implements AuthService {
         }
         String newOtp = generateOtp();
         user.setVerificationOtp(passwordEncoder.encode(newOtp));
-        user.setOtpExpiryTime(LocalDateTime.now().plusMinutes(10));
+        user.setOtpExpiryTime(LocalDateTime.now().plusMinutes(OTP_EXPIRY_MINUTES));
         userRepository.save(user);
         sendVerificationEmail(user, newOtp);
     }
@@ -292,15 +294,15 @@ public class AuthServiceImpl implements AuthService {
         userRepository.findByEmail(email).ifPresent(user -> {
             String otp = generateOtp();
             user.setResetPasswordToken(passwordEncoder.encode(otp));
-            user.setResetPasswordTokenExpiry(LocalDateTime.now().plusMinutes(10));
+            user.setResetPasswordTokenExpiry(LocalDateTime.now().plusMinutes(OTP_EXPIRY_MINUTES));
             userRepository.save(user);
 
             String emailText = "Anda menerima email ini karena ada permintaan untuk mereset password akun Rebike Anda.\n\n"
                     + "Gunakan kode OTP ini untuk melanjutkan: \n\n"
                     + "Kode OTP: " + otp + "\n\n"
-                    + "PENTING: Kode ini hanya berlaku selama 10 menit. Jika Anda tidak meminta ini, abaikan email ini.";
+                    + "PENTING: Kode ini hanya berlaku selama " + OTP_EXPIRY_MINUTES + " menit. Jika Anda tidak meminta ini, abaikan email ini.";
 
-            emailService.sendEmail(user.getEmail(), "Reset Password Rebike (Berlaku 10 Menit)", emailText);
+            emailService.sendEmail(user.getEmail(), "Reset Password Rebike (Berlaku " + OTP_EXPIRY_MINUTES + " Menit)", emailText);
         });
     }
 
@@ -347,8 +349,8 @@ public class AuthServiceImpl implements AuthService {
     private void sendVerificationEmail(User user, String otp) {
         String emailText = "Gunakan kode OTP ini untuk verifikasi email Rebike Anda.\n\n"
                 + "Kode OTP: " + otp + "\n\n"
-                + "PENTING: Kode ini hanya berlaku selama 10 menit. Jangan berikan kode ini kepada siapapun.";
-        emailService.sendEmail(user.getEmail(), "Verifikasi Email Rebike (Berlaku 10 Menit)", emailText);
+                + "PENTING: Kode ini hanya berlaku selama " + OTP_EXPIRY_MINUTES + " menit. Jangan berikan kode ini kepada siapapun.";
+        emailService.sendEmail(user.getEmail(), "Verifikasi Email Rebike (Berlaku " + OTP_EXPIRY_MINUTES + " Menit)", emailText);
     }
 
     private User buildUser(String firstName, String lastName, String username, String email, String password, String phoneNumber, Set<Role> roles) {
@@ -363,7 +365,7 @@ public class AuthServiceImpl implements AuthService {
                 .isAccountNonExpired(true).isAccountNonLocked(true).isCredentialsNonExpired(true)
                 .isEnabled(false).isEmailVerified(false)
                 .verificationOtp(passwordEncoder.encode(otp))
-                .otpExpiryTime(LocalDateTime.now().plusMinutes(10))
+                .otpExpiryTime(LocalDateTime.now().plusMinutes(OTP_EXPIRY_MINUTES))
                 .build();
         sendVerificationEmail(user, otp);
         return user;
