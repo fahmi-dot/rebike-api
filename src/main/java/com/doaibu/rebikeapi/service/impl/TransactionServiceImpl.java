@@ -171,7 +171,6 @@ public class TransactionServiceImpl implements TransactionService {
                     .grossAmount(transaction.getTotalCost())
                     .customerName(customer.getFirstName() + " " + customer.getLastName())
                     .customerEmail(customer.getEmail())
-                    .bank("BRI")
                     .build();
 
             MidtransChargeResponse response = midtransService.createTransaction(payRequest);

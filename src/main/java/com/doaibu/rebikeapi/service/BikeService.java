@@ -18,6 +18,8 @@ public interface BikeService {
 
     PagedResponse<BikeResponse> getAllBikes(Pageable pageable, String search, BigDecimal maxPrice, String transmissionType);
 
+    PagedResponse<BikeResponse> getAllAvailableBikes(Pageable pageable);
+
     PagedResponse<BikeResponse> getAllMyBikes(Pageable pageable);
 
     BikeDetailResponse getBikeById(String id);

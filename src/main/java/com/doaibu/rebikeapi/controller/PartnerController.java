@@ -44,14 +44,14 @@ public class PartnerController {
 
     @PostMapping(value = "/bikes", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     public ResponseEntity<?> addBike(
-            @RequestPart("name") String name,
-            @RequestPart("plateNumber") String plateNumber,
-            @RequestPart("brand") String brand,
-            @RequestPart("year") int year,
-            @RequestPart("machineCapacity") String machineCapacity,
-            @RequestPart("transmissionType") String transmissionType,
-            @RequestPart("weekdayPricePerDay") BigDecimal weekdayPricePerDay,
-            @RequestPart("weekendPricePerDay") BigDecimal weekendPricePerDay,
+            @RequestParam("name") String name,
+            @RequestParam("plateNumber") String plateNumber,
+            @RequestParam("brand") String brand,
+            @RequestParam("year") int year,
+            @RequestParam("machineCapacity") String machineCapacity,
+            @RequestParam("transmissionType") String transmissionType,
+            @RequestParam("weekdayPricePerDay") BigDecimal weekdayPricePerDay,
+            @RequestParam("weekendPricePerDay") BigDecimal weekendPricePerDay,
             @RequestPart("file") MultipartFile file) {
 
         BikeResponse response = bikeService.addBike(name, plateNumber, brand, year, machineCapacity, transmissionType, weekdayPricePerDay, weekendPricePerDay, file);

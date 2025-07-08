@@ -80,6 +80,21 @@ public class PublicController {
                 response);
     }
 
+    @GetMapping("/available-bikes")
+    public ResponseEntity<?> getAllAvailableBikes(@RequestParam(required = false, defaultValue = "0") int page,
+                                                  @RequestParam(required = false, defaultValue = "10") int size,
+                                                  @RequestParam(required = false, defaultValue = "name") String sortBy,
+                                                  @RequestParam(required = false, defaultValue = "asc") String sortDirection) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection.equalsIgnoreCase("asc") ?
+                Sort.Direction.ASC : Sort.Direction.DESC, sortBy));
+
+        PagedResponse<BikeResponse> response = bikeService.getAllAvailableBikes(pageable);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "All bikes retrieved successfully",
+                response);
+    }
+
     @GetMapping("/bike/{bikeId}")
     public ResponseEntity<?> getBikeById(@PathVariable String bikeId) {
         BikeDetailResponse response = bikeService.getBikeById(bikeId);

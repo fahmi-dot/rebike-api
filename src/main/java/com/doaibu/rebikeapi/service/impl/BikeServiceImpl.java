@@ -21,6 +21,7 @@ import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -150,6 +151,33 @@ public class BikeServiceImpl implements BikeService {
                 .size(bikePage.getSize())
                 .totalElements(bikePage.getTotalElements())
                 .totalPages(bikePage.getTotalPages())
+                .build();
+    }
+
+    @Override
+    public PagedResponse<BikeResponse> getAllAvailableBikes(Pageable pageable) {
+        Page<Bike> bikePage = bikeRepository.findAll(pageable);
+
+        List<Bike> filteredAvailableBikes = bikePage.stream()
+                .filter(bike -> "AVAILABLE".equals(bike.getStatus()))
+                .collect(Collectors.toList());
+
+        Page<Bike> availableBikePage = new PageImpl<>(
+                filteredAvailableBikes,
+                pageable,
+                bikePage.getTotalElements()
+        );
+
+        List<BikeResponse> bikeResponses = bikePage.getContent().stream()
+                .map(this::mapToBikeResponse)
+                .collect(Collectors.toList());
+
+        return PagedResponse.<BikeResponse>builder()
+                .data(bikeResponses)
+                .page(availableBikePage.getNumber())
+                .size(availableBikePage.getSize())
+                .totalElements(availableBikePage.getTotalElements())
+                .totalPages(availableBikePage.getTotalPages())
                 .build();
     }
 

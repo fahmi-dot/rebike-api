@@ -9,6 +9,7 @@ import com.doaibu.rebikeapi.repository.PaymentRepository;
 import com.doaibu.rebikeapi.config.MidtransConfig;
 import com.doaibu.rebikeapi.service.MidtransService;
 import com.doaibu.rebikeapi.service.TransactionService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.http.*;
@@ -21,6 +22,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Service
+@RequiredArgsConstructor
 public class MidtransServiceImpl implements MidtransService {
 
     private final PaymentRepository paymentRepository;
@@ -28,12 +30,6 @@ public class MidtransServiceImpl implements MidtransService {
     private final RestTemplate restTemplate;
 
     private TransactionService transactionService;
-
-    public MidtransServiceImpl(PaymentRepository paymentRepository, MidtransConfig config, RestTemplate restTemplate) {
-        this.paymentRepository = paymentRepository;
-        this.config = config;
-        this.restTemplate = restTemplate;
-    }
 
     @Autowired
     public void setTransactionService(@Lazy TransactionService transactionService) {
@@ -48,22 +44,19 @@ public class MidtransServiceImpl implements MidtransService {
 
         Map<String, Object> payload = new HashMap<>();
 
+        payload.put("payment_type", "bank_transfer");
+
         Map<String, Object> transactionDetails = Map.of(
                 "order_id", request.getOrderId(),
                 "gross_amount", request.getGrossAmount()
         );
-
         Map<String, Object> customerDetails = Map.of(
                 "name", request.getCustomerName(),
                 "email", request.getCustomerEmail()
         );
 
-        Map<String, Object> bankTransfer = Map.of("bank", request.getBank());
-
-        payload.put("payment_type", "bank_transfer");
         payload.put("transaction_details", transactionDetails);
         payload.put("customer_details", customerDetails);
-        payload.put("bank_transfer", bankTransfer);
 
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(payload, headers);
         ResponseEntity<MidtransChargeResponse> response = restTemplate.exchange(
