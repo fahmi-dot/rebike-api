@@ -118,6 +118,7 @@ public class UserServiceImpl implements UserService {
                 .lastName(user.getLastName())
                 .email(user.getEmail())
                 .phone(user.getPhoneNumber())
+                .photoUrl(user.getPhotoUrl())
                 .build();
     }
 
