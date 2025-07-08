@@ -54,7 +54,7 @@ public class SecurityConfig {
                             .requestMatchers(SWAGGER_WHITELIST).permitAll()
                             .requestMatchers(Endpoint.AUTH + "/**", "/login/oauth2/**", "/oauth2/**").permitAll()
                             .requestMatchers(Endpoint.API + "/callback/**").permitAll()
-                            .requestMatchers(HttpMethod.GET, Endpoint.PUBLIC + "/**").permitAll()
+                            .requestMatchers(Endpoint.PUBLIC + "/**").permitAll()
 
                             .requestMatchers(Endpoint.USER + "/**").hasAnyRole("PARTNER", "ADMIN", "CUSTOMER")
                             .requestMatchers(Endpoint.PARTNER + "/**").hasRole("PARTNER")
@@ -77,7 +77,7 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "x-auth-token"));
+        configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "x-auth-token", "ngrok-skip-browser-warning"));
         configuration.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

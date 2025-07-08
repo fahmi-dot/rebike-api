@@ -12,7 +12,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public interface BikeService {
-    BikeResponse addBike(BikeRequest request, MultipartFile file);
+    BikeResponse addBike(String name, String plateNumber, String brand, int year, String machineCapacity, String transmissionType, BigDecimal weekdayPricePerDay, BigDecimal weekendPricePerDay, MultipartFile file);
 
     PagedResponse<BikeResponse> findNearbyBikes(double latitude, double longitude, double distanceInMeters, Pageable pageable);
 

@@ -373,13 +373,21 @@ public class TransactionServiceImpl implements TransactionService {
         int totalCompleted = (int) transactions.stream()
                 .filter(t -> t.getBookingStatus() == BookingStatus.COMPLETED)
                 .count();
+        int totalConfirmed = (int) transactions.stream()
+                .filter(t -> t.getBookingStatus() == BookingStatus.CONFIRMED)
+                .count();
+        int totalInProgress = (int) transactions.stream()
+                .filter(t -> t.getBookingStatus() == BookingStatus.IN_PROGRESS)
+                .count();
         int totalPending = (int) transactions.stream()
                 .filter(t -> t.getBookingStatus() == BookingStatus.PENDING)
                 .count();
         return FinancialSummaryResponse.builder()
                 .totalRevenue(totalRevenue)
-                .totalCompletedTransactions(totalCompleted)
                 .totalPendingTransactions(totalPending)
+                .totalConfirmedTransactions(totalConfirmed)
+                .totalInProgressTransactions(totalInProgress)
+                .totalCompletedTransactions(totalCompleted)
                 .build();
     }
 

@@ -143,10 +143,11 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void updateProfile(UpdateUserProfileRequest request, MultipartFile file) {
+    public void updateProfile(String firstName, String lastName, String newUsername, String phoneNumber, MultipartFile file) {
         String username = tokenHolder.getUsername();
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+
         if (file != null && !file.isEmpty()) {
             if (file.getSize() > maxSize) {
                 throw new CustomException.BadRequestException("File size exceeds 5MB limit.");
@@ -160,10 +161,17 @@ public class UserServiceImpl implements UserService {
             user.setPhotoUrl(url);
         }
 
-        user.setFirstName(request.getFirstName());
-        user.setLastName(request.getLastName());
-        user.setUsername(request.getUsername());
-        user.setPhoneNumber(request.getPhoneNumber());
+        String finalUsername;
+        if (!newUsername.isEmpty() && !newUsername.isBlank()) {
+            finalUsername = newUsername;
+        } else {
+            finalUsername = username;
+        }
+
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setUsername(finalUsername);
+        user.setPhoneNumber(phoneNumber);
         userRepository.save(user);
     }
 

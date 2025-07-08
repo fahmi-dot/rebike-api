@@ -43,12 +43,13 @@ public class UserController {
                 null);
     }
 
-    @PutMapping(value = "/profile", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
-    public ResponseEntity<?> updateProfile(
-            @Valid @RequestPart("request") UpdateUserProfileRequest request,
-            @RequestPart(value = "file", required = false) MultipartFile file) {
-
-        userService.updateProfile(request, file);
+    @PutMapping(value = "/profile", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    public ResponseEntity<?> updateProfile(@RequestParam("firstName") String firstName,
+                                           @RequestParam("lastName") String lastName,
+                                           @RequestParam("username") String username,
+                                           @RequestParam("phoneNumber") String phoneNumber,
+                                           @RequestPart(value = "file", required = false) MultipartFile file) {
+        userService.updateProfile(firstName, lastName, username, phoneNumber, file);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Profile updated successfully",

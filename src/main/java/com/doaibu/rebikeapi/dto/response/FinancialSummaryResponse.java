@@ -9,6 +9,8 @@ import java.math.BigDecimal;
 @Builder
 public class FinancialSummaryResponse {
     private BigDecimal totalRevenue;
-    private Integer totalCompletedTransactions;
     private Integer totalPendingTransactions;
+    private Integer totalConfirmedTransactions;
+    private Integer totalInProgressTransactions;
+    private Integer totalCompletedTransactions;
 }

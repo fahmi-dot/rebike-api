@@ -74,7 +74,7 @@ public class BikeServiceImpl implements BikeService {
 
     @Override
     @Transactional
-    public BikeResponse addBike(BikeRequest request, MultipartFile file) {
+    public BikeResponse addBike(String name, String plateNumber, String brand, int year, String machineCapacity, String transmissionType, BigDecimal weekdayPricePerDay, BigDecimal weekendPricePerDay, MultipartFile file) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found."));
 
@@ -82,8 +82,8 @@ public class BikeServiceImpl implements BikeService {
             throw new CustomException.AuthorizationException("Your partner account is not verified. Please contact administrator.");
         }
 
-        if (bikeRepository.findByPlateNumber(request.getPlateNumber()).isPresent()) {
-            throw new CustomException.ConflictException("Plate number '" + request.getPlateNumber() + "' is already registered.");
+        if (bikeRepository.findByPlateNumber(plateNumber).isPresent()) {
+            throw new CustomException.ConflictException("Plate number '" + plateNumber + "' is already registered.");
         }
 
         if (file.getSize() > maxSize) {
@@ -97,7 +97,16 @@ public class BikeServiceImpl implements BikeService {
 
         String url = cloudinaryService.uploadFile(file, "bikes");
 
-        Bike bike = mapToBike(request);
+        Bike bike = Bike.builder()
+                .name(name)
+                .plateNumber(plateNumber)
+                .brand(brand)
+                .year(year)
+                .machineCapacity(machineCapacity)
+                .transmissionType(transmissionType)
+                .weekdayPricePerDay(weekdayPricePerDay)
+                .weekendPricePerDay(weekendPricePerDay)
+                .build();
         bike.setPartner(partner);
         bike.setStatus(BikeStatus.AVAILABLE);
         bike.setPhotoURL(url);
@@ -177,6 +186,7 @@ public class BikeServiceImpl implements BikeService {
     public BikeResponse updateBike(String id, BikeRequest request) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+
         Bike bike = bikeRepository.findById(id)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
 

@@ -19,6 +19,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -41,12 +42,19 @@ public class PartnerController {
                 null);
     }
 
-    @PostMapping(value = "/bikes", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+    @PostMapping(value = "/bikes", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     public ResponseEntity<?> addBike(
-            @RequestPart("bikeRequest") BikeRequest bikeRequest,
+            @RequestPart("name") String name,
+            @RequestPart("plateNumber") String plateNumber,
+            @RequestPart("brand") String brand,
+            @RequestPart("year") int year,
+            @RequestPart("machineCapacity") String machineCapacity,
+            @RequestPart("transmissionType") String transmissionType,
+            @RequestPart("weekdayPricePerDay") BigDecimal weekdayPricePerDay,
+            @RequestPart("weekendPricePerDay") BigDecimal weekendPricePerDay,
             @RequestPart("file") MultipartFile file) {
 
-        BikeResponse response = bikeService.addBike(bikeRequest, file);
+        BikeResponse response = bikeService.addBike(name, plateNumber, brand, year, machineCapacity, transmissionType, weekdayPricePerDay, weekendPricePerDay, file);
         return ResponseUtil.response(
                 HttpStatus.CREATED,
                 "Bike added successfully",
@@ -55,9 +63,9 @@ public class PartnerController {
 
     @GetMapping("/bikes")
     public ResponseEntity<?> getAllMyBikes(@RequestParam(required = false, defaultValue = "0") int page,
-                                         @RequestParam(required = false, defaultValue = "10") int size,
-                                         @RequestParam(required = false, defaultValue = "name") String sortBy,
-                                         @RequestParam(required = false, defaultValue = "asc") String sortDirection) {
+                                           @RequestParam(required = false, defaultValue = "10") int size,
+                                           @RequestParam(required = false, defaultValue = "name") String sortBy,
+                                           @RequestParam(required = false, defaultValue = "asc") String sortDirection) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection.equalsIgnoreCase("asc") ?
                 Sort.Direction.ASC : Sort.Direction.DESC, sortBy));
 

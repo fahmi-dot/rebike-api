@@ -26,7 +26,7 @@ public interface UserService {
 
     AdminPartnerResponse getPartnerById(String partnerId);
 
-    void updateProfile(UpdateUserProfileRequest request, MultipartFile file);
+    void updateProfile(String firstName, String lastName, String username, String phoneNumber, MultipartFile file);
 
     void verifyPartner(String partnerId, boolean isVerified);
 
