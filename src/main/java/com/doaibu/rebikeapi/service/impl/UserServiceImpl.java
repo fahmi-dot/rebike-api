@@ -114,6 +114,10 @@ public class UserServiceImpl implements UserService {
                 .bankAccountName(partnerDetails.getBankAccountName())
                 .bankAccountNumber(partnerDetails.getBankAccountNumber())
                 .isVerified(partnerDetails.isVerified())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .email(user.getEmail())
+                .phone(user.getPhoneNumber())
                 .build();
     }
 
@@ -226,4 +230,5 @@ public class UserServiceImpl implements UserService {
                 .isVerified(partnerDetails != null && partnerDetails.isVerified())
                 .build();
     }
+
 }
