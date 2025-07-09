@@ -16,15 +16,9 @@ public class TransactionResponse {
     private LocalDateTime startDate;
     private LocalDateTime endDate;
     private BigDecimal baseCost;
+    private BigDecimal additionalCost;
     private BigDecimal totalCost;
     private PaymentStatus paymentStatus;
     private BookingStatus bookingStatus;
-
-    @Data
-    @Builder
-    public static class AdditionalFeeResponse {
-        private String feeID;
-        private String description;
-        private BigDecimal amount;
-    }
+    private String redirectUrl;
 }

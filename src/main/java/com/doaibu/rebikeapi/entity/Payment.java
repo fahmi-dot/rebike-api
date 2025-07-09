@@ -26,18 +26,6 @@ public class Payment {
     @Column(nullable = false)
     private PaymentStatus status;
 
-    @Column(name = "payment_type")
-    private String paymentType;
-
-    @Column(nullable = false)
-    private BigDecimal amount;
-
-    @Column(name = "va_number")
-    private String vaNumber;
-
-    @Column(name = "bank")
-    private String bank;
-
     @Column(name = "snap_url")
     private String snapUrl;
 

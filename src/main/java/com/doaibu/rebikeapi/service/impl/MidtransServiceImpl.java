@@ -44,14 +44,12 @@ public class MidtransServiceImpl implements MidtransService {
 
         Map<String, Object> payload = new HashMap<>();
 
-        payload.put("payment_type", "bank_transfer");
-
         Map<String, Object> transactionDetails = Map.of(
                 "order_id", request.getOrderId(),
                 "gross_amount", request.getGrossAmount()
         );
         Map<String, Object> customerDetails = Map.of(
-                "name", request.getCustomerName(),
+                "first_name", request.getCustomerName(),
                 "email", request.getCustomerEmail()
         );
 
@@ -59,8 +57,9 @@ public class MidtransServiceImpl implements MidtransService {
         payload.put("customer_details", customerDetails);
 
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(payload, headers);
+
         ResponseEntity<MidtransChargeResponse> response = restTemplate.exchange(
-                config.getApiUrl(),
+                "https://app.sandbox.midtrans.com/snap/v1/transactions",
                 HttpMethod.POST,
                 entity,
                 MidtransChargeResponse.class
@@ -68,7 +67,6 @@ public class MidtransServiceImpl implements MidtransService {
 
         return response.getBody();
     }
-
 
     @Override
     public void handleWebhook(Map<String, Object> payload) {

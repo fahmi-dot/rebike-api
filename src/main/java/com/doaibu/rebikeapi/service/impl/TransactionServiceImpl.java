@@ -113,7 +113,7 @@ public class TransactionServiceImpl implements TransactionService {
 
     @Override
     @Transactional
-    public MidtransChargeResponse createBooking(TransactionRequest request) {
+    public BookingResponse createBooking(TransactionRequest request) {
         try {
             if (request.getStartDate() == null || request.getEndDate() == null) {
                 throw new CustomException.BadRequestException("Start date and end date are required.");
@@ -170,29 +170,21 @@ public class TransactionServiceImpl implements TransactionService {
 
             MidtransChargeResponse response = midtransService.createTransaction(payRequest);
 
-            String bank = null;
-            String vaNumber = null;
-            if (response.getVaNumbers() instanceof List<?> vaList && !vaList.isEmpty()) {
-                Object vaObj = vaList.get(0);
-                if (vaObj instanceof Map<?, ?> map) {
-                    bank = (String) map.get("bank");
-                    vaNumber = (String) map.get("va_number");
-                }
-            }
-
             Payment payment = Payment.builder()
                     .orderId(orderId)
                     .status(PaymentStatus.PENDING)
-                    .paymentType(response.getPaymentType())
-                    .amount(totalCost)
-                    .bank(bank)
-                    .vaNumber(vaNumber)
                     .snapUrl(response.getRedirectUrl())
                     .transaction(transaction)
                     .build();
 
             paymentRepository.save(payment);
-            return response;
+            return BookingResponse.builder()
+                    .transactionId(transaction.getId())
+                    .orderId(orderId)
+                    .paymentStatus(PaymentStatus.PENDING)
+                    .redirectUrl(response.getRedirectUrl())
+                    .token(response.getToken())
+                    .build();
         } catch (ObjectOptimisticLockingFailureException e) {
             throw new CustomException.ConflictException("Sorry, this bike has just been reserved by someone else.");
         }
@@ -415,14 +407,17 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     private TransactionResponse mapToTransactionResponse(Transaction transaction) {
+        Payment payment = transaction.getPayment();
         return TransactionResponse.builder()
                 .transactionID(transaction.getId())
                 .startDate(transaction.getStartDate())
                 .endDate(transaction.getEndDate())
                 .baseCost(transaction.getBaseCost())
+                .additionalCost(transaction.getAdditionalCosts())
                 .totalCost(transaction.getTotalCost())
                 .paymentStatus(transaction.getPaymentStatus())
                 .bookingStatus(transaction.getBookingStatus())
+                .redirectUrl(payment.getSnapUrl())
                 .build();
     }
 

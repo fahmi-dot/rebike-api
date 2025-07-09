@@ -20,6 +20,9 @@ public class MidtransChargeResponse {
     @JsonProperty("va_numbers")
     private Object vaNumbers;
 
+    @JsonProperty("token")
+    private String token;
+
     @JsonProperty("redirect_url")
     private String redirectUrl;
 }
