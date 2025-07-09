@@ -1,6 +1,5 @@
 package com.doaibu.rebikeapi.dto.response;
 
-import com.doaibu.rebikeapi.entity.User;
 import lombok.Builder;
 import lombok.Data;
 
@@ -11,10 +10,12 @@ public class PartnerDetailResponse {
     private String bankAccountName;
     private String bankAccountNumber;
     private boolean isVerified;
+    private String locationName;
 
     private String firstName;
     private String lastName;
+    private String username;
     private String email;
-    private String phone;
+    private String phoneNumber;
     private String photoUrl;
 }

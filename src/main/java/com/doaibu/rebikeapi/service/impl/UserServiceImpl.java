@@ -91,10 +91,12 @@ public class UserServiceImpl implements UserService {
     private UserResponse mapToUserResponse(User user) {
         return UserResponse.builder()
                 .userID(user.getId())
+                .username(user.getUsername())
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
                 .email(user.getEmail())
                 .phoneNumber(user.getPhoneNumber())
+                .photoUrl(user.getPhotoUrl())
                 .build();
     }
 
@@ -114,10 +116,12 @@ public class UserServiceImpl implements UserService {
                 .bankAccountName(partnerDetails.getBankAccountName())
                 .bankAccountNumber(partnerDetails.getBankAccountNumber())
                 .isVerified(partnerDetails.isVerified())
+                .locationName(partnerDetails.getLocationName())
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
+                .username(user.getUsername())
                 .email(user.getEmail())
-                .phone(user.getPhoneNumber())
+                .phoneNumber(user.getPhoneNumber())
                 .photoUrl(user.getPhotoUrl())
                 .build();
     }
@@ -193,12 +197,12 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void changePassword(String username, ChangePasswordRequest request) {
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+                .orElseThrow(() -> new CustomException.BadRequestException("User not found."));
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Old password is incorrect.");
+            throw new CustomException.BadRequestException("Old password is incorrect.");
         }
         if (!request.getNewPassword().equals(request.getConfirmPassword())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confirm password does not match.");
+            throw new CustomException.BadRequestException("Confirm password does not match.");
         }
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
