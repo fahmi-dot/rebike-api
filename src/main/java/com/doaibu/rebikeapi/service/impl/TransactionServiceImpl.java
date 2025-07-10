@@ -23,10 +23,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.Month;
+import java.time.*;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
@@ -95,19 +92,35 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     private BigDecimal calculateTotalCost(Bike bike, LocalDateTime start, LocalDateTime end) {
-        BigDecimal totalCost = BigDecimal.ZERO;
-        LocalDate currentDate = start.toLocalDate();
-        LocalDate endDate = end.toLocalDate();
+        if (end.isBefore(start)) {
+            return BigDecimal.ZERO;
+        }
 
-        while (!currentDate.isAfter(endDate)) {
-            DayOfWeek day = currentDate.getDayOfWeek();
-            if (day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY) {
+        long totalMinutes = Duration.between(start, end).toMinutes();
+
+        if (totalMinutes <= 0) {
+            return bike.getWeekdayPricePerDay();
+        }
+
+        BigDecimal totalCost = BigDecimal.ZERO;
+        LocalDateTime tempDateTime = start;
+
+        long rentalDays = (long) Math.ceil((double) totalMinutes / (24 * 60));
+
+        if (rentalDays == 0) {
+            rentalDays = 1;
+        }
+
+        for (int i = 0; i < rentalDays; i++) {
+            DayOfWeek currentDay = tempDateTime.plusDays(i).getDayOfWeek();
+
+            if (currentDay == DayOfWeek.SATURDAY || currentDay == DayOfWeek.SUNDAY) {
                 totalCost = totalCost.add(bike.getWeekendPricePerDay());
             } else {
                 totalCost = totalCost.add(bike.getWeekdayPricePerDay());
             }
-            currentDate = currentDate.plusDays(1);
         }
+
         return totalCost;
     }
 
