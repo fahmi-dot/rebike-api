@@ -33,14 +33,6 @@ public class SecurityConfig {
     @Value("#{'${cors.allowed-origins}'.split(',')}")
     private List<String> allowedOrigins;
 
-    private static final String[] SWAGGER_WHITELIST = {
-            "/swagger-ui.html",
-            "/swagger-ui/**",
-            "/v3/api-docs/**",
-            "/swagger-resources/**",
-            "/webjars/**"
-    };
-
     @Bean
     public SecurityFilterChain config(HttpSecurity http) throws Exception {
         return http
