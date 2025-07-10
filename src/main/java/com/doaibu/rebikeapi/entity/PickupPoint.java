@@ -26,4 +26,8 @@ public class PickupPoint {
 
     @Column(name = "location", columnDefinition = "geography(Point, 4326)")
     private Point location;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "partner_id", nullable = true)
+    private User partner;
 }

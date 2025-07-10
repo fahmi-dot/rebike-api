@@ -4,6 +4,7 @@ import com.doaibu.rebikeapi.constant.BookingStatus;
 import com.doaibu.rebikeapi.constant.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.locationtech.jts.geom.Point;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -27,9 +28,11 @@ public class Transaction {
     @JoinColumn(name = "customer_id", nullable = false)
     private User customer;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "pickup_point_id", nullable = false)
-    private PickupPoint pickupPoint;
+    @Column(name = "pickup_location_point", columnDefinition = "geography(Point, 4326)", nullable = false)
+    private Point pickupLocationPoint;
+
+    @Column(name = "pickup_location_address", columnDefinition = "TEXT", nullable = false)
+    private String pickupLocationAddress;
 
     @Column(name = "start_date", nullable = false)
     private LocalDateTime startDate;

@@ -30,6 +30,10 @@ public class UsagePolicy {
     @ManyToMany(mappedBy = "usagePolicies")
     private Set<Bike> bikes;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "partner_id", nullable = true)
+    private User partner;
+
     @Override
     public final boolean equals(Object o) {
         if (this == o) return true;

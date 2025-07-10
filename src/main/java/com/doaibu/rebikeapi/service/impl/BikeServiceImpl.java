@@ -12,6 +12,7 @@ import com.doaibu.rebikeapi.repository.BikeRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.service.BikeService;
 import com.doaibu.rebikeapi.service.CloudinaryService;
+import com.doaibu.rebikeapi.util.GeometryUtil;
 import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
@@ -44,17 +45,9 @@ public class BikeServiceImpl implements BikeService {
 
     private final long maxSize = 5 * 1024 * 1024;
 
-    private Point createPoint(Double latitude, Double longitude) {
-        if (latitude == null || longitude == null) {
-            return null;
-        }
-        GeometryFactory geometryFactory = new GeometryFactory(new PrecisionModel(), 4326);
-        return geometryFactory.createPoint(new Coordinate(longitude, latitude));
-    }
-
     @Override
     public PagedResponse<BikeResponse> findNearbyBikes(double latitude, double longitude, double distanceInMeters, Pageable pageable) {
-        Point userLocation = createPoint(latitude, longitude);
+        Point userLocation = GeometryUtil.createPoint(latitude, longitude);
         if (userLocation == null) {
             throw new CustomException.BadRequestException("Latitude and longitude are required.");
         }

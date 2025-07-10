@@ -33,6 +33,9 @@ public class PartnerController {
     private final PayoutService payoutService;
     private final UserService userService;
 
+    private final UsagePolicyService usagePolicyService;
+    private final PickupPointService pickupPointService;
+
     @PutMapping("/profile")
     public ResponseEntity<?> updatePartnerProfile(@RequestBody PartnerDetailUpdateRequest request) {
         partnerService.updatePartnerProfile(request);
@@ -210,5 +213,41 @@ public class PartnerController {
         } catch (Exception e) {
             throw e;
         }
+    }
+
+    @PostMapping("/usage-policies")
+    public ResponseEntity<?> createUsagePolicy(@RequestBody UsagePolicyRequest request) {
+        UsagePolicyResponse response = usagePolicyService.createPartnerPolicy(request);
+        return ResponseUtil.response(
+                HttpStatus.CREATED,
+                "Custom usage policy created successfully",
+                response);
+    }
+
+    @PostMapping("/pickup-points")
+    public ResponseEntity<?> createPickupPoint(@RequestBody PickupPointRequest request) {
+        PickupPointResponse response = pickupPointService.createPartnerPickupPoint(request);
+        return ResponseUtil.response(
+                HttpStatus.CREATED,
+                "Pickup point created successfully",
+                response);
+    }
+
+    @GetMapping("/usage-policies")
+    public ResponseEntity<?> getMyUsagePolicies() {
+        List<UsagePolicyResponse> response = usagePolicyService.getPoliciesForPartner();
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Partner's custom usage policies retrieved successfully",
+                response);
+    }
+
+    @GetMapping("/pickup-points")
+    public ResponseEntity<?> getMyPickupPoints() {
+        List<PickupPointResponse> response = pickupPointService.getPickupPointsForPartner();
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Partner's pickup points retrieved successfully",
+                response);
     }
 }

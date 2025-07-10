@@ -2,14 +2,11 @@ package com.doaibu.rebikeapi.dto.response;
 
 import com.doaibu.rebikeapi.constant.BookingStatus;
 import com.doaibu.rebikeapi.constant.PaymentStatus;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data

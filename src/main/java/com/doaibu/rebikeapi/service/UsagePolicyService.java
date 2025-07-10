@@ -10,4 +10,7 @@ public interface UsagePolicyService {
     UsagePolicyResponse createUsagePolicy(UsagePolicyRequest request);
     UsagePolicyResponse updateUsagePolicy(String policyId, UsagePolicyRequest request);
     void deleteUsagePolicy(String policyId);
+
+    UsagePolicyResponse createPartnerPolicy(UsagePolicyRequest request);
+    List<UsagePolicyResponse> getPoliciesForPartner();
 }

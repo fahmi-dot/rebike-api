@@ -24,7 +24,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 
-@Component
+//@Component
 @Profile("dev")
 @RequiredArgsConstructor
 @Slf4j
@@ -50,12 +50,10 @@ public class DataInitializer implements CommandLineRunner {
     @Transactional
     public void run(String... args) throws Exception {
         ensureInitialRolesAndPoliciesExist();
-
         createInitialCoreUsers();
 
         if (userRepository.count() < 100 || bikeRepository.count() < 100 || transactionRepository.count() < 50) {
             log.info("[Rebike DataInitializer] Starting generation of additional dummy data in Malang area.");
-
             Set<Role> customerRole = Collections.singleton(roleService.getOrCreate(UserRole.CUSTOMER));
             Set<Role> partnerRole = Collections.singleton(roleService.getOrCreate(UserRole.PARTNER));
 
@@ -83,11 +81,9 @@ public class DataInitializer implements CommandLineRunner {
 
     private void createInitialCoreUsers() {
         log.info("[Rebike Initializer] Ensuring core users (admin, partner, customer) exist...");
-
         Role adminRole = roleService.getOrCreate(UserRole.ADMIN);
         Role partnerRole = roleService.getOrCreate(UserRole.PARTNER);
         Role customerRole = roleService.getOrCreate(UserRole.CUSTOMER);
-
         if (!userRepository.existsByEmail("admin@rebike.com")) {
             User admin = User.builder()
                     .firstName("Admin")
@@ -126,7 +122,6 @@ public class DataInitializer implements CommandLineRunner {
                     .isEnabled(true)
                     .isEmailVerified(true)
                     .build();
-
             Partner partnerDetails = Partner.builder()
                     .user(partnerUser)
                     .locationName("Rental Mitra Utama Stasiun")
@@ -134,7 +129,7 @@ public class DataInitializer implements CommandLineRunner {
                     .bankAccountNumber("1234567890")
                     .bankName("BCA")
                     .isVerified(true)
-                    .location(createPoint(-7.9772, 112.6332)) // **ADDED LOCATION**
+                    .location(createPoint(-7.9772, 112.6332))
                     .build();
             partnerUser.setPartnerDetail(partnerDetails);
             userRepository.save(partnerUser);
@@ -169,7 +164,6 @@ public class DataInitializer implements CommandLineRunner {
         roleService.getOrCreate(UserRole.ADMIN);
         roleService.getOrCreate(UserRole.PARTNER);
         roleService.getOrCreate(UserRole.CUSTOMER);
-
         if (usagePolicyRepository.count() == 0) {
             usagePolicyRepository.saveAll(Arrays.asList(
                     UsagePolicy.builder().policyName("No Smoking").description("No smoking on the bike").isPermitted(false).build(),
@@ -199,7 +193,8 @@ public class DataInitializer implements CommandLineRunner {
 
         List<User> usersToSave = new ArrayList<>();
         for (int i = 0; i < usersToGenerate; i++) {
-            UserRole roleType = random.nextBoolean() ? UserRole.CUSTOMER : UserRole.PARTNER;
+            UserRole roleType = random.nextBoolean() ?
+                    UserRole.CUSTOMER : UserRole.PARTNER;
             Set<Role> roles = (roleType == UserRole.CUSTOMER) ? customerRole : partnerRole;
             String firstName = "GenUser" + (i + 1);
             String lastName = (roleType == UserRole.CUSTOMER ? "Customer" : "Partner") + random.nextInt(100);
@@ -246,7 +241,7 @@ public class DataInitializer implements CommandLineRunner {
                         .bankAccountNumber(String.format("%010d", random.nextInt(1000000000)))
                         .bankName(random.nextBoolean() ? "BCA" : "Mandiri")
                         .isVerified(true)
-                        .location(createRandomMalangLocation()) // **ADDED RANDOM LOCATION**
+                        .location(createRandomMalangLocation())
                         .build();
                 user.setPartnerDetail(partner);
             }
@@ -366,12 +361,13 @@ public class DataInitializer implements CommandLineRunner {
 
         List<Transaction> transactionsToCreate = new ArrayList<>();
         Map<String, Bike> bikesToUpdate = new HashMap<>();
-
         for (int i = 0; i < transactionsToGenerate; i++) {
             User randomCustomer = customers.get(random.nextInt(customers.size()));
             Bike randomBike = allBikes.get(random.nextInt(allBikes.size()));
 
             Bike currentBike = bikesToUpdate.getOrDefault(randomBike.getId(), randomBike);
+
+            PickupPoint randomPickupPoint = pickupPoints.get(random.nextInt(pickupPoints.size()));
 
             LocalDateTime startDate = LocalDateTime.now().plusDays(random.nextInt(61) - 30);
             LocalDateTime endDate = startDate.plusDays(1 + random.nextInt(7));
@@ -420,6 +416,8 @@ public class DataInitializer implements CommandLineRunner {
                     .bookingDate(LocalDateTime.now().minusDays(random.nextInt(31)))
                     .isFlaggedAsPotentialFraud(random.nextBoolean())
                     .fraudFlagReason(random.nextBoolean() ? "Frequent rentals by user." : null)
+                    .pickupLocationPoint(randomPickupPoint.getLocation())
+                    .pickupLocationAddress(randomPickupPoint.getAddress())
                     .build();
             transactionsToCreate.add(transaction);
 

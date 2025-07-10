@@ -13,9 +13,14 @@ import com.doaibu.rebikeapi.repository.*;
 import com.doaibu.rebikeapi.service.MidtransService;
 import com.doaibu.rebikeapi.service.NotificationService;
 import com.doaibu.rebikeapi.service.TransactionService;
+import com.doaibu.rebikeapi.util.GeometryUtil;
 import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -39,7 +44,6 @@ public class TransactionServiceImpl implements TransactionService {
     private static final int BOOKING_PAST_TOLERANCE_MINUTES = 5;
 
     private final TransactionRepository transactionRepository;
-    private PickupPointRepository pickupPointRepository;
     private final PaymentRepository paymentRepository;
     private final MidtransService midtransService;
     private final BikeRepository bikeRepository;
@@ -160,11 +164,15 @@ public class TransactionServiceImpl implements TransactionService {
 
             BigDecimal totalCost = calculateTotalCost(bike, request.getStartDate(), request.getEndDate());
 
+            Point pickupPoint = GeometryUtil.createPoint(request.getPickupLatitude(), request.getPickupLongitude());
+
             Transaction transaction = Transaction.builder()
                     .bike(bike)
                     .customer(customer)
                     .startDate(request.getStartDate())
                     .endDate(request.getEndDate())
+                    .pickupLocationPoint(pickupPoint)
+                    .pickupLocationAddress(request.getPickupAddress())
                     .baseCost(totalCost)
                     .additionalCosts(BigDecimal.ZERO)
                     .totalCost(totalCost)
@@ -447,7 +455,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .bookingStatus(transaction.getBookingStatus())
                 .bike(mapToBikeResponse(transaction.getBike()))
                 .customer(mapToUserResponse(transaction.getCustomer()))
-                .pickupPoint(mapToPickupPointResponse(transaction.getPickupPoint()))
+                .pickupPoint(mapToPickupPointResponse(transaction))
                 .currentServerTime(LocalDateTime.now())
                 .build();
     }
@@ -471,14 +479,13 @@ public class TransactionServiceImpl implements TransactionService {
                 .build();
     }
 
-    private PickupPointResponse mapToPickupPointResponse(PickupPoint pickupPoint) {
-        if (pickupPoint == null) {
+    private PickupPointResponse mapToPickupPointResponse(Transaction transaction) {
+        if (transaction.getPickupLocationPoint() == null) {
             return null;
         }
         return PickupPointResponse.builder()
-                .pickupPointID(pickupPoint.getId())
-                .locationName(pickupPoint.getLocationName())
-                .address(pickupPoint.getAddress())
+                .locationName(transaction.getBike().getPartner().getPartnerDetail().getLocationName())
+                .address(transaction.getPickupLocationAddress())
                 .build();
     }
 }

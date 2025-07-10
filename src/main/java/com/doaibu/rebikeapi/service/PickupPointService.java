@@ -13,4 +13,7 @@ public interface PickupPointService {
     PickupPointResponse updatePickupPoint(String id, PickupPointRequest request);
 
     void deletePickupPoint(String id);
+
+    PickupPointResponse createPartnerPickupPoint(PickupPointRequest request);
+    List<PickupPointResponse> getPickupPointsForPartner();
 }
