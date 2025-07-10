@@ -279,7 +279,6 @@ public class TransactionServiceImpl implements TransactionService {
                 .size(transactionPage.getSize())
                 .totalElements(transactionPage.getTotalElements())
                 .totalPages(transactionPage.getTotalPages())
-                .currentServerTime(LocalDateTime.now())
                 .build();
     }
 
