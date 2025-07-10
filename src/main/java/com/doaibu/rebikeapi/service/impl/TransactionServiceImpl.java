@@ -279,6 +279,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .size(transactionPage.getSize())
                 .totalElements(transactionPage.getTotalElements())
                 .totalPages(transactionPage.getTotalPages())
+                .currentServerTime(LocalDateTime.now())
                 .build();
     }
 
@@ -446,6 +447,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .bike(mapToBikeResponse(transaction.getBike()))
                 .customer(mapToUserResponse(transaction.getCustomer()))
                 .pickupPoint(mapToPickupPointResponse(transaction.getPickupPoint()))
+                .currentServerTime(LocalDateTime.now())
                 .build();
     }
 

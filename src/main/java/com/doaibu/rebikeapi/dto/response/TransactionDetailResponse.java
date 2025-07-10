@@ -27,4 +27,5 @@ public class TransactionDetailResponse {
     private BikeResponse bike;
     private UserResponse customer;
     private PickupPointResponse pickupPoint;
+    private LocalDateTime currentServerTime;
 }
