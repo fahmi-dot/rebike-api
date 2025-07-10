@@ -1,1 +1,0 @@
-ALTER TABLE trx_payout DROP COLUMN bank_details_snapshot;

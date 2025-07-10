@@ -1,5 +1,0 @@
-CREATE EXTENSION IF NOT EXISTS postgis;
-
-ALTER TABLE mst_pickup_point ADD COLUMN location GEOGRAPHY(Point, 4326);
-
-ALTER TABLE mst_partner ADD COLUMN location GEOGRAPHY(Point, 4326);
