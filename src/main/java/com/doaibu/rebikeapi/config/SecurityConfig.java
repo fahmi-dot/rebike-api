@@ -1,13 +1,11 @@
 package com.doaibu.rebikeapi.config;
 
 import com.doaibu.rebikeapi.constant.Endpoint;
-import com.doaibu.rebikeapi.security.CustomOAuth2AuthenticationSuccessHandler;
 import com.doaibu.rebikeapi.security.JwtAuthFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -30,7 +28,6 @@ import java.util.List;
 public class SecurityConfig {
     private final UserDetailsService userDetailsService;
     private final JwtAuthFilter jwtAuthFilter;
-    private final CustomOAuth2AuthenticationSuccessHandler oauth2SuccessHandler;
     private final PasswordEncoder passwordEncoder;
 
     @Value("#{'${cors.allowed-origins}'.split(',')}")
@@ -51,7 +48,6 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authorizeRequests -> {
                     authorizeRequests
-                            .requestMatchers(SWAGGER_WHITELIST).permitAll()
                             .requestMatchers(Endpoint.AUTH + "/**", "/login/oauth2/**", "/oauth2/**").permitAll()
                             .requestMatchers(Endpoint.API + "/callback/**").permitAll()
                             .requestMatchers(Endpoint.PUBLIC + "/**").permitAll()
@@ -63,9 +59,6 @@ public class SecurityConfig {
                             .requestMatchers(Endpoint.CUSTOMER + "/**").hasRole("CUSTOMER")
 
                             .anyRequest().authenticated();
-                })
-                .oauth2Login(oauth -> {
-                    oauth.successHandler(oauth2SuccessHandler);
                 })
                 .authenticationProvider(authenticationProvider())
                 .addFilterAfter(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)

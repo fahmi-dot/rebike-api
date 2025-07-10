@@ -26,6 +26,16 @@ public class AuthController {
     @Value("${app.frontend-base-url}")
     private String feBaseUrl;
 
+    @PostMapping("/oauth2/google")
+    public ResponseEntity<?> loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
+        LoginResponse response = authService.loginWithGoogle(request);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Login with Google successful.",
+                response
+        );
+    }
+
     @PostMapping("/register/customer")
     public ResponseEntity<?> registerCustomer(@Valid @RequestBody RegisterCustomerRequest request) {
         RegisterResponse response = authService.registerCustomer(request);

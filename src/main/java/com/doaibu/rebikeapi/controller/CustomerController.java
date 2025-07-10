@@ -1,6 +1,7 @@
 package com.doaibu.rebikeapi.controller;
 
 import com.doaibu.rebikeapi.constant.Endpoint;
+import com.doaibu.rebikeapi.dto.request.ConfirmTransactionRequest;
 import com.doaibu.rebikeapi.dto.request.TransactionRequest;
 import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
@@ -54,19 +55,6 @@ public class CustomerController {
                 response);
     }
 
-//    @PostMapping("/transactions/{transactionId}/payment")
-//    public ResponseEntity<?> uploadPaymentProof(@PathVariable String transactionId,
-//                                                @RequestParam("paymentProof") MultipartFile paymentProof) {
-//        String paymentProofUrl = "http://example.com/payment_proofs/" + transactionId + "_"
-//                + paymentProof.getOriginalFilename();
-//        transactionService.uploadPaymentProof(transactionId, paymentProofUrl);
-//        return ResponseUtil.response(
-//                HttpStatus.OK,
-//                "Payment proof uploaded successfully",
-//                null);
-//    }
-
-    // New endpoint for getting customer's own profile
     @GetMapping("/profile")
     public ResponseEntity<?> getMyCustomerProfile() {
         Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
@@ -82,5 +70,15 @@ public class CustomerController {
                 HttpStatus.OK,
                 "Customer profile retrieved successfully",
                 response);
+    }
+
+    @PostMapping("/transactions/{transactionId}/status")
+    public ResponseEntity<?> updateBookingStatus(@PathVariable String transactionId,
+                                                 @RequestBody ConfirmTransactionRequest request) {
+        transactionService.updateBookingStatusByPartner(transactionId, request.getStatus());
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Transaction status updated successfully",
+                null);
     }
 }

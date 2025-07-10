@@ -199,23 +199,16 @@ public class PartnerController {
 
     @GetMapping("/profile")
     public ResponseEntity<?> getMyPartnerProfile() {
-        System.out.println("DEBUG Controller: Entering getMyPartnerProfile()"); // Tambahkan ini
-        Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        User currentUser = (User) principal;
-        System.out.println("DEBUG Controller: Current User ID: " + currentUser.getId());
-        System.out.println("DEBUG Controller: Current User Roles: " + SecurityContextHolder.getContext().getAuthentication().getAuthorities());
-
         try {
+            Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+            User currentUser = (User) principal;
             PartnerDetailResponse response = userService.getPartnerProfile(currentUser.getId());
-            System.out.println("DEBUG Controller: Exiting getMyPartnerProfile() successfully."); // Tambahkan ini
             return ResponseUtil.response(
                     HttpStatus.OK,
                     "Partner profile retrieved successfully",
                     response);
         } catch (Exception e) {
-            System.err.println("DEBUG Controller: Exception in getMyPartnerProfile(): " + e.getMessage()); // Tambahkan ini
-            e.printStackTrace(); // Penting untuk melihat stack trace
-            throw e; // Lempar ulang exception agar GlobalExceptionHandler menangkapnya
+            throw e;
         }
     }
 }

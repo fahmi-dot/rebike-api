@@ -19,6 +19,8 @@ public interface AuthService {
 
     LoginResponse login(LoginRequest request);
 
+    LoginResponse loginWithGoogle(GoogleLoginRequest request);
+
     void processForgotPassword(String email, String feBaseUrl);
 
     void resetPasswordWithOtp(ResetPasswordWithOtpRequest request);

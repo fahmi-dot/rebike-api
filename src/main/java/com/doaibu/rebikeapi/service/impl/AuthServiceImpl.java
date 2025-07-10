@@ -11,6 +11,10 @@ import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.security.JwtUtil;
 import com.doaibu.rebikeapi.service.*;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.text.similarity.FuzzyScore;
@@ -24,6 +28,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
+import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -48,6 +54,10 @@ public class AuthServiceImpl implements AuthService {
 
     @Value("${app.user.default-photo-url}")
     private String defaultPhotoUrl;
+
+
+    @Value("${spring.security.oauth2.client.registration.google.client-id}")
+    private String googleClientId;
 
     private Point createPoint(Double latitude, Double longitude) {
         if (latitude == null || longitude == null) {
@@ -341,6 +351,38 @@ public class AuthServiceImpl implements AuthService {
             return userRepository.save(newUser);
         });
     }
+
+    @Override
+    @Transactional
+    public LoginResponse loginWithGoogle(GoogleLoginRequest request) {
+        try {
+            GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), new GsonFactory())
+                    .setAudience(Collections.singletonList(googleClientId))
+                    .build();
+
+            GoogleIdToken idToken = verifier.verify(request.getToken());
+            if (idToken == null) {
+                throw new CustomException.AuthenticationException("Invalid Google ID Token.");
+            }
+
+            GoogleIdToken.Payload payload = idToken.getPayload();
+            String email = payload.getEmail();
+            String name = (String) payload.get("name");
+
+            User user = processOAuthPostLogin(email, name);
+
+            String appToken = jwtUtil.generateToken(user);
+            return LoginResponse.builder()
+                    .roles(user.getRoles().stream().map(Role::getName).collect(Collectors.toSet()))
+                    .token(appToken)
+                    .build();
+
+        } catch (GeneralSecurityException | IOException e) {
+            logger.error("Error verifying Google token", e);
+            throw new CustomException.AuthenticationException("Failed to verify Google token.");
+        }
+    }
+
 
     private String generateOtp() {
         return String.format("%06d", random.nextInt(999999));

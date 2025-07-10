@@ -3,7 +3,6 @@ package com.doaibu.rebikeapi.entity;
 import com.doaibu.rebikeapi.constant.BikeStatus;
 import jakarta.persistence.*;
 import lombok.*;
-import org.locationtech.jts.geom.Point;
 
 import java.math.BigDecimal;
 import java.util.Objects;
