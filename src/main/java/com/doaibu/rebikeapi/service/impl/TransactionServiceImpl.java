@@ -92,29 +92,30 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     private BigDecimal calculateTotalCost(Bike bike, LocalDateTime start, LocalDateTime end) {
-        if (end.isBefore(start)) {
+        if (end.isBefore(start) || start.isEqual(end)) {
             return BigDecimal.ZERO;
         }
 
         long totalMinutes = Duration.between(start, end).toMinutes();
+        long rentalDays;
 
-        if (totalMinutes <= 0) {
-            return bike.getWeekdayPricePerDay();
+        if (totalMinutes > 0 && totalMinutes % 1440 == 0) {
+            rentalDays = totalMinutes / 1440;
+        } else {
+            rentalDays = (totalMinutes / 1440) + 1;
         }
-
-        BigDecimal totalCost = BigDecimal.ZERO;
-        LocalDateTime tempDateTime = start;
-
-        long rentalDays = (long) Math.ceil((double) totalMinutes / (24 * 60));
 
         if (rentalDays == 0) {
             rentalDays = 1;
         }
 
-        for (int i = 0; i < rentalDays; i++) {
-            DayOfWeek currentDay = tempDateTime.plusDays(i).getDayOfWeek();
+        BigDecimal totalCost = BigDecimal.ZERO;
 
-            if (currentDay == DayOfWeek.SATURDAY || currentDay == DayOfWeek.SUNDAY) {
+        for (int i = 0; i < rentalDays; i++) {
+            LocalDateTime currentDay = start.plusDays(i);
+            DayOfWeek dayOfWeek = currentDay.getDayOfWeek();
+
+            if (dayOfWeek == DayOfWeek.SATURDAY || dayOfWeek == DayOfWeek.SUNDAY) {
                 totalCost = totalCost.add(bike.getWeekendPricePerDay());
             } else {
                 totalCost = totalCost.add(bike.getWeekdayPricePerDay());
@@ -185,6 +186,7 @@ public class TransactionServiceImpl implements TransactionService {
 
             Payment payment = Payment.builder()
                     .orderId(orderId)
+                    .amount(transaction.getTotalCost())
                     .status(PaymentStatus.PENDING)
                     .snapUrl(response.getRedirectUrl())
                     .transaction(transaction)

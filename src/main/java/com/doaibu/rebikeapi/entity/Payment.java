@@ -22,6 +22,9 @@ public class Payment {
     @Column(nullable = false, unique = true)
     private String orderId;
 
+    @Column(nullable = false)
+    private BigDecimal amount;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private PaymentStatus status;
