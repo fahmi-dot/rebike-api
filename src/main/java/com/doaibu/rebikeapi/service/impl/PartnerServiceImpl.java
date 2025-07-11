@@ -9,8 +9,10 @@ import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.PartnerRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.service.PartnerService;
+import com.doaibu.rebikeapi.util.GeometryUtil;
 import com.doaibu.rebikeapi.util.TokenHolder;
 import lombok.RequiredArgsConstructor;
+import org.locationtech.jts.geom.Point;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -26,23 +28,24 @@ public class PartnerServiceImpl implements PartnerService {
     @Override
     public void updatePartnerProfile(PartnerDetailUpdateRequest request) {
         String username = tokenHolder.getUsername();
-        Optional<User> userOptional = userRepository.findByUsername(username);
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found."));
 
-        if (userOptional.isPresent()) {
-            User user = userOptional.get();
-            Optional<Partner> partnerOptional = partnerRepository.findByUser(user);
-
-            if (partnerOptional.isPresent()) {
-                Partner partner = partnerOptional.get();
-
-                partner.setLocationName(request.getLocationName());
-                partnerRepository.save(partner);
-            } else {
-                throw new CustomException.ResourceNotFoundException("Partner not found for the authenticated user.");
-            }
-        } else {
-            throw new CustomException.ResourceNotFoundException("User not found.");
+        Partner partner = user.getPartnerDetail();
+        if (partner == null) {
+            throw new CustomException.ResourceNotFoundException("Partner details not found for the authenticated user.");
         }
+
+        if (request.getLocationName() != null && !request.getLocationName().isBlank()) {
+            partner.setLocationName(request.getLocationName());
+        }
+
+        if (request.getLatitude() != null && request.getLongitude() != null) {
+            Point newLocation = GeometryUtil.createPoint(request.getLatitude(), request.getLongitude());
+            partner.setLocation(newLocation);
+        }
+
+        partnerRepository.save(partner);
     }
 
     @Override

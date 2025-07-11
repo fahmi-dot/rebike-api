@@ -154,24 +154,24 @@ CREATE TABLE trx_bike_usage_policy (
 );
 
 
-INSERT INTO mst_role (id, name) VALUES ('role-admin-uuid', 'ADMIN');
-INSERT INTO mst_role (id, name) VALUES ('role-partner-uuid', 'PARTNER');
-INSERT INTO mst_role (id, name) VALUES ('role-customer-uuid', 'CUSTOMER');
-
-INSERT INTO mst_usage_policy (id, policy_name, description, is_permitted, partner_id) VALUES (uuid_generate_v4(), 'No Smoking', 'No smoking on the bike', false, NULL);
-INSERT INTO mst_usage_policy (id, policy_name, description, is_permitted, partner_id) VALUES (uuid_generate_v4(), 'Helmet Required', 'Helmet must be worn at all times', true, NULL);
-INSERT INTO mst_usage_policy (id, policy_name, description, is_permitted, partner_id) VALUES (uuid_generate_v4(), 'Fuel Full Tank', 'Return with full tank', true, NULL);
-
-INSERT INTO mst_pickup_point (id, location_name, address, location, partner_id) VALUES (uuid_generate_v4(), 'Kantor Pusat Rebike', 'Jl. Raya Contoh No. 123, Kota Malang', ST_SetSRID(ST_MakePoint(112.6326, -7.9666), 4326), NULL);
-INSERT INTO mst_pickup_point (id, location_name, address, location, partner_id) VALUES (uuid_generate_v4(), 'Bandara Abdul Rachman Saleh', 'Jl. Raya Bandara, Pakis, Malang', ST_SetSRID(ST_MakePoint(112.7145, -7.9262), 4326), NULL);
-INSERT INTO mst_pickup_point (id, location_name, address, location, partner_id) VALUES (uuid_generate_v4(), 'Stasiun Malang Kota Baru', 'Jl. Trunojoyo No.10, Klojen, Malang', ST_SetSRID(ST_MakePoint(112.6332, -7.9772), 4326), NULL);
-
-INSERT INTO mst_user (id, first_name, last_name, username, email, password, phone_number, photo_url, created_at, is_account_non_expired, is_account_non_locked, is_credentials_non_expired, is_enabled, is_email_verified, version) VALUES ('user-admin-uuid', 'Admin', 'Rebike', 'admin', 'admin@rebike.com', '$2a$10$t..5nAU.xO8zRzQx3xQy4.e6KxVyA4a9bAOWGARO5H6a/WugtS8C.', '081234567890', 'https://res.cloudinary.com/dpqk0grzl/image/upload/default-photo-profile_pqodkq.png', NOW(), true, true, true, true, true, 0);
-INSERT INTO mst_user (id, first_name, last_name, username, email, password, phone_number, photo_url, created_at, is_account_non_expired, is_account_non_locked, is_credentials_non_expired, is_enabled, is_email_verified, version) VALUES ('user-partner-uuid', 'Mitra', 'Utama', 'partner', 'partner@rebike.com', '$2a$10$t..5nAU.xO8zRzQx3xQy4.e6KxVyA4a9bAOWGARO5H6a/WugtS8C.', '089876543210', 'https://res.cloudinary.com/dpqk0grzl/image/upload/default-photo-profile_pqodkq.png', NOW(), true, true, true, true, true, 0);
-INSERT INTO mst_user (id, first_name, last_name, username, email, password, phone_number, photo_url, created_at, is_account_non_expired, is_account_non_locked, is_credentials_non_expired, is_enabled, is_email_verified, version) VALUES ('user-customer-uuid', 'Pelanggan', 'Setia', 'customer', 'customer@rebike.com', '$2a$10$t..5nAU.xO8zRzQx3xQy4.e6KxVyA4a9bAOWGARO5H6a/WugtS8C.', '081122334455', 'https://res.cloudinary.com/dpqk0grzl/image/upload/default-photo-profile_pqodkq.png', NOW(), true, true, true, true, true, 0);
-
-INSERT INTO mst_partner (id, location_name, bank_name, bank_account_name, bank_account_number, is_verified, location, average_rating, review_count) VALUES ('user-partner-uuid', 'Rental Mitra Utama Stasiun', 'BCA', 'Mitra Utama', '1234567890', true, ST_SetSRID(ST_MakePoint(112.6332, -7.9772), 4326), 0.0, 0);
-
-INSERT INTO trx_user_role (user_id, role_id) VALUES ('user-admin-uuid', 'role-admin-uuid');
-INSERT INTO trx_user_role (user_id, role_id) VALUES ('user-partner-uuid', 'role-partner-uuid');
-INSERT INTO trx_user_role (user_id, role_id) VALUES ('user-customer-uuid', 'role-customer-uuid');
+-- INSERT INTO mst_role (id, name) VALUES ('role-admin-uuid', 'ADMIN');
+-- INSERT INTO mst_role (id, name) VALUES ('role-partner-uuid', 'PARTNER');
+-- INSERT INTO mst_role (id, name) VALUES ('role-customer-uuid', 'CUSTOMER');
+--
+-- INSERT INTO mst_usage_policy (id, policy_name, description, is_permitted, partner_id) VALUES (uuid_generate_v4(), 'No Smoking', 'No smoking on the bike', false, NULL);
+-- INSERT INTO mst_usage_policy (id, policy_name, description, is_permitted, partner_id) VALUES (uuid_generate_v4(), 'Helmet Required', 'Helmet must be worn at all times', true, NULL);
+-- INSERT INTO mst_usage_policy (id, policy_name, description, is_permitted, partner_id) VALUES (uuid_generate_v4(), 'Fuel Full Tank', 'Return with full tank', true, NULL);
+--
+-- INSERT INTO mst_pickup_point (id, location_name, address, location, partner_id) VALUES (uuid_generate_v4(), 'Kantor Pusat Rebike', 'Jl. Raya Contoh No. 123, Kota Malang', ST_SetSRID(ST_MakePoint(112.6326, -7.9666), 4326), NULL);
+-- INSERT INTO mst_pickup_point (id, location_name, address, location, partner_id) VALUES (uuid_generate_v4(), 'Bandara Abdul Rachman Saleh', 'Jl. Raya Bandara, Pakis, Malang', ST_SetSRID(ST_MakePoint(112.7145, -7.9262), 4326), NULL);
+-- INSERT INTO mst_pickup_point (id, location_name, address, location, partner_id) VALUES (uuid_generate_v4(), 'Stasiun Malang Kota Baru', 'Jl. Trunojoyo No.10, Klojen, Malang', ST_SetSRID(ST_MakePoint(112.6332, -7.9772), 4326), NULL);
+--
+-- INSERT INTO mst_user (id, first_name, last_name, username, email, password, phone_number, photo_url, created_at, is_account_non_expired, is_account_non_locked, is_credentials_non_expired, is_enabled, is_email_verified, version) VALUES ('user-admin-uuid', 'Admin', 'Rebike', 'admin', 'admin@rebike.com', '$2a$10$t..5nAU.xO8zRzQx3xQy4.e6KxVyA4a9bAOWGARO5H6a/WugtS8C.', '081234567890', 'https://res.cloudinary.com/dpqk0grzl/image/upload/default-photo-profile_pqodkq.png', NOW(), true, true, true, true, true, 0);
+-- INSERT INTO mst_user (id, first_name, last_name, username, email, password, phone_number, photo_url, created_at, is_account_non_expired, is_account_non_locked, is_credentials_non_expired, is_enabled, is_email_verified, version) VALUES ('user-partner-uuid', 'Mitra', 'Utama', 'partner', 'partner@rebike.com', '$2a$10$t..5nAU.xO8zRzQx3xQy4.e6KxVyA4a9bAOWGARO5H6a/WugtS8C.', '089876543210', 'https://res.cloudinary.com/dpqk0grzl/image/upload/default-photo-profile_pqodkq.png', NOW(), true, true, true, true, true, 0);
+-- INSERT INTO mst_user (id, first_name, last_name, username, email, password, phone_number, photo_url, created_at, is_account_non_expired, is_account_non_locked, is_credentials_non_expired, is_enabled, is_email_verified, version) VALUES ('user-customer-uuid', 'Pelanggan', 'Setia', 'customer', 'customer@rebike.com', '$2a$10$t..5nAU.xO8zRzQx3xQy4.e6KxVyA4a9bAOWGARO5H6a/WugtS8C.', '081122334455', 'https://res.cloudinary.com/dpqk0grzl/image/upload/default-photo-profile_pqodkq.png', NOW(), true, true, true, true, true, 0);
+--
+-- INSERT INTO mst_partner (id, location_name, bank_name, bank_account_name, bank_account_number, is_verified, location, average_rating, review_count) VALUES ('user-partner-uuid', 'Rental Mitra Utama Stasiun', 'BCA', 'Mitra Utama', '1234567890', true, ST_SetSRID(ST_MakePoint(112.6332, -7.9772), 4326), 0.0, 0);
+--
+-- INSERT INTO trx_user_role (user_id, role_id) VALUES ('user-admin-uuid', 'role-admin-uuid');
+-- INSERT INTO trx_user_role (user_id, role_id) VALUES ('user-partner-uuid', 'role-partner-uuid');
+-- INSERT INTO trx_user_role (user_id, role_id) VALUES ('user-customer-uuid', 'role-customer-uuid');

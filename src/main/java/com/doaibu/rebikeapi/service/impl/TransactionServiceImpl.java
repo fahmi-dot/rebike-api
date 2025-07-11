@@ -480,12 +480,15 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     private PickupPointResponse mapToPickupPointResponse(Transaction transaction) {
+        Point locationPoint = transaction.getPickupLocationPoint();
         if (transaction.getPickupLocationPoint() == null) {
             return null;
         }
         return PickupPointResponse.builder()
                 .locationName(transaction.getBike().getPartner().getPartnerDetail().getLocationName())
                 .address(transaction.getPickupLocationAddress())
+                .latitude(locationPoint.getY())
+                .longitude(locationPoint.getX())
                 .build();
     }
 }

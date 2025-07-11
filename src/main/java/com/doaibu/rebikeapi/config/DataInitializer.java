@@ -24,7 +24,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 
-//@Component
+@Component
 @Profile("dev")
 @RequiredArgsConstructor
 @Slf4j
