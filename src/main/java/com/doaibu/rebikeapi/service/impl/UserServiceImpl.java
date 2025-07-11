@@ -100,18 +100,23 @@ public class UserServiceImpl implements UserService {
                 .build();
     }
 
+    // ... (di dalam kelas UserServiceImpl)
+
     @Override
     public PartnerDetailResponse getPartnerProfile(String userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+
         if (user.getRoles().stream().noneMatch(role -> role.getName().equals(UserRole.PARTNER))) {
             throw new CustomException.BadRequestException("User is not a partner.");
         }
+
         Partner partnerDetails = user.getPartnerDetail();
         if (partnerDetails == null) {
             throw new CustomException.ResourceNotFoundException("Partner details not found for this user.");
         }
-        return PartnerDetailResponse.builder()
+
+        PartnerDetailResponse.PartnerDetailResponseBuilder responseBuilder = PartnerDetailResponse.builder()
                 .bankName(partnerDetails.getBankName())
                 .bankAccountName(partnerDetails.getBankAccountName())
                 .bankAccountNumber(partnerDetails.getBankAccountNumber())
@@ -122,8 +127,15 @@ public class UserServiceImpl implements UserService {
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .phoneNumber(user.getPhoneNumber())
-                .photoUrl(user.getPhotoUrl())
-                .build();
+                .photoUrl(user.getPhotoUrl());
+
+        if (partnerDetails.getLocation() != null) {
+            responseBuilder
+                    .latitude(partnerDetails.getLocation().getY())
+                    .longitude(partnerDetails.getLocation().getX());
+        }
+
+        return responseBuilder.build();
     }
 
     @Override

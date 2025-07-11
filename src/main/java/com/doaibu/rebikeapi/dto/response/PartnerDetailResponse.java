@@ -18,4 +18,7 @@ public class PartnerDetailResponse {
     private String email;
     private String phoneNumber;
     private String photoUrl;
+
+    private Double latitude;
+    private Double longitude;
 }
