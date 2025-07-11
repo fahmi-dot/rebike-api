@@ -45,6 +45,7 @@ public class PartnerServiceImpl implements PartnerService {
             partner.setLocation(newLocation);
         }
 
+        partner.setLocationName(request.getLocationName());
         partnerRepository.save(partner);
     }
 

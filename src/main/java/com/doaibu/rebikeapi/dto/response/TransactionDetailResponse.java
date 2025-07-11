@@ -15,13 +15,16 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class TransactionDetailResponse {
     private String transactionID;
+    private LocalDateTime bookingDate;
     private LocalDateTime startDate;
     private LocalDateTime endDate;
     private BigDecimal baseCost;
+    private BigDecimal additionalCost;
     private BigDecimal totalCost;
     private PaymentStatus paymentStatus;
     private BookingStatus bookingStatus;
     private BikeResponse bike;
+    private PartnerDetailResponse partner;
     private UserResponse customer;
     private PickupPointResponse pickupPoint;
     private LocalDateTime currentServerTime;

@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 @Builder
 public class TransactionResponse {
     private String transactionID;
+    private LocalDateTime bookingDate;
     private LocalDateTime startDate;
     private LocalDateTime endDate;
     private BigDecimal baseCost;
@@ -21,4 +22,5 @@ public class TransactionResponse {
     private PaymentStatus paymentStatus;
     private BookingStatus bookingStatus;
     private String redirectUrl;
+    private String bikePictureURL;
 }

@@ -6,6 +6,7 @@ import com.doaibu.rebikeapi.dto.request.UpdateFcmTokenRequest;
 import com.doaibu.rebikeapi.dto.request.UpdateUserProfileRequest;
 import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
 import com.doaibu.rebikeapi.dto.response.PartnerDetailResponse;
+import com.doaibu.rebikeapi.dto.response.PickupPointResponse;
 import com.doaibu.rebikeapi.dto.response.UserResponse;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.entity.Partner;
@@ -63,9 +64,16 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserResponse getUserById(String userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found with id: " + userId));
+    public UserResponse getUserByProp(String userProp) {
+        User user = userRepository.findById(userProp)
+                .orElse(
+                        userRepository.findByFirstName(userProp)
+                                .orElse(
+                                        userRepository.findByLastName(userProp)
+                                                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."))
+                                )
+
+                );
         return mapToUserResponse(user);
     }
 
@@ -73,7 +81,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void updateUserStatus(String userId, boolean isEnabled) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found with id: " + userId));
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found."));
         user.setEnabled(isEnabled);
         userRepository.save(user);
     }
@@ -100,11 +108,10 @@ public class UserServiceImpl implements UserService {
                 .build();
     }
 
-    // ... (di dalam kelas UserServiceImpl)
-
     @Override
-    public PartnerDetailResponse getPartnerProfile(String userId) {
-        User user = userRepository.findById(userId)
+    public PartnerDetailResponse getPartnerProfile() {
+        String username = tokenHolder.getUsername();
+        User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
 
         if (user.getRoles().stream().noneMatch(role -> role.getName().equals(UserRole.PARTNER))) {
@@ -115,27 +122,26 @@ public class UserServiceImpl implements UserService {
         if (partnerDetails == null) {
             throw new CustomException.ResourceNotFoundException("Partner details not found for this user.");
         }
-
-        PartnerDetailResponse.PartnerDetailResponseBuilder responseBuilder = PartnerDetailResponse.builder()
-                .bankName(partnerDetails.getBankName())
-                .bankAccountName(partnerDetails.getBankAccountName())
-                .bankAccountNumber(partnerDetails.getBankAccountNumber())
-                .isVerified(partnerDetails.isVerified())
-                .locationName(partnerDetails.getLocationName())
+        return PartnerDetailResponse.builder()
+                .partnerId(user.getPartnerDetail().getId())
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .phoneNumber(user.getPhoneNumber())
-                .photoUrl(user.getPhotoUrl());
-
-        if (partnerDetails.getLocation() != null) {
-            responseBuilder
-                    .latitude(partnerDetails.getLocation().getY())
-                    .longitude(partnerDetails.getLocation().getX());
-        }
-
-        return responseBuilder.build();
+                .photoUrl(user.getPhotoUrl())
+                .location(
+                        PartnerDetailResponse.LocationResponse.builder()
+                                .locationName(partnerDetails.getLocationName())
+                                .latitude(partnerDetails.getLocation().getY())
+                                .longitude(partnerDetails.getLocation().getX())
+                                .build()
+                )
+                .bankName(partnerDetails.getBankName())
+                .bankAccountName(partnerDetails.getBankAccountName())
+                .bankAccountNumber(partnerDetails.getBankAccountNumber())
+                .isVerified(partnerDetails.isVerified())
+                .build();
     }
 
     @Override
@@ -153,9 +159,16 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public AdminPartnerResponse getPartnerById(String partnerId) {
-        User user = userRepository.findById(partnerId)
-                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+    public AdminPartnerResponse getPartnerByProp(String partnerProp) {
+        User user = userRepository.findById(partnerProp)
+                .orElse(
+                        userRepository.findByFirstName(partnerProp)
+                                .orElse(
+                                        userRepository.findByLastName(partnerProp)
+                                                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."))
+                                )
+
+                );
         if (user.getRoles().stream().noneMatch(role -> role.getName().equals(UserRole.PARTNER))) {
             throw new CustomException.BadRequestException("User is not a partner.");
         }
@@ -164,15 +177,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void updateProfile(String firstName, String lastName, String newUsername, String phoneNumber, MultipartFile file) {
+    public void updateProfile(String firstName, String lastName, String phoneNumber, MultipartFile file) {
         String username = tokenHolder.getUsername();
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
 
         if (file != null && !file.isEmpty()) {
-            if (file.getSize() > maxSize) {
-                throw new CustomException.BadRequestException("File size exceeds 5MB limit.");
-            }
             String fileName = file.getOriginalFilename();
             if (fileName != null && !fileName.endsWith(".jpg") && !fileName.endsWith(".jpeg") && !fileName.endsWith(".png")) {
                 throw new CustomException.BadRequestException("Only JPG/PNG files are allowed.");
@@ -182,16 +192,8 @@ public class UserServiceImpl implements UserService {
             user.setPhotoUrl(url);
         }
 
-        String finalUsername;
-        if (!newUsername.isEmpty() && !newUsername.isBlank()) {
-            finalUsername = newUsername;
-        } else {
-            finalUsername = username;
-        }
-
         user.setFirstName(firstName);
         user.setLastName(lastName);
-        user.setUsername(finalUsername);
         user.setPhoneNumber(phoneNumber);
         userRepository.save(user);
     }

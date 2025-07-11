@@ -56,7 +56,6 @@ public class PartnerController {
             @RequestParam("weekdayPricePerDay") BigDecimal weekdayPricePerDay,
             @RequestParam("weekendPricePerDay") BigDecimal weekendPricePerDay,
             @RequestPart("file") MultipartFile file) {
-
         BikeResponse response = bikeService.addBike(name, plateNumber, brand, year, machineCapacity, transmissionType, weekdayPricePerDay, weekendPricePerDay, file);
         return ResponseUtil.response(
                 HttpStatus.CREATED,
@@ -88,20 +87,9 @@ public class PartnerController {
                 response);
     }
 
-    @PutMapping(value = "/bikes/{bikeId}", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
-    public ResponseEntity<?> updateBike(
-            @PathVariable String bikeId,
-            @RequestParam("name") String name,
-            @RequestParam("plateNumber") String plateNumber,
-            @RequestParam("brand") String brand,
-            @RequestParam("year") int year,
-            @RequestParam("machineCapacity") String machineCapacity,
-            @RequestParam("transmissionType") String transmissionType,
-            @RequestParam("weekdayPricePerDay") BigDecimal weekdayPricePerDay,
-            @RequestParam("weekendPricePerDay") BigDecimal weekendPricePerDay,
-            @RequestPart(value = "file", required = false) MultipartFile file) {
-
-        BikeResponse bikeResponse = bikeService.updateBike(bikeId, name, plateNumber, brand, year, machineCapacity, transmissionType, weekdayPricePerDay, weekendPricePerDay, file);
+    @PutMapping("/bikes/{bikeId}")
+    public ResponseEntity<?> updateBike(@PathVariable String bikeId, @RequestBody BikeRequest request) {
+        BikeResponse bikeResponse = bikeService.updateBike(bikeId, request);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Bike updated successfully",
@@ -213,17 +201,11 @@ public class PartnerController {
 
     @GetMapping("/profile")
     public ResponseEntity<?> getMyPartnerProfile() {
-        try {
-            Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-            User currentUser = (User) principal;
-            PartnerDetailResponse response = userService.getPartnerProfile(currentUser.getId());
-            return ResponseUtil.response(
-                    HttpStatus.OK,
-                    "Partner profile retrieved successfully",
-                    response);
-        } catch (Exception e) {
-            throw e;
-        }
+        PartnerDetailResponse response = userService.getPartnerProfile();
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Partner profile retrieved successfully",
+                response);
     }
 
     @PostMapping("/usage-policies")

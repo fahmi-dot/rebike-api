@@ -17,10 +17,7 @@ import com.doaibu.rebikeapi.util.TokenHolder;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.locationtech.jts.geom.Coordinate;
-import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.Point;
-import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -42,8 +39,6 @@ public class BikeServiceImpl implements BikeService {
     private final UserRepository userRepository;
     private final CloudinaryService cloudinaryService;
     private final TokenHolder tokenHolder;
-
-    private final long maxSize = 5 * 1024 * 1024;
 
     @Override
     public PagedResponse<BikeResponse> findNearbyBikes(double latitude, double longitude, double distanceInMeters, Pageable pageable) {
@@ -78,10 +73,6 @@ public class BikeServiceImpl implements BikeService {
 
         if (bikeRepository.findByPlateNumber(plateNumber).isPresent()) {
             throw new CustomException.ConflictException("Plate number '" + plateNumber + "' is already registered.");
-        }
-
-        if (file.getSize() > maxSize) {
-            throw new CustomException.BadRequestException("File size exceeds 5MB limit.");
         }
 
         String fileName = file.getOriginalFilename();
@@ -152,7 +143,7 @@ public class BikeServiceImpl implements BikeService {
         Page<Bike> bikePage = bikeRepository.findAll(pageable);
 
         List<Bike> filteredAvailableBikes = bikePage.stream()
-                .filter(bike -> "AVAILABLE".equals(bike.getStatus()))
+                .filter(bike -> bike.getStatus() == BikeStatus.AVAILABLE)
                 .collect(Collectors.toList());
 
         Page<Bike> availableBikePage = new PageImpl<>(
@@ -204,7 +195,7 @@ public class BikeServiceImpl implements BikeService {
 
     @Override
     @Transactional
-    public BikeResponse updateBike(String id, String name, String plateNumber, String brand, int year, String machineCapacity, String transmissionType, BigDecimal weekdayPricePerDay, BigDecimal weekendPricePerDay, MultipartFile file) {
+    public BikeResponse updateBike(String id, BikeRequest request) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
 
@@ -215,32 +206,20 @@ public class BikeServiceImpl implements BikeService {
             throw new CustomException.AuthorizationException("You are not authorized to modify this bike.");
         }
 
-        if (file != null && !file.isEmpty()) {
-            if (file.getSize() > maxSize) {
-                throw new CustomException.BadRequestException("File size exceeds 5MB limit.");
-            }
-            String fileName = file.getOriginalFilename();
-            if (fileName == null || (!fileName.endsWith(".jpg") && !fileName.endsWith(".jpeg") && !fileName.endsWith(".png"))) {
-                throw new CustomException.BadRequestException("Only JPG/PNG files are allowed.");
-            }
-            String newUrl = cloudinaryService.uploadFile(file, "bikes");
-            bike.setPhotoURL(newUrl);
-        }
-
-        if (!plateNumber.equalsIgnoreCase(bike.getPlateNumber())) {
-            bikeRepository.findByPlateNumber(plateNumber).ifPresent(existingBike -> {
-                throw new CustomException.ConflictException("New plate number '" + plateNumber + "' is already registered to another bike.");
+        if (!request.getPlateNumber().equalsIgnoreCase(bike.getPlateNumber())) {
+            bikeRepository.findByPlateNumber(request.getPlateNumber()).ifPresent(existingBike -> {
+                throw new CustomException.ConflictException("New plate number '" + request.getPlateNumber() + "' is already registered to another bike.");
             });
-            bike.setPlateNumber(plateNumber);
+            bike.setPlateNumber(request.getPlateNumber());
         }
 
-        bike.setName(name);
-        bike.setBrand(brand);
-        bike.setYear(year);
-        bike.setMachineCapacity(machineCapacity);
-        bike.setTransmissionType(transmissionType);
-        bike.setWeekdayPricePerDay(weekdayPricePerDay);
-        bike.setWeekendPricePerDay(weekendPricePerDay);
+        bike.setName(request.getName());
+        bike.setBrand(request.getName());
+        bike.setYear(request.getYear());
+        bike.setMachineCapacity(request.getMachineCapacity());
+        bike.setTransmissionType(request.getTransmissionType());
+        bike.setWeekdayPricePerDay(request.getWeekdayPricePerDay());
+        bike.setWeekendPricePerDay(request.getWeekendPricePerDay());
 
         bikeRepository.save(bike);
         return mapToBikeResponse(bike);
@@ -270,24 +249,11 @@ public class BikeServiceImpl implements BikeService {
         bikeRepository.delete(bike);
     }
 
-    private Bike mapToBike(BikeRequest request) {
-        return Bike.builder()
-                .name(request.getName())
-                .photoURL(request.getPhotoURL())
-                .brand(request.getBrand())
-                .plateNumber(request.getPlateNumber())
-                .year(request.getYear())
-                .machineCapacity(request.getMachineCapacity())
-                .transmissionType(request.getTransmissionType())
-                .weekdayPricePerDay(request.getWeekdayPricePerDay())
-                .weekendPricePerDay(request.getWeekendPricePerDay())
-                .build();
-    }
-
     private BikeResponse mapToBikeResponse(Bike bike) {
         return BikeResponse.builder()
                 .bikeID(bike.getId())
                 .name(bike.getName())
+                .plateNumber(bike.getPlateNumber())
                 .year(bike.getYear())
                 .transmissionType(bike.getTransmissionType())
                 .machineCapacity(bike.getMachineCapacity())

@@ -14,19 +14,19 @@ public interface UserService {
 
     PagedResponse<UserResponse> getAllUsers(Pageable pageable);
 
-    UserResponse getUserById(String userId);
+    UserResponse getUserByProp(String userProp);
 
     void updateUserStatus(String userId, boolean isEnabled);
 
     UserResponse getCustomerProfile(String userId);
 
-    PartnerDetailResponse getPartnerProfile(String userId);
+    PartnerDetailResponse getPartnerProfile();
 
     PagedResponse<AdminPartnerResponse> getAllPartners(Pageable pageable);
 
-    AdminPartnerResponse getPartnerById(String partnerId);
+    AdminPartnerResponse getPartnerByProp(String partnerProp);
 
-    void updateProfile(String firstName, String lastName, String username, String phoneNumber, MultipartFile file);
+    void updateProfile(String firstName, String lastName, String phoneNumber, MultipartFile file);
 
     void verifyPartner(String partnerId, boolean isVerified);
 

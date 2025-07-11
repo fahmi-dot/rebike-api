@@ -88,9 +88,9 @@ public class AdminController {
                 response);
     }
 
-    @GetMapping("/users/{userId}")
-    public ResponseEntity<?> getUserById(@PathVariable String userId) {
-        UserResponse response = userService.getUserById(userId);
+    @GetMapping("/users/{userProp}")
+    public ResponseEntity<?> getUserById(@PathVariable String userProp) {
+        UserResponse response = userService.getUserByProp(userProp);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "User details retrieved successfully.",
@@ -113,7 +113,7 @@ public class AdminController {
     @GetMapping("/partners")
     public ResponseEntity<?> getAllPartners(@RequestParam(required = false, defaultValue = "0") int page,
                                             @RequestParam(required = false, defaultValue = "10") int size,
-                                            @RequestParam(required = false, defaultValue = "firstName") String sortBy,
+                                            @RequestParam(required = false, defaultValue = "createdAt") String sortBy,
                                             @RequestParam(required = false, defaultValue = "asc") String sortDirection) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection.equalsIgnoreCase("asc") ?
                 Sort.Direction.ASC : Sort.Direction.DESC, sortBy));
@@ -125,9 +125,9 @@ public class AdminController {
                 response);
     }
 
-    @GetMapping("/partners/{partnerId}")
-    public ResponseEntity<?> getPartnerById(@PathVariable String partnerId) {
-        AdminPartnerResponse response = userService.getPartnerById(partnerId);
+    @GetMapping("/partners/{partnerProp}")
+    public ResponseEntity<?> getPartnerById(@PathVariable String partnerProp) {
+        AdminPartnerResponse response = userService.getPartnerByProp(partnerProp);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Partner details retrieved successfully.",

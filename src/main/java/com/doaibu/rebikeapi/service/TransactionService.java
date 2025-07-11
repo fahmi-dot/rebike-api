@@ -12,6 +12,7 @@ public interface TransactionService {
     BookingResponse createBooking(TransactionRequest request);
 
     PagedResponse<TransactionDetailResponse> getAllTransactions(Pageable pageable);
+
     PagedResponse<TransactionResponse> getTransactionHistory(Pageable pageable);
 
     TransactionDetailResponse getTransactionDetails(String transactionId);
@@ -21,7 +22,9 @@ public interface TransactionService {
     void verifyPayment(String transactionId, boolean isValid, String reason);
 
     void processSuccessfulPayment(String transactionId);
+
     void processFailedOrCancelledPayment(String transactionId);
+
     void updateBookingStatusByPartner(String transactionId, BookingStatus status);
 
     FinancialSummaryResponse getFinancialSummaryForPartner();

@@ -37,6 +37,16 @@ public class CustomerController {
                 response);
     }
 
+    @PatchMapping("transactions/{transactionId}/cancel")
+    public ResponseEntity<?> cancelBooking(@PathVariable String transactionId) {
+        transactionService.processFailedOrCancelledPayment(transactionId);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Booking cancelled successfully",
+                null
+        );
+    }
+
     @GetMapping("/transactions")
     public ResponseEntity<?> getTransactionHistory(Pageable pageable) {
         PagedResponse<TransactionResponse> response = transactionService.getTransactionHistory(pageable);

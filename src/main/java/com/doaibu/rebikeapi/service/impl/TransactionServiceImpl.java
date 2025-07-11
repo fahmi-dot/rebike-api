@@ -88,7 +88,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Transaction not found for failed payment processing. ID: " + transactionId));
 
         if (transaction.getBookingStatus() != BookingStatus.PENDING) {
-            return;
+            throw new CustomException.BadRequestException("Only pending transactions can be cancelled.");
         }
 
         transaction.setBookingStatus(BookingStatus.CANCELLED);
@@ -431,11 +431,9 @@ public class TransactionServiceImpl implements TransactionService {
 
     private TransactionResponse mapToTransactionResponse(Transaction transaction) {
         Payment payment = transaction.getPayment();
-
-        String redirectUrl = (payment != null) ? payment.getSnapUrl() : null;
-
         return TransactionResponse.builder()
                 .transactionID(transaction.getId())
+                .bookingDate(transaction.getBookingDate())
                 .startDate(transaction.getStartDate())
                 .endDate(transaction.getEndDate())
                 .baseCost(transaction.getBaseCost())
@@ -443,20 +441,23 @@ public class TransactionServiceImpl implements TransactionService {
                 .totalCost(transaction.getTotalCost())
                 .paymentStatus(transaction.getPaymentStatus())
                 .bookingStatus(transaction.getBookingStatus())
-                .redirectUrl(redirectUrl)
+                .redirectUrl(payment.getSnapUrl())
                 .build();
     }
 
     private TransactionDetailResponse mapToTransactionDetailedResponse(Transaction transaction) {
         return TransactionDetailResponse.builder()
                 .transactionID(transaction.getId())
+                .bookingDate(transaction.getBookingDate())
                 .startDate(transaction.getStartDate())
                 .endDate(transaction.getEndDate())
                 .baseCost(transaction.getBaseCost())
+                .additionalCost(transaction.getAdditionalCosts())
                 .totalCost(transaction.getTotalCost())
                 .paymentStatus(transaction.getPaymentStatus())
                 .bookingStatus(transaction.getBookingStatus())
                 .bike(mapToBikeResponse(transaction.getBike()))
+                .partner(mapToPartnerDetailResponse(transaction.getBike().getPartner().getPartnerDetail()))
                 .customer(mapToUserResponse(transaction.getCustomer()))
                 .pickupPoint(mapToPickupPointResponse(transaction))
                 .currentServerTime(LocalDateTime.now())
@@ -466,9 +467,14 @@ public class TransactionServiceImpl implements TransactionService {
     private BikeResponse mapToBikeResponse(Bike bike) {
         return BikeResponse.builder()
                 .bikeID(bike.getId())
+                .photoURL(bike.getPhotoURL())
+                .plateNumber(bike.getPlateNumber())
                 .name(bike.getName())
                 .brand(bike.getBrand())
+                .transmissionType(bike.getTransmissionType())
+                .machineCapacity(bike.getMachineCapacity())
                 .weekdayPricePerDay(bike.getWeekdayPricePerDay())
+                .weekendPricePerDay(bike.getWeekendPricePerDay())
                 .build();
     }
 
@@ -477,8 +483,32 @@ public class TransactionServiceImpl implements TransactionService {
                 .userID(user.getId())
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
+                .username(user.getUsername())
                 .email(user.getEmail())
                 .phoneNumber(user.getPhoneNumber())
+                .photoUrl(user.getPhotoUrl())
+                .build();
+    }
+
+    private PartnerDetailResponse mapToPartnerDetailResponse(Partner partner) {
+        return PartnerDetailResponse.builder()
+                .partnerId(partner.getId())
+                .firstName(partner.getUser().getFirstName())
+                .lastName(partner.getUser().getLastName())
+                .username(partner.getUser().getUsername())
+                .email(partner.getUser().getEmail())
+                .phoneNumber(partner.getUser().getPhoneNumber())
+                .photoUrl(partner.getUser().getPhotoUrl())
+                .location(
+                        PartnerDetailResponse.LocationResponse.builder()
+                                .locationName(partner.getLocationName())
+                                .latitude(partner.getLocation().getY())
+                                .longitude(partner.getLocation().getX())
+                                .build()
+                )
+                .bankName(partner.getBankName())
+                .bankAccountName(partner.getBankAccountName())
+                .bankAccountNumber(partner.getBankAccountNumber())
                 .build();
     }
 
@@ -488,6 +518,7 @@ public class TransactionServiceImpl implements TransactionService {
             return null;
         }
         return PickupPointResponse.builder()
+                .pickupPointID(transaction.getBike().getPartner().getPartnerDetail().getId())
                 .locationName(transaction.getBike().getPartner().getPartnerDetail().getLocationName())
                 .address(transaction.getPickupLocationAddress())
                 .latitude(locationPoint.getY())
