@@ -105,6 +105,8 @@ public class PickupPointServiceImpl implements PickupPointService {
                 .pickupPointID(pickupPoint.getId())
                 .locationName(pickupPoint.getLocationName())
                 .address(pickupPoint.getAddress())
+                .latitude(pickupPoint.getLocation().getY())
+                .longitude(pickupPoint.getLocation().getX())
                 .build();
     }
 }

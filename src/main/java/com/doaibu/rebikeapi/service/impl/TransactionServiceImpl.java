@@ -169,6 +169,7 @@ public class TransactionServiceImpl implements TransactionService {
             Transaction transaction = Transaction.builder()
                     .bike(bike)
                     .customer(customer)
+                    .bookingDate(LocalDateTime.now())
                     .startDate(request.getStartDate())
                     .endDate(request.getEndDate())
                     .pickupLocationPoint(pickupPoint)
