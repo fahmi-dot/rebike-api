@@ -5,10 +5,8 @@ import com.doaibu.rebikeapi.constant.PayoutStatus;
 import com.doaibu.rebikeapi.dto.request.PayoutRequest;
 import com.doaibu.rebikeapi.dto.request.ProcessPayoutRequest;
 import com.doaibu.rebikeapi.dto.response.PayoutResponse;
-import com.doaibu.rebikeapi.entity.Partner;
-import com.doaibu.rebikeapi.entity.Payout;
-import com.doaibu.rebikeapi.entity.Transaction;
-import com.doaibu.rebikeapi.entity.User;
+import com.doaibu.rebikeapi.dto.response.WithdrawableBalanceResponse;
+import com.doaibu.rebikeapi.entity.*;
 import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.PayoutRepository;
 import com.doaibu.rebikeapi.repository.SystemConfigurationRepository;
@@ -56,49 +54,69 @@ public class PayoutServiceImpl implements PayoutService {
     }
 
     @Override
-    @Transactional
-    public PayoutResponse requestPayout(PayoutRequest request) {
+    public WithdrawableBalanceResponse getWithdrawableBalance() {
         User partnerUser = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
-        Partner partnerDetails = partnerUser.getPartnerDetail();
 
-        if (!partnerDetails.isVerified()) {
-            throw new CustomException.AuthorizationException("Akun Anda harus terverifikasi untuk dapat mengajukan pencairan dana.");
-        }
-
-        if (partnerDetails.getBankName() == null || partnerDetails.getBankAccountNumber() == null) {
-            throw new CustomException.BadRequestException("Bank information is incomplete. Please complete it in your profile.");
-        }
-
-        BigDecimal platformFeePercentage = new BigDecimal(
-                systemConfigRepository.findById("platform_fee_percentage")
-                        .orElseThrow(() -> new IllegalStateException("Platform fee not configured."))
-                        .getConfigValue()
-        );
-
+        // 1. Hitung total pendapatan dari transaksi yang selesai
         BigDecimal totalRevenue = transactionRepository.findAllByBike_Partner(partnerUser).stream()
                 .filter(t -> t.getBookingStatus() == BookingStatus.COMPLETED)
                 .map(Transaction::getTotalCost)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // 2. Ambil persentase biaya platform
+        BigDecimal platformFeePercentage = new BigDecimal(
+                systemConfigRepository.findById("platform_fee_percentage")
+                        .orElse(new SystemConfiguration("platform_fee_percentage", "0.10")) // Default 10% jika tidak ada
+                        .getConfigValue()
+        );
+
+        // 3. Hitung pendapatan bersih
         BigDecimal totalFee = totalRevenue.multiply(platformFeePercentage);
         BigDecimal netRevenue = totalRevenue.subtract(totalFee);
 
+        // 4. Hitung total yang sudah ditarik atau sedang diproses
         List<Payout> partnerPayouts = payoutRepository.findByPartnerOrderByRequestedAtDesc(partnerUser);
-
         BigDecimal totalPaidOut = partnerPayouts.stream()
                 .filter(p -> p.getStatus() == PayoutStatus.APPROVED)
                 .map(Payout::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-
         BigDecimal totalPendingOrProcessing = partnerPayouts.stream()
                 .filter(p -> p.getStatus() == PayoutStatus.PENDING || p.getStatus() == PayoutStatus.PROCESSING)
                 .map(Payout::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        // 5. Hitung saldo yang bisa ditarik
         BigDecimal availableBalance = netRevenue.subtract(totalPaidOut).subtract(totalPendingOrProcessing);
 
-        if (request.getAmount().compareTo(availableBalance) > 0) {
-            throw new CustomException.BadRequestException("The withdrawal amount exceeds the available balance. Balance is IDR " + availableBalance);
+        return WithdrawableBalanceResponse.builder()
+                .totalRevenue(totalRevenue)
+                .platformFee(totalFee)
+                .netRevenue(netRevenue)
+                .totalWithdrawn(totalPaidOut)
+                .pendingWithdrawal(totalPendingOrProcessing)
+                .withdrawableAmount(availableBalance)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public PayoutResponse requestPayout(PayoutRequest request) {
+        User partnerUser = userRepository.findByUsername(tokenHolder.getUsername())
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
+
+        Partner partnerDetails = partnerUser.getPartnerDetail();
+        if (partnerDetails == null || !partnerDetails.isVerified()) {
+            throw new CustomException.AuthorizationException("Your partner account must be verified to request a payout.");
+        }
+        if (partnerDetails.getBankName() == null || partnerDetails.getBankAccountNumber() == null) {
+            throw new CustomException.BadRequestException("Bank information is incomplete. Please complete it in your profile.");
+        }
+
+        WithdrawableBalanceResponse balance = getWithdrawableBalance();
+
+        if (request.getAmount().compareTo(balance.getWithdrawableAmount()) > 0) {
+            throw new CustomException.BadRequestException("The withdrawal amount exceeds the available balance. Balance is IDR " + balance.getWithdrawableAmount());
         }
 
         if (request.getAmount().compareTo(minPayoutAmount) < 0) {

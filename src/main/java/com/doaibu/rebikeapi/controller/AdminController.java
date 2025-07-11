@@ -1,10 +1,7 @@
 package com.doaibu.rebikeapi.controller;
 
 import com.doaibu.rebikeapi.constant.Endpoint;
-import com.doaibu.rebikeapi.dto.request.PickupPointRequest;
-import com.doaibu.rebikeapi.dto.request.ProcessPayoutRequest;
-import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
-import com.doaibu.rebikeapi.dto.request.VerifyPaymentRequest;
+import com.doaibu.rebikeapi.dto.request.*;
 import com.doaibu.rebikeapi.dto.response.*;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.exception.CustomException;
@@ -12,7 +9,6 @@ import com.doaibu.rebikeapi.service.*;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import com.doaibu.rebikeapi.dto.request.UsagePolicyRequest;
 import com.doaibu.rebikeapi.dto.response.UsagePolicyResponse;
 import com.doaibu.rebikeapi.service.UsagePolicyService;
 
@@ -40,6 +36,7 @@ public class AdminController {
     private final BusinessInsightService businessInsightService;
     private final AuthService authService;
     private final UsagePolicyService usagePolicyService;
+    private final PlatformFinanceService platformFinanceService;
 
     @GetMapping("/usage-policies")
     public ResponseEntity<?> getAllUsagePolicies() {
@@ -258,5 +255,23 @@ public class AdminController {
                 HttpStatus.OK,
                 "Business recommendations retrieved successfully.",
                 response);
+    }
+
+    @GetMapping("/platform-finance/balance")
+    public ResponseEntity<?> getPlatformBalance() {
+        PlatformBalanceResponse response = platformFinanceService.getPlatformBalance();
+        return ResponseUtil.response(HttpStatus.OK, "Platform financial balance retrieved successfully", response);
+    }
+
+    @PostMapping("/platform-finance/withdraw")
+    public ResponseEntity<?> withdrawPlatformEarnings(@RequestBody PlatformPayoutRequest request) {
+        PlatformPayoutResponse response = platformFinanceService.performPlatformPayout(request);
+        return ResponseUtil.response(HttpStatus.CREATED, "Platform payout recorded successfully", response);
+    }
+
+    @GetMapping("/platform-finance/history")
+    public ResponseEntity<?> getPlatformPayoutHistory() {
+        List<PlatformPayoutResponse> response = platformFinanceService.getPlatformPayoutHistory();
+        return ResponseUtil.response(HttpStatus.OK, "Platform payout history retrieved successfully", response);
     }
 }

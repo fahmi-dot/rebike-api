@@ -88,9 +88,20 @@ public class PartnerController {
                 response);
     }
 
-    @PutMapping("/bikes/{bikeId}")
-    public ResponseEntity<?> updateBike(@PathVariable String bikeId, @RequestBody BikeRequest bikeRequest) {
-        BikeResponse bikeResponse = bikeService.updateBike(bikeId, bikeRequest);
+    @PutMapping(value = "/bikes/{bikeId}", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    public ResponseEntity<?> updateBike(
+            @PathVariable String bikeId,
+            @RequestParam("name") String name,
+            @RequestParam("plateNumber") String plateNumber,
+            @RequestParam("brand") String brand,
+            @RequestParam("year") int year,
+            @RequestParam("machineCapacity") String machineCapacity,
+            @RequestParam("transmissionType") String transmissionType,
+            @RequestParam("weekdayPricePerDay") BigDecimal weekdayPricePerDay,
+            @RequestParam("weekendPricePerDay") BigDecimal weekendPricePerDay,
+            @RequestPart(value = "file", required = false) MultipartFile file) {
+
+        BikeResponse bikeResponse = bikeService.updateBike(bikeId, name, plateNumber, brand, year, machineCapacity, transmissionType, weekdayPricePerDay, weekendPricePerDay, file);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Bike updated successfully",
@@ -248,6 +259,15 @@ public class PartnerController {
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Partner's pickup points retrieved successfully",
+                response);
+    }
+
+    @GetMapping("/payouts/balance")
+    public ResponseEntity<?> getWithdrawableBalance() {
+        WithdrawableBalanceResponse response = payoutService.getWithdrawableBalance();
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Withdrawable balance retrieved successfully",
                 response);
     }
 }

@@ -1,0 +1,16 @@
+package com.doaibu.rebikeapi.dto.response;
+
+import lombok.Builder;
+import lombok.Data;
+import java.math.BigDecimal;
+
+@Data
+@Builder
+public class WithdrawableBalanceResponse {
+    private BigDecimal totalRevenue;
+    private BigDecimal platformFee;
+    private BigDecimal netRevenue;
+    private BigDecimal totalWithdrawn;
+    private BigDecimal pendingWithdrawal;
+    private BigDecimal withdrawableAmount;
+}

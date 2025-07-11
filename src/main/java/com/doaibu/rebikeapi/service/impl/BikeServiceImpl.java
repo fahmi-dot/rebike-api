@@ -204,7 +204,7 @@ public class BikeServiceImpl implements BikeService {
 
     @Override
     @Transactional
-    public BikeResponse updateBike(String id, BikeRequest request) {
+    public BikeResponse updateBike(String id, String name, String plateNumber, String brand, int year, String machineCapacity, String transmissionType, BigDecimal weekdayPricePerDay, BigDecimal weekendPricePerDay, MultipartFile file) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
 
@@ -215,15 +215,33 @@ public class BikeServiceImpl implements BikeService {
             throw new CustomException.AuthorizationException("You are not authorized to modify this bike.");
         }
 
-        bike.setName(request.getName());
-        bike.setPhotoURL(request.getPhotoURL());
-        bike.setBrand(request.getBrand());
-        bike.setPlateNumber(request.getPlateNumber());
-        bike.setYear(request.getYear());
-        bike.setMachineCapacity(request.getMachineCapacity());
-        bike.setTransmissionType(request.getTransmissionType());
-        bike.setWeekdayPricePerDay(request.getWeekdayPricePerDay());
-        bike.setWeekendPricePerDay(request.getWeekendPricePerDay());
+        if (file != null && !file.isEmpty()) {
+            if (file.getSize() > maxSize) {
+                throw new CustomException.BadRequestException("File size exceeds 5MB limit.");
+            }
+            String fileName = file.getOriginalFilename();
+            if (fileName == null || (!fileName.endsWith(".jpg") && !fileName.endsWith(".jpeg") && !fileName.endsWith(".png"))) {
+                throw new CustomException.BadRequestException("Only JPG/PNG files are allowed.");
+            }
+            String newUrl = cloudinaryService.uploadFile(file, "bikes");
+            bike.setPhotoURL(newUrl);
+        }
+
+        if (!plateNumber.equalsIgnoreCase(bike.getPlateNumber())) {
+            bikeRepository.findByPlateNumber(plateNumber).ifPresent(existingBike -> {
+                throw new CustomException.ConflictException("New plate number '" + plateNumber + "' is already registered to another bike.");
+            });
+            bike.setPlateNumber(plateNumber);
+        }
+
+        bike.setName(name);
+        bike.setBrand(brand);
+        bike.setYear(year);
+        bike.setMachineCapacity(machineCapacity);
+        bike.setTransmissionType(transmissionType);
+        bike.setWeekdayPricePerDay(weekdayPricePerDay);
+        bike.setWeekendPricePerDay(weekendPricePerDay);
+
         bikeRepository.save(bike);
         return mapToBikeResponse(bike);
     }

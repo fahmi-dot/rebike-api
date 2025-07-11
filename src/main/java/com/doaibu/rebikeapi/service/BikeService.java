@@ -24,7 +24,7 @@ public interface BikeService {
 
     BikeDetailResponse getBikeById(String id);
 
-    BikeResponse updateBike(String id, BikeRequest request);
+    BikeResponse updateBike(String id, String name, String plateNumber, String brand, int year, String machineCapacity, String transmissionType, BigDecimal weekdayPricePerDay, BigDecimal weekendPricePerDay, MultipartFile file);
 
     BikeResponse updateBikeStatus(String bikeId, BikeStatus status);
 
