@@ -431,6 +431,9 @@ public class TransactionServiceImpl implements TransactionService {
 
     private TransactionResponse mapToTransactionResponse(Transaction transaction) {
         Payment payment = transaction.getPayment();
+
+        String redirectUrl = (payment != null) ? payment.getSnapUrl() : null;
+
         return TransactionResponse.builder()
                 .transactionID(transaction.getId())
                 .startDate(transaction.getStartDate())
@@ -440,7 +443,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .totalCost(transaction.getTotalCost())
                 .paymentStatus(transaction.getPaymentStatus())
                 .bookingStatus(transaction.getBookingStatus())
-                .redirectUrl(payment.getSnapUrl())
+                .redirectUrl(redirectUrl)
                 .build();
     }
 
