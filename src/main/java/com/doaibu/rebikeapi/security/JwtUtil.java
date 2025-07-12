@@ -23,6 +23,7 @@ public class JwtUtil {
     public String generateToken(User user) {
         return JWT.create()
                 .withSubject(user.getUsername())
+                .withClaim("userId", user.getId())
                 .withClaim("roles", user.getAuthorities().stream().map(GrantedAuthority::getAuthority).collect(Collectors.toList()))
                 .withClaim("firstName", user.getFirstName())
                 .withClaim("lastName", user.getLastName())

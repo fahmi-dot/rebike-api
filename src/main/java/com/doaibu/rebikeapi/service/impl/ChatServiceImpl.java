@@ -27,13 +27,6 @@ public class ChatServiceImpl implements ChatService {
         User recipient = userRepository.findById(message.getRecipient().getId())
                 .orElseThrow(() -> new RuntimeException("Recipient not found"));
 
-        if (sender.hasRole("CUSTOMER") && recipient.hasRole("CUSTOMER")) {
-            throw new RuntimeException("Customer cannot chat with another customer");
-        }
-        if (sender.hasRole("PARTNER") && recipient.hasRole("PARTNER")) {
-            throw new RuntimeException("Partner cannot chat with another partner");
-        }
-
         message.setId(UUID.randomUUID().toString());
         message.setSender(sender);
         message.setRecipient(recipient);
