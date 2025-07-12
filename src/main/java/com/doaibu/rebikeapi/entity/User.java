@@ -80,6 +80,9 @@ public class User implements UserDetails {
     @Column(name = "fcm_token")
     private String fcmToken;
 
+    @Column(name = "expo_push_token")
+    private String expoPushToken;
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "trx_user_role", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles;

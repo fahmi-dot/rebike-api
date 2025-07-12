@@ -14,5 +14,4 @@ public class ChatMessageResponse {
     private String recipientId;
     private String content;
     private LocalDateTime timestamp;
-    private ChatMessage.MessageType type;
 }

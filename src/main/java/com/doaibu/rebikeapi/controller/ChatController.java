@@ -1,41 +1,37 @@
 package com.doaibu.rebikeapi.controller;
 
-import com.doaibu.rebikeapi.dto.response.ChatMessageResponse;
+import com.doaibu.rebikeapi.entity.ChatMessage;
 import com.doaibu.rebikeapi.service.ChatService;
-import com.doaibu.rebikeapi.service.CloudinaryService;
-import com.doaibu.rebikeapi.util.ResponseUtil;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
+import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import java.util.Map;
 
-@Controller
-@RequiredArgsConstructor
+@RestController
+@RequestMapping("/chat")
 public class ChatController {
 
-    private final CloudinaryService cloudinaryService;
-    private final ChatService chatService;
+    @Autowired
+    private ChatService chatService;
 
-    @PostMapping("/api/chat/upload-image")
-    public ResponseEntity<Map<String, String>> uploadImage(@RequestParam("file") MultipartFile file) {
-        String fileUrl = cloudinaryService.uploadFile(file, "chat_images");
-        Map<String, String> response = Map.of("url", fileUrl);
-        return ResponseEntity.ok(response);
+    @Autowired
+    private SimpMessagingTemplate messagingTemplate;
+
+    @MessageMapping("/chat.send")
+    public void sendMessage(ChatMessage message) {
+        ChatMessage saved = chatService.save(message);
+        String recipientId = saved.getRecipient().getId();
+        String senderId = saved.getSender().getId();
+
+        messagingTemplate.convertAndSend("/topic/messages/" + recipientId, saved);
+        messagingTemplate.convertAndSend("/topic/messages/" + senderId, saved);
     }
 
-    @GetMapping("/api/chat/history/{recipientId}")
-    @ResponseBody
-    public ResponseEntity<?> getChatHistory(@PathVariable String recipientId) {
-        List<ChatMessageResponse> response = chatService.getChatHistory(recipientId);
-        return ResponseUtil.response(
-                HttpStatus.OK,
-                "Chat history retrieved successfully",
-                response
-        );
+    @GetMapping("/{user1}/{user2}")
+    public ResponseEntity<List<ChatMessage>> getMessages(@PathVariable String user1, @PathVariable String user2) {
+        return ResponseEntity.ok(chatService.getChat(user1, user2));
     }
 }

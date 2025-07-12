@@ -9,6 +9,7 @@ import com.doaibu.rebikeapi.dto.response.PartnerDetailResponse;
 import com.doaibu.rebikeapi.dto.response.UserResponse;
 import com.doaibu.rebikeapi.entity.User;
 import com.doaibu.rebikeapi.exception.CustomException;
+import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.service.UserService;
 import com.doaibu.rebikeapi.util.ResponseUtil;
 import com.doaibu.rebikeapi.util.TokenHolder;
@@ -22,6 +23,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -32,6 +34,7 @@ public class UserController {
 
     private final UserService userService;
     private final TokenHolder tokenHolder;
+    private final UserRepository userRepository;
 
     @PatchMapping("/password")
     public ResponseEntity<?> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
@@ -60,4 +63,14 @@ public class UserController {
         userService.updateFcmToken(request);
         return ResponseEntity.ok().build();
     }
+
+    @PutMapping("/{id}/expo-token")
+    public ResponseEntity<String> updateExpoToken(@PathVariable String id, @RequestBody Map<String, String> body) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        user.setExpoPushToken(body.get("token"));
+        userRepository.save(user);
+        return ResponseEntity.ok("Expo push token updated");
+    }
+
 }

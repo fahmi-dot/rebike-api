@@ -10,11 +10,6 @@ import java.util.List;
 
 @Repository
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, String> {
-
-    @Query("SELECT cm FROM ChatMessage cm WHERE " +
-            "(cm.sender.id = :userA_id AND cm.recipient.id = :userB_id) OR " +
-            "(cm.sender.id = :userB_id AND cm.recipient.id = :userA_id) " +
-            "ORDER BY cm.timestamp ASC")
-    List<ChatMessage> findConversationBetweenUsers(@Param("userA_id") String userA_id,
-                                                   @Param("userB_id") String userB_id);
+    @Query("SELECT c FROM ChatMessage c WHERE (c.sender.id = :user1 AND c.recipient.id = :user2) OR (c.sender.id = :user2 AND c.recipient.id = :user1)")
+    List<ChatMessage> findChatBetweenUsers(@Param("user1") String user1, @Param("user2") String user2);
 }
