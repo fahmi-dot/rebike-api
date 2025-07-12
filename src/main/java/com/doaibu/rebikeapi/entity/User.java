@@ -136,4 +136,10 @@ public class User implements UserDetails {
     public final int hashCode() {
         return Objects.hash(id);
     }
+
+    public boolean hasRole(String roleName) {
+        return roles.stream()
+                .anyMatch(role -> role.getName().name().equalsIgnoreCase(roleName));
+    }
+
 }
