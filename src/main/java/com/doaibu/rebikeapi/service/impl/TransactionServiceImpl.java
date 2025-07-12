@@ -274,6 +274,25 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
+    public PagedResponse<TransactionDetailResponse> getTransactionDetailsByPartnerId(String partnerId, Pageable pageable) {
+        User partner = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+
+        Page<Transaction> transactionPage = transactionRepository.findByBike_Partner(partner, pageable);
+
+        List<TransactionDetailResponse> transactionResponses = transactionPage.getContent().stream()
+                .map(this::mapToTransactionDetailedResponse)
+                .collect(Collectors.toList());
+
+        return PagedResponse.<TransactionDetailResponse>builder()
+                .data(transactionResponses)
+                .page(transactionPage.getNumber())
+                .size(transactionPage.getSize())
+                .totalElements(transactionPage.getTotalElements())
+                .totalPages(transactionPage.getTotalPages())
+                .build();
+    }
+
+    @Override
     public PagedResponse<TransactionDetailResponse> getTransactionsForPartner(Pageable pageable) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
@@ -431,7 +450,7 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     private TransactionResponse mapToTransactionResponse(Transaction transaction) {
-        Payment payment = transaction.getPayment();
+        String redirectUrl = (transaction.getPayment() != null) ? transaction.getPayment().getSnapUrl() : null;
         return TransactionResponse.builder()
                 .transactionID(transaction.getId())
                 .bookingDate(transaction.getBookingDate())
@@ -442,7 +461,8 @@ public class TransactionServiceImpl implements TransactionService {
                 .totalCost(transaction.getTotalCost())
                 .paymentStatus(transaction.getPaymentStatus())
                 .bookingStatus(transaction.getBookingStatus())
-                .redirectUrl(payment.getSnapUrl())
+                .redirectUrl(redirectUrl)
+                .bikePictureURL(transaction.getBike().getPhotoURL())
                 .build();
     }
 
@@ -476,6 +496,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .machineCapacity(bike.getMachineCapacity())
                 .weekdayPricePerDay(bike.getWeekdayPricePerDay())
                 .weekendPricePerDay(bike.getWeekendPricePerDay())
+                .status(bike.getStatus())
                 .build();
     }
 

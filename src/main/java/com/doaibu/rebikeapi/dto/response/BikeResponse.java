@@ -1,5 +1,6 @@
 package com.doaibu.rebikeapi.dto.response;
 
+import com.doaibu.rebikeapi.constant.BikeStatus;
 import lombok.Builder;
 import lombok.Data;
 
@@ -18,4 +19,5 @@ public class BikeResponse {
     private String machineCapacity;
     private BigDecimal weekdayPricePerDay;
     private BigDecimal weekendPricePerDay;
+    private BikeStatus status;
 }

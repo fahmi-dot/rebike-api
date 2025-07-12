@@ -109,7 +109,6 @@ public class PartnerController {
     @DeleteMapping("/bikes/{bikeId}")
     public ResponseEntity<?> deleteBike(@PathVariable String bikeId) {
         bikeService.deleteBike(bikeId);
-
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Bike deleted successfully",
@@ -150,6 +149,16 @@ public class PartnerController {
                 HttpStatus.OK,
                 "Partner transaction details retrieved successfully",
                 response);
+    }
+
+    @PatchMapping("transactions/{transactionId}/cancel")
+    public ResponseEntity<?> cancelBooking(@PathVariable String transactionId) {
+        transactionService.processFailedOrCancelledPayment(transactionId);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Booking cancelled successfully",
+                null
+        );
     }
 
     @PostMapping("/transactions/{transactionId}/status")

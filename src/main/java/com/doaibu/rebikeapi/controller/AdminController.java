@@ -175,6 +175,22 @@ public class AdminController {
                 response);
     }
 
+    @GetMapping("/transactions/partner/{partnerId}")
+    public ResponseEntity<?> getTransactionByPartnerId(@RequestParam(required = false, defaultValue = "0") int page,
+                                                       @RequestParam(required = false, defaultValue = "10") int size,
+                                                       @RequestParam(required = false, defaultValue = "createdAt") String sortBy,
+                                                       @RequestParam(required = false, defaultValue = "asc") String sortDirection,
+                                                       @PathVariable String partnerId) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection.equalsIgnoreCase("asc") ?
+                Sort.Direction.ASC : Sort.Direction.DESC, sortBy));
+
+        PagedResponse<TransactionDetailResponse> response = transactionService.getTransactionDetailsByPartnerId(partnerId, pageable);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Transaction details retrieved successfully.",
+                response);
+    }
+
     @PostMapping("/transactions/{transactionId}/verify-payment")
     public ResponseEntity<?> verifyPayment(@PathVariable String transactionId,
                                            @RequestBody VerifyPaymentRequest request) {

@@ -17,6 +17,8 @@ public interface TransactionService {
 
     TransactionDetailResponse getTransactionDetails(String transactionId);
 
+    PagedResponse<TransactionDetailResponse> getTransactionDetailsByPartnerId(String partnerId, Pageable pageable);
+
     PagedResponse<TransactionDetailResponse> getTransactionsForPartner(Pageable pageable);
 
     void verifyPayment(String transactionId, boolean isValid, String reason);

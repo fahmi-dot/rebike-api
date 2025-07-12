@@ -246,6 +246,7 @@ public class BikeServiceImpl implements BikeService {
     public void deleteBike(String id) {
         Bike bike = bikeRepository.findById(id)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
+
         bikeRepository.delete(bike);
     }
 
@@ -261,6 +262,7 @@ public class BikeServiceImpl implements BikeService {
                 .brand(bike.getBrand())
                 .weekdayPricePerDay(bike.getWeekdayPricePerDay())
                 .weekendPricePerDay(bike.getWeekendPricePerDay())
+                .status(bike.getStatus())
                 .build();
     }
 
