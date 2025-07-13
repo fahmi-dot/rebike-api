@@ -154,11 +154,11 @@ public class AuthServiceImpl implements AuthService {
             Partner partner = Partner.builder()
                     .user(user)
                     .isVerified(false)
-                    .locationName(request.getLocationName())
-                    .bankAccountName(request.getBankAccountName())
-                    .bankAccountNumber(request.getBankAccountNumber())
-                    .bankName(request.getBankName())
-                    .location(createPoint(request.getLatitude(), request.getLongitude()))
+                    .locationName(null)
+                    .bankAccountName(null)
+                    .bankAccountNumber(null)
+                    .bankName(null)
+                    .location(null)
                     .build();
 
             user.setPartnerDetail(partner);

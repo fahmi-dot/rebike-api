@@ -2,11 +2,10 @@ package com.doaibu.rebikeapi.service.impl;
 
 import com.doaibu.rebikeapi.constant.UserRole;
 import com.doaibu.rebikeapi.dto.request.ChangePasswordRequest;
+import com.doaibu.rebikeapi.dto.request.SuspendUserRequest;
 import com.doaibu.rebikeapi.dto.request.UpdateFcmTokenRequest;
-import com.doaibu.rebikeapi.dto.request.UpdateUserProfileRequest;
 import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
 import com.doaibu.rebikeapi.dto.response.PartnerDetailResponse;
-import com.doaibu.rebikeapi.dto.response.PickupPointResponse;
 import com.doaibu.rebikeapi.dto.response.UserResponse;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.entity.Partner;
@@ -66,14 +65,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse getUserByProp(String userProp) {
         User user = userRepository.findById(userProp)
-                .orElse(
-                        userRepository.findByFirstName(userProp)
-                                .orElse(
-                                        userRepository.findByLastName(userProp)
-                                                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."))
-                                )
-
-                );
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
         return mapToUserResponse(user);
     }
 
@@ -105,6 +97,7 @@ public class UserServiceImpl implements UserService {
                 .email(user.getEmail())
                 .phoneNumber(user.getPhoneNumber())
                 .photoUrl(user.getPhotoUrl())
+                .isNonLocked(user.isAccountNonLocked())
                 .build();
     }
 
@@ -130,12 +123,14 @@ public class UserServiceImpl implements UserService {
                 .email(user.getEmail())
                 .phoneNumber(user.getPhoneNumber())
                 .photoUrl(user.getPhotoUrl())
+                .isNonLocked(user.isAccountNonLocked())
                 .location(
+                        partnerDetails.getLocation() != null ?
                         PartnerDetailResponse.LocationResponse.builder()
                                 .locationName(partnerDetails.getLocationName())
                                 .latitude(partnerDetails.getLocation().getY())
                                 .longitude(partnerDetails.getLocation().getX())
-                                .build()
+                                .build() : null
                 )
                 .bankName(partnerDetails.getBankName())
                 .bankAccountName(partnerDetails.getBankAccountName())
@@ -161,14 +156,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public AdminPartnerResponse getPartnerByProp(String partnerProp) {
         User user = userRepository.findById(partnerProp)
-                .orElse(
-                        userRepository.findByFirstName(partnerProp)
-                                .orElse(
-                                        userRepository.findByLastName(partnerProp)
-                                                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."))
-                                )
-
-                );
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
         if (user.getRoles().stream().noneMatch(role -> role.getName().equals(UserRole.PARTNER))) {
             throw new CustomException.BadRequestException("User is not a partner.");
         }
@@ -195,6 +183,17 @@ public class UserServiceImpl implements UserService {
         user.setFirstName(firstName);
         user.setLastName(lastName);
         user.setPhoneNumber(phoneNumber);
+        userRepository.save(user);
+    }
+
+    @Override
+    @Transactional
+    public void suspendUser(String userId, SuspendUserRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException.ResourceNotFoundException("User not found."));
+
+        user.setSuspendReason( user.isAccountNonLocked() ? request.getReason() : null );
+        user.setAccountNonLocked(!user.isAccountNonLocked());
         userRepository.save(user);
     }
 

@@ -1,5 +1,6 @@
 package com.doaibu.rebikeapi.controller;
 
+import com.doaibu.rebikeapi.constant.BookingStatus;
 import com.doaibu.rebikeapi.constant.Endpoint;
 import com.doaibu.rebikeapi.dto.request.*;
 import com.doaibu.rebikeapi.dto.response.*;
@@ -134,8 +135,15 @@ public class PartnerController {
     }
 
     @GetMapping("/transactions")
-    public ResponseEntity<?> getTransactions(Pageable pageable) {
-        PagedResponse<TransactionDetailResponse> response = transactionService.getTransactionsForPartner(pageable);
+    public ResponseEntity<?> getTransactions(@RequestParam(required = false, defaultValue = "0") int page,
+                                             @RequestParam(required = false, defaultValue = "10") int size,
+                                             @RequestParam(required = false, defaultValue = "createdAt") String sortBy,
+                                             @RequestParam(required = false, defaultValue = "asc") String sortDirection,
+                                             @RequestParam(required = false) BookingStatus status) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection.equalsIgnoreCase("asc") ?
+                Sort.Direction.ASC : Sort.Direction.DESC, sortBy));
+
+        PagedResponse<TransactionDetailResponse> response = transactionService.getTransactionsForPartner(pageable, status);
         return ResponseUtil.response(
                 HttpStatus.OK,
                 "Partner transactions retrieved successfully",

@@ -1,6 +1,7 @@
 package com.doaibu.rebikeapi.repository;
 
 import com.doaibu.rebikeapi.constant.BookingStatus;
+import com.doaibu.rebikeapi.entity.Bike;
 import com.doaibu.rebikeapi.entity.Transaction;
 import com.doaibu.rebikeapi.entity.User;
 import org.springframework.data.domain.Page;
@@ -20,7 +21,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, String
 
     Page<Transaction> findByBike_Partner(User partner, Pageable pageable);
 
-    List<Transaction> findAllByCustomer(User customer);
+    List<Transaction> findAllByBike(Bike bike);
 
     List<Transaction> findAllByBike_Partner(User partner);
 

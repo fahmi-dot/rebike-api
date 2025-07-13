@@ -13,6 +13,7 @@ public class PartnerDetailResponse {
     private String email;
     private String phoneNumber;
     private String photoUrl;
+    private boolean isNonLocked;
     private LocationResponse location;
     private String bankName;
     private String bankAccountName;

@@ -17,6 +17,7 @@ CREATE TABLE mst_user (
                           photo_url VARCHAR(255),
                           created_at TIMESTAMP,
                           updated_at TIMESTAMP,
+                          suspend_reason VARCHAR(255),
                           is_account_non_expired BOOLEAN,
                           is_account_non_locked BOOLEAN,
                           is_credentials_non_expired BOOLEAN,
@@ -45,8 +46,6 @@ CREATE TABLE mst_partner (
 CREATE TABLE mst_usage_policy (
                                   id VARCHAR(255) PRIMARY KEY,
                                   policy_name VARCHAR(255) NOT NULL,
-                                  description TEXT,
-                                  is_permitted BOOLEAN NOT NULL,
                                   partner_id VARCHAR(255) REFERENCES mst_user(id)
 );
 

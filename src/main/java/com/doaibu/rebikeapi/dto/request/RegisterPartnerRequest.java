@@ -26,13 +26,4 @@ public class RegisterPartnerRequest {
 
     @NotBlank(message = "Nomor telepon tidak boleh kosong")
     private String phoneNumber;
-
-    private String locationName;
-    private String bankAccountName;
-    private String bankAccountNumber;
-    private String bankName;
-
-    private Double latitude;
-    private Double longitude;
-
 }

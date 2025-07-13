@@ -166,9 +166,9 @@ public class DataInitializer implements CommandLineRunner {
         roleService.getOrCreate(UserRole.CUSTOMER);
         if (usagePolicyRepository.count() == 0) {
             usagePolicyRepository.saveAll(Arrays.asList(
-                    UsagePolicy.builder().policyName("No Smoking").description("No smoking on the bike").isPermitted(false).build(),
-                    UsagePolicy.builder().policyName("Helmet Required").description("Helmet must be worn at all times").isPermitted(true).build(),
-                    UsagePolicy.builder().policyName("Fuel Full Tank").description("Return with full tank").isPermitted(true).build()
+                    UsagePolicy.builder().policyName("No Smoking").build(),
+                    UsagePolicy.builder().policyName("Helmet Required").build(),
+                    UsagePolicy.builder().policyName("Fuel Full Tank").build()
             ));
         }
 

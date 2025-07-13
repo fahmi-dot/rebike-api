@@ -1,6 +1,7 @@
 package com.doaibu.rebikeapi.service;
 
 import com.doaibu.rebikeapi.dto.request.ChangePasswordRequest;
+import com.doaibu.rebikeapi.dto.request.SuspendUserRequest;
 import com.doaibu.rebikeapi.dto.request.UpdateFcmTokenRequest;
 import com.doaibu.rebikeapi.dto.request.UpdateUserProfileRequest;
 import com.doaibu.rebikeapi.dto.response.AdminPartnerResponse;
@@ -27,6 +28,8 @@ public interface UserService {
     AdminPartnerResponse getPartnerByProp(String partnerProp);
 
     void updateProfile(String firstName, String lastName, String phoneNumber, MultipartFile file);
+
+    void suspendUser(String userId, SuspendUserRequest request);
 
     void verifyPartner(String partnerId, boolean isVerified);
 

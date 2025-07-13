@@ -34,8 +34,6 @@ public class UsagePolicyServiceImpl implements UsagePolicyService {
     public UsagePolicyResponse createUsagePolicy(UsagePolicyRequest request) {
         UsagePolicy usagePolicy = UsagePolicy.builder()
                 .policyName(request.getPolicyName())
-                .description(request.getDescription())
-                .isPermitted(request.getIsPermitted())
                 .build();
         UsagePolicy savedPolicy = usagePolicyRepository.save(usagePolicy);
         return mapToResponse(savedPolicy);
@@ -46,8 +44,6 @@ public class UsagePolicyServiceImpl implements UsagePolicyService {
         UsagePolicy usagePolicy = usagePolicyRepository.findById(policyId)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Usage policy not found with id: " + policyId));
         usagePolicy.setPolicyName(request.getPolicyName());
-        usagePolicy.setDescription(request.getDescription());
-        usagePolicy.setPermitted(request.getIsPermitted());
 
         UsagePolicy updatedPolicy = usagePolicyRepository.save(usagePolicy);
         return mapToResponse(updatedPolicy);
@@ -74,8 +70,6 @@ public class UsagePolicyServiceImpl implements UsagePolicyService {
 
         UsagePolicy usagePolicy = UsagePolicy.builder()
                 .policyName(request.getPolicyName())
-                .description(request.getDescription())
-                .isPermitted(request.getIsPermitted())
                 .partner(partner)
                 .build();
         UsagePolicy savedPolicy = usagePolicyRepository.save(usagePolicy);
@@ -96,8 +90,6 @@ public class UsagePolicyServiceImpl implements UsagePolicyService {
         return UsagePolicyResponse.builder()
                 .id(policy.getId())
                 .policyName(policy.getPolicyName())
-                .description(policy.getDescription())
-                .isPermitted(policy.isPermitted())
                 .build();
     }
 }

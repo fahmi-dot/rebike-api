@@ -134,13 +134,14 @@ public class AdminController {
                 response);
     }
 
-    @PostMapping("/admins")
-    public ResponseEntity<?> registerNewAdmin(@Valid @RequestBody RegisterCustomerRequest request) {
-        RegisterResponse response = authService.registerAdmin(request);
+    @PatchMapping("/users/{userId}/suspend")
+    public ResponseEntity<?> suspendUser(@PathVariable String userId,
+                                               @RequestBody SuspendUserRequest request) {
+        userService.suspendUser(userId, request);
         return ResponseUtil.response(
-                HttpStatus.CREATED,
-                "Admin registered successfully.",
-                response
+                HttpStatus.OK,
+                "User suspended successfully.",
+                null
         );
     }
 

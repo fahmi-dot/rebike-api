@@ -19,7 +19,7 @@ public interface TransactionService {
 
     PagedResponse<TransactionDetailResponse> getTransactionDetailsByPartnerId(String partnerId, Pageable pageable);
 
-    PagedResponse<TransactionDetailResponse> getTransactionsForPartner(Pageable pageable);
+    PagedResponse<TransactionDetailResponse> getTransactionsForPartner(Pageable pageable, BookingStatus status);
 
     void verifyPayment(String transactionId, boolean isValid, String reason);
 

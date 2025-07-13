@@ -92,6 +92,8 @@ public class TransactionServiceImpl implements TransactionService {
         }
 
         transaction.setBookingStatus(BookingStatus.CANCELLED);
+        transaction.setPaymentStatus(PaymentStatus.CANCELLED);
+        transaction.getPayment().setStatus(PaymentStatus.CANCELLED);
         transactionRepository.save(transaction);
     }
 
@@ -293,13 +295,14 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
-    public PagedResponse<TransactionDetailResponse> getTransactionsForPartner(Pageable pageable) {
+    public PagedResponse<TransactionDetailResponse> getTransactionsForPartner(Pageable pageable, BookingStatus status) {
         User partner = userRepository.findByUsername(tokenHolder.getUsername())
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Partner not found."));
 
         Page<Transaction> transactionPage = transactionRepository.findByBike_Partner(partner, pageable);
 
         List<TransactionDetailResponse> transactionResponses = transactionPage.getContent().stream()
+                .filter(trx -> status == null || status.equals(trx.getBookingStatus()))
                 .map(this::mapToTransactionDetailedResponse)
                 .collect(Collectors.toList());
 
@@ -477,7 +480,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .totalCost(transaction.getTotalCost())
                 .paymentStatus(transaction.getPaymentStatus())
                 .bookingStatus(transaction.getBookingStatus())
-                .bike(mapToBikeResponse(transaction.getBike()))
+                .bike(transaction.getBike() != null ? mapToBikeResponse(transaction.getBike()) : null)
                 .partner(mapToPartnerDetailResponse(transaction.getBike().getPartner().getPartnerDetail()))
                 .customer(mapToUserResponse(transaction.getCustomer()))
                 .pickupPoint(mapToPickupPointResponse(transaction))
@@ -509,6 +512,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .email(user.getEmail())
                 .phoneNumber(user.getPhoneNumber())
                 .photoUrl(user.getPhotoUrl())
+                .isNonLocked(user.isAccountNonLocked())
                 .build();
     }
 
@@ -521,12 +525,14 @@ public class TransactionServiceImpl implements TransactionService {
                 .email(partner.getUser().getEmail())
                 .phoneNumber(partner.getUser().getPhoneNumber())
                 .photoUrl(partner.getUser().getPhotoUrl())
+                .isNonLocked(partner.getUser().isAccountNonLocked())
                 .location(
+                        partner.getLocation() != null ?
                         PartnerDetailResponse.LocationResponse.builder()
                                 .locationName(partner.getLocationName())
                                 .latitude(partner.getLocation().getY())
                                 .longitude(partner.getLocation().getX())
-                                .build()
+                                .build() : null
                 )
                 .bankName(partner.getBankName())
                 .bankAccountName(partner.getBankAccountName())

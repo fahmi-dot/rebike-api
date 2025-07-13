@@ -1,14 +1,17 @@
 package com.doaibu.rebikeapi.service.impl;
 
 import com.doaibu.rebikeapi.constant.BikeStatus;
+import com.doaibu.rebikeapi.constant.BookingStatus;
 import com.doaibu.rebikeapi.dto.request.BikeRequest;
 import com.doaibu.rebikeapi.dto.response.BikeDetailResponse;
 import com.doaibu.rebikeapi.dto.response.BikeResponse;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
 import com.doaibu.rebikeapi.entity.Bike;
+import com.doaibu.rebikeapi.entity.Transaction;
 import com.doaibu.rebikeapi.entity.User;
 import com.doaibu.rebikeapi.exception.CustomException;
 import com.doaibu.rebikeapi.repository.BikeRepository;
+import com.doaibu.rebikeapi.repository.TransactionRepository;
 import com.doaibu.rebikeapi.repository.UserRepository;
 import com.doaibu.rebikeapi.service.BikeService;
 import com.doaibu.rebikeapi.service.CloudinaryService;
@@ -26,9 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -37,6 +38,7 @@ public class BikeServiceImpl implements BikeService {
 
     private final BikeRepository bikeRepository;
     private final UserRepository userRepository;
+    private final TransactionRepository transactionRepository;
     private final CloudinaryService cloudinaryService;
     private final TokenHolder tokenHolder;
 
@@ -247,7 +249,22 @@ public class BikeServiceImpl implements BikeService {
         Bike bike = bikeRepository.findById(id)
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Bike not found."));
 
-        bikeRepository.delete(bike);
+        Set<BookingStatus> bookingStatuses = transactionRepository.findAllByBike(bike).stream()
+                .map(trx -> trx.getBookingStatus())
+                .collect(Collectors.toSet());
+
+        if (bookingStatuses.contains(BookingStatus.PENDING) ||
+                bookingStatuses.contains(BookingStatus.CONFIRMED) ||
+                bookingStatuses.contains(BookingStatus.IN_PROGRESS)) {
+            List<Transaction> transactions = transactionRepository.findAllByBike(bike);
+            transactions.forEach(trx -> trx.setBike(null));
+            transactionRepository.saveAll(transactions);
+
+            bikeRepository.delete(bike);
+        } else {
+            throw new CustomException.BadRequestException("Bike cannot be deleted, because it is in transaction progress.");
+        }
+
     }
 
     private BikeResponse mapToBikeResponse(Bike bike) {
@@ -284,8 +301,6 @@ public class BikeServiceImpl implements BikeService {
                                 .map(policy -> BikeDetailResponse.UsagePolicyResponse.builder()
                                         .policyID(policy.getId())
                                         .policyName(policy.getPolicyName())
-                                        .description(policy.getDescription())
-                                        .isPermitted(policy.isPermitted())
                                         .build())
                                 .collect(Collectors.toSet()))
                 .partner(BikeDetailResponse.PartnerInfo.builder()

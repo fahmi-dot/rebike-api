@@ -21,12 +21,6 @@ public class UsagePolicy {
     @Column(name = "policy_name", nullable = false)
     private String policyName;
 
-    @Column(columnDefinition = "TEXT")
-    private String description;
-
-    @Column(name = "is_permitted", nullable = false)
-    private boolean isPermitted;
-
     @ManyToMany(mappedBy = "usagePolicies")
     private Set<Bike> bikes;
 
