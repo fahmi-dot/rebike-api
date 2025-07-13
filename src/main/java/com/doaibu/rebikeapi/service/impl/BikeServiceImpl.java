@@ -304,7 +304,9 @@ public class BikeServiceImpl implements BikeService {
                                         .build())
                                 .collect(Collectors.toSet()))
                 .partner(BikeDetailResponse.PartnerInfo.builder()
-                        .locationName(bike.getPartner().getPartnerDetail().getLocationName())
+                        .partnerId(bike.getPartner().getPartnerDetail().getId())
+                        .latitude(bike.getPartner().getPartnerDetail().getLocation().getY())
+                        .longitude(bike.getPartner().getPartnerDetail().getLocation().getX())
                         .isVerified(bike.getPartner().getPartnerDetail().isVerified())
                         .build())
                 .build();
