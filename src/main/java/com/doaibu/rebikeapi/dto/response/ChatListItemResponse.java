@@ -2,11 +2,15 @@ package com.doaibu.rebikeapi.dto.response;
 
 import com.doaibu.rebikeapi.entity.ChatMessage;
 import com.doaibu.rebikeapi.entity.User;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
 @Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class ChatListItemResponse {
 
     private String chatPartnerId;

@@ -1,13 +1,17 @@
 package com.doaibu.rebikeapi.dto.response;
 
 import com.doaibu.rebikeapi.entity.ChatMessage;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
 @Data
 @Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class ChatMessageResponse {
 
     private String id;
@@ -18,16 +22,16 @@ public class ChatMessageResponse {
     private String type;
     private String imageUrl;
 
-    public ChatMessageResponse(String id, String content, LocalDateTime timestamp,
-                               String senderId, String recipientId, String type, String imageUrl) {
-        this.id = id;
-        this.content = content;
-        this.timestamp = timestamp;
-        this.senderId = senderId;
-        this.recipientId = recipientId;
-        this.type = type;
-        this.imageUrl = imageUrl;
-    }
+//    public ChatMessageResponse(String id, String content, LocalDateTime timestamp,
+//                               String senderId, String recipientId, String type, String imageUrl) {
+//        this.id = id;
+//        this.content = content;
+//        this.timestamp = timestamp;
+//        this.senderId = senderId;
+//        this.recipientId = recipientId;
+//        this.type = type;
+//        this.imageUrl = imageUrl;
+//    }
 
     public ChatMessageResponse(ChatMessage chat) {
         this.id = chat.getId();

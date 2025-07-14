@@ -1,14 +1,18 @@
 package com.doaibu.rebikeapi.dto.response;
 
 import com.doaibu.rebikeapi.constant.BikeStatus;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.Set;
 
 @Data
 @Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class BikeDetailResponse {
     private String bikeID;
     private String name;
