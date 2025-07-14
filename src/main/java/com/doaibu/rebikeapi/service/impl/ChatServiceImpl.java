@@ -22,6 +22,11 @@ public class ChatServiceImpl implements ChatService {
     private UserRepository userRepository;
 
     public ChatMessage save(ChatMessage message) {
+
+        if (message.getSender() == null) {
+            throw new IllegalArgumentException("Sender tidak boleh null");
+        }
+
         User sender = userRepository.findById(message.getSender().getId())
                 .orElseThrow(() -> new RuntimeException("Sender not found"));
         User recipient = userRepository.findById(message.getRecipient().getId())

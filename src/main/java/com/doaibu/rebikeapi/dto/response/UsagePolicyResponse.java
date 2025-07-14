@@ -8,6 +8,4 @@ import lombok.Data;
 public class UsagePolicyResponse {
     private String id;
     private String policyName;
-    private String description;
-    private boolean isPermitted;
 }

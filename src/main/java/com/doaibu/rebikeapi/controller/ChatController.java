@@ -27,13 +27,11 @@ public class ChatController {
     @MessageMapping("/chat.send")
     public void sendMessage(ChatMessage message) {
         ChatMessage saved = chatService.save(message);
-        ChatMessageResponse response = new ChatMessageResponse(saved); // ✅ DTO
+        ChatMessageResponse response = new ChatMessageResponse(saved);
 
         messagingTemplate.convertAndSend("/topic/messages/" + response.getRecipientId(), response);
         messagingTemplate.convertAndSend("/topic/messages/" + response.getSenderId(), response);
     }
-
-
 
     @GetMapping("/{user1}/{user2}")
     public ResponseEntity<List<ChatMessageResponse>> getMessages(
