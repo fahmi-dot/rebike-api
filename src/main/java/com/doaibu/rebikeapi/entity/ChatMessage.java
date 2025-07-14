@@ -19,6 +19,12 @@ public class ChatMessage {
     @JoinColumn(name = "recipient_id")
     private User recipient;
 
+    @Column(nullable = false)
+    private String type;
+
+    @Column
+    private String imageUrl;
+
     private String content;
     private LocalDateTime timestamp;
 }
