@@ -8,9 +8,9 @@ import lombok.NoArgsConstructor;
 import org.locationtech.jts.geom.Point;
 
 @Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 @Entity
 @Table(name = "mst_pickup_point")
 public class PickupPoint {

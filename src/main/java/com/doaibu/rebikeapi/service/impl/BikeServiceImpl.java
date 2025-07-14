@@ -256,15 +256,14 @@ public class BikeServiceImpl implements BikeService {
         if (bookingStatuses.contains(BookingStatus.PENDING) ||
                 bookingStatuses.contains(BookingStatus.CONFIRMED) ||
                 bookingStatuses.contains(BookingStatus.IN_PROGRESS)) {
-            List<Transaction> transactions = transactionRepository.findAllByBike(bike);
-            transactions.forEach(trx -> trx.setBike(null));
-            transactionRepository.saveAll(transactions);
-
-            bikeRepository.delete(bike);
-        } else {
             throw new CustomException.BadRequestException("Bike cannot be deleted, because it is in transaction progress.");
         }
 
+        List<Transaction> transactions = transactionRepository.findAllByBike(bike);
+        transactions.forEach(trx -> trx.setBike(null));
+        transactionRepository.saveAll(transactions);
+
+        bikeRepository.delete(bike);
     }
 
     private BikeResponse mapToBikeResponse(Bike bike) {
@@ -305,6 +304,8 @@ public class BikeServiceImpl implements BikeService {
                                 .collect(Collectors.toSet()))
                 .partner(BikeDetailResponse.PartnerInfo.builder()
                         .partnerId(bike.getPartner().getPartnerDetail().getId())
+                        .firstName(bike.getPartner().getFirstName())
+                        .lastName(bike.getPartner().getLastName())
                         .latitude(bike.getPartner().getPartnerDetail().getLocation().getY())
                         .longitude(bike.getPartner().getPartnerDetail().getLocation().getX())
                         .isVerified(bike.getPartner().getPartnerDetail().isVerified())

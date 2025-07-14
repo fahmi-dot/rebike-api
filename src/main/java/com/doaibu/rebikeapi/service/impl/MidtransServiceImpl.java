@@ -1,10 +1,13 @@
 package com.doaibu.rebikeapi.service.impl;
 
+import com.doaibu.rebikeapi.constant.BikeStatus;
 import com.doaibu.rebikeapi.constant.PaymentStatus;
 import com.doaibu.rebikeapi.dto.request.CreatePaymentRequest;
 import com.doaibu.rebikeapi.dto.response.MidtransChargeResponse;
+import com.doaibu.rebikeapi.entity.Bike;
 import com.doaibu.rebikeapi.entity.Payment;
 import com.doaibu.rebikeapi.exception.CustomException;
+import com.doaibu.rebikeapi.repository.BikeRepository;
 import com.doaibu.rebikeapi.repository.PaymentRepository;
 import com.doaibu.rebikeapi.config.MidtransConfig;
 import com.doaibu.rebikeapi.service.MidtransService;
@@ -30,6 +33,7 @@ public class MidtransServiceImpl implements MidtransService {
     private final RestTemplate restTemplate;
 
     private TransactionService transactionService;
+    private BikeRepository bikeRepository;
 
     @Autowired
     public void setTransactionService(@Lazy TransactionService transactionService) {
@@ -77,19 +81,37 @@ public class MidtransServiceImpl implements MidtransService {
                 .orElseThrow(() -> new CustomException.ResourceNotFoundException("Payment with order ID " + orderId + " not found."));
 
         String transactionId = payment.getTransaction().getId();
+        Bike bike = payment.getTransaction().getBike();
 
         if ("settlement".equals(trxStatus)) {
             payment.setStatus(PaymentStatus.PAID);
+
+            bike.setStatus(BikeStatus.RENTED);
+            bikeRepository.save(bike);
+
             transactionService.processSuccessfulPayment(transactionId);
         } else if ("expire".equals(trxStatus)) {
             payment.setStatus(PaymentStatus.EXPIRED);
+
+            bike.setStatus(BikeStatus.AVAILABLE);
+            bikeRepository.save(bike);
+
             transactionService.processFailedOrCancelledPayment(transactionId);
         } else if ("cancel".equals(trxStatus)) {
             payment.setStatus(PaymentStatus.CANCELLED);
+
+            bike.setStatus(BikeStatus.AVAILABLE);
+            bikeRepository.save(bike);
+
             transactionService.processFailedOrCancelledPayment(transactionId);
         }
 
         payment.setUpdatedAt(LocalDateTime.now());
         paymentRepository.save(payment);
+    }
+
+    @Autowired
+    public void setBikeRepository(BikeRepository bikeRepository) {
+        this.bikeRepository = bikeRepository;
     }
 }

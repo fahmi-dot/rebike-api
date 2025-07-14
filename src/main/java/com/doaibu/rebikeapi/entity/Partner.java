@@ -5,9 +5,9 @@ import lombok.*;
 import org.locationtech.jts.geom.Point;
 
 @Data
+@Builder
 @AllArgsConstructor
 @NoArgsConstructor
-@Builder
 @Entity
 @Table(name = "mst_partner")
 public class Partner {

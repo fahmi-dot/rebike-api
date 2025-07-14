@@ -37,6 +37,8 @@ public class BikeDetailResponse {
     @Builder
     public static class PartnerInfo {
         private String partnerId;
+        private String firstName;
+        private String lastName;
         private Double latitude;
         private Double longitude;
         private boolean isVerified;
