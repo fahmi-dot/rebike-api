@@ -1,10 +1,8 @@
 package com.doaibu.rebikeapi.dto.request;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class VerifyPaymentRequest {
     private boolean isValid;
     private String reason;

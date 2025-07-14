@@ -1,12 +1,9 @@
 package com.doaibu.rebikeapi.dto.request;
 
-import lombok.Getter;
-import lombok.Setter;
-
+import lombok.Data;
 import java.math.BigDecimal;
 
-@Getter
-@Setter
+@Data
 public class PayoutRequest {
     private BigDecimal amount;
 }

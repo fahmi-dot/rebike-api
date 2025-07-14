@@ -261,6 +261,16 @@ public class PartnerController {
                 response);
     }
 
+    @DeleteMapping("/usage-policies/{usagePolicyId}")
+    public ResponseEntity<?> deleteUsagePolicy(@PathVariable String usagePolicyId) {
+        usagePolicyService.deleteUsagePolicy(usagePolicyId);
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Usage policy deleted successfully",
+                null
+        );
+    }
+
     @GetMapping("/pickup-points")
     public ResponseEntity<?> getMyPickupPoints() {
         List<PickupPointResponse> response = pickupPointService.getPickupPointsForPartner();

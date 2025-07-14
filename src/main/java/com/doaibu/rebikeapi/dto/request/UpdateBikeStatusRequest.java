@@ -1,10 +1,9 @@
 package com.doaibu.rebikeapi.dto.request;
 
 import com.doaibu.rebikeapi.constant.BikeStatus;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
+@Data
 public class UpdateBikeStatusRequest {
     private BikeStatus status;
 }

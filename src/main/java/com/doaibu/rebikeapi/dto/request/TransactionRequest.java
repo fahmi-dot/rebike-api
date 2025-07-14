@@ -1,9 +1,9 @@
 package com.doaibu.rebikeapi.dto.request;
 
-import lombok.Getter;
+import lombok.Data;
 import java.time.LocalDateTime;
 
-@Getter
+@Data
 public class TransactionRequest {
     private String bikeID;
     private LocalDateTime startDate;

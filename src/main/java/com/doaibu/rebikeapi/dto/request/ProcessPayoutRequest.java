@@ -1,11 +1,9 @@
 package com.doaibu.rebikeapi.dto.request;
 
 import com.doaibu.rebikeapi.constant.PayoutStatus;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class ProcessPayoutRequest {
     private PayoutStatus status;
     private String notes;

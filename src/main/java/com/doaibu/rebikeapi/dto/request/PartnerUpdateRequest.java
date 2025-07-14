@@ -1,8 +1,8 @@
 package com.doaibu.rebikeapi.dto.request;
 
-import lombok.Getter;
+import lombok.Data;
 
-@Getter
+@Data
 public class PartnerUpdateRequest {
     private String bankName;
     private String bankAccountName;

@@ -1,11 +1,9 @@
 package com.doaibu.rebikeapi.dto.request;
 
 import com.doaibu.rebikeapi.constant.BookingStatus;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class ConfirmTransactionRequest {
     private BookingStatus status;
 }

@@ -1,11 +1,9 @@
 package com.doaibu.rebikeapi.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class GoogleLoginRequest {
     @NotBlank(message = "Google ID Token tidak boleh kosong")
     private String token;
