@@ -12,4 +12,7 @@ public class Endpoint {
     public static final String CUSTOMER = API + "/customer";
     public static final String PARTNER = API + "/partner";
     public static final String ADMIN = API + "/admin";
+
+    public static final String CHAT = API + "/chat";
 }
+

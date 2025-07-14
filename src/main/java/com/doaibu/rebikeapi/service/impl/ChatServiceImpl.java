@@ -23,33 +23,29 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     public ChatMessageResponse save(ChatMessage message) {
-
-        if (message.getSender() == null) {
-            throw new IllegalArgumentException("Sender tidak boleh null");
-        }
-
         User sender = userRepository.findById(message.getSender().getId())
                 .orElseThrow(() -> new RuntimeException("Sender not found"));
-
         User recipient = userRepository.findById(message.getRecipient().getId())
                 .orElseThrow(() -> new RuntimeException("Recipient not found"));
-
-        if (message.getType() == null || (!message.getType().equalsIgnoreCase("TEXT") && !message.getType().equalsIgnoreCase("IMAGE"))) {
-            throw new RuntimeException("Invalid message type. Only TEXT or IMAGE allowed.");
-        }
-
-        if (message.getType().equalsIgnoreCase("TEXT") && (message.getContent() == null || message.getContent().isBlank())) {
-            throw new RuntimeException("Content cannot be empty for TEXT message.");
-        }
-
-        if (message.getType().equalsIgnoreCase("IMAGE") && (message.getImageUrl() == null || message.getImageUrl().isBlank())) {
-            throw new RuntimeException("Image URL is required for IMAGE message.");
-        }
 
         message.setId(UUID.randomUUID().toString());
         message.setSender(sender);
         message.setRecipient(recipient);
         message.setTimestamp(LocalDateTime.now());
+
+        String type = message.getType();
+        if (type == null) {
+            if (message.getImageUrl() != null && !message.getImageUrl().isBlank()) {
+                type = "IMAGE";
+            } else {
+                type = "TEXT";
+            }
+            message.setType(type);
+        }
+
+        if (!type.equals("TEXT") && !type.equals("IMAGE")) {
+            throw new RuntimeException("Invalid message type. Only TEXT or IMAGE allowed.");
+        }
 
         ChatMessage saved = chatMessageRepository.save(message);
 
@@ -63,6 +59,7 @@ public class ChatServiceImpl implements ChatService {
                 .imageUrl(saved.getImageUrl())
                 .build();
     }
+
 
     public List<ChatMessage> getChat(String user1, String user2) {
         return chatMessageRepository.findChatBetweenUsers(user1, user2);

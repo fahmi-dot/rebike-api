@@ -1,5 +1,6 @@
 package com.doaibu.rebikeapi.controller;
 
+import com.doaibu.rebikeapi.constant.Endpoint;
 import com.doaibu.rebikeapi.dto.response.ChatListItemResponse;
 import com.doaibu.rebikeapi.dto.response.ChatMessageResponse;
 import com.doaibu.rebikeapi.entity.ChatMessage;
@@ -18,7 +19,7 @@ import java.util.Map;
 
 @Controller
 @RestController
-@RequestMapping("/chat")
+@RequestMapping(Endpoint.CHAT)
 public class ChatController {
 
     @Autowired
@@ -37,8 +38,6 @@ public class ChatController {
         messagingTemplate.convertAndSend("/topic/messages/" + response.getRecipientId(), response);
         messagingTemplate.convertAndSend("/topic/messages/" + response.getSenderId(), response);
     }
-
-
 
     @GetMapping("/{user1}/{user2}")
     public ResponseEntity<List<ChatMessageResponse>> getMessages(
