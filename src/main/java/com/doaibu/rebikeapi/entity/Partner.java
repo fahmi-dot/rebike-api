@@ -34,6 +34,9 @@ public class Partner {
     @Column(name = "is_verified", nullable = false)
     private boolean isVerified;
 
+    @Column(name = "is_active", nullable = false)
+    private boolean isActive;
+
     @Column(name = "location", columnDefinition = "geography(Point, 4326)")
     private Point location;
 }

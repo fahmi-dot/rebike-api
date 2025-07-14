@@ -7,6 +7,8 @@ import com.doaibu.rebikeapi.dto.response.PartnerDetailResponse;
 public interface PartnerService {
     void updatePartnerProfile(PartnerDetailUpdateRequest request);
 
+    void activeInactiveProfile();
+
     PartnerDetailResponse getBankInformation();
 
     void updateBankInformation(PartnerUpdateRequest request);

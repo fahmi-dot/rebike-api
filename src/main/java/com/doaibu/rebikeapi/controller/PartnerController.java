@@ -46,6 +46,15 @@ public class PartnerController {
                 null);
     }
 
+    @PatchMapping("/active")
+    public ResponseEntity<?> activeInactiveProfile() {
+        partnerService.activeInactiveProfile();
+        return ResponseUtil.response(
+                HttpStatus.OK,
+                "Update status asctive profile successfully",
+                null);
+    }
+
     @PostMapping(value = "/bikes", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     public ResponseEntity<?> addBike(
             @RequestParam("name") String name,

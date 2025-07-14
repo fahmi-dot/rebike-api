@@ -154,6 +154,7 @@ public class AuthServiceImpl implements AuthService {
             Partner partner = Partner.builder()
                     .user(user)
                     .isVerified(false)
+                    .isActive(true)
                     .locationName(null)
                     .bankAccountName(null)
                     .bankAccountNumber(null)

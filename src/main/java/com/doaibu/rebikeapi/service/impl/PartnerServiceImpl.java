@@ -50,6 +50,21 @@ public class PartnerServiceImpl implements PartnerService {
     }
 
     @Override
+    public void activeInactiveProfile() {
+        String username = tokenHolder.getUsername();
+        Optional<User> userOptional = userRepository.findByUsername(username);
+
+        if (userOptional.isPresent()) {
+            Partner partner = userOptional.get().getPartnerDetail();
+
+            partner.setActive(!partner.isActive());
+            partnerRepository.save(partner);
+        } else {
+            throw new CustomException.ResourceNotFoundException("User not found.");
+        }
+    }
+
+    @Override
     public PartnerDetailResponse getBankInformation() {
         String username = tokenHolder.getUsername();
         Optional<User> userOptional = userRepository.findByUsername(username);

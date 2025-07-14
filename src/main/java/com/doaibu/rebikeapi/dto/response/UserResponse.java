@@ -14,4 +14,5 @@ public class UserResponse {
     private String phoneNumber;
     private String photoUrl;
     private boolean isNonLocked;
+    private String suspensionReason;
 }

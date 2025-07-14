@@ -98,6 +98,7 @@ public class UserServiceImpl implements UserService {
                 .phoneNumber(user.getPhoneNumber())
                 .photoUrl(user.getPhotoUrl())
                 .isNonLocked(user.isAccountNonLocked())
+                .suspensionReason(user.getSuspendReason() != null ? user.getSuspendReason() : null)
                 .build();
     }
 
@@ -123,7 +124,9 @@ public class UserServiceImpl implements UserService {
                 .email(user.getEmail())
                 .phoneNumber(user.getPhoneNumber())
                 .photoUrl(user.getPhotoUrl())
+                .isActive(user.getPartnerDetail().isActive())
                 .isNonLocked(user.isAccountNonLocked())
+                .suspensionReason(user.getSuspendReason() != null ? user.getSuspendReason() : null)
                 .location(
                         partnerDetails.getLocation() != null ?
                         PartnerDetailResponse.LocationResponse.builder()

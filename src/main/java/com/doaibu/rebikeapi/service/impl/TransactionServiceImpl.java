@@ -513,6 +513,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .phoneNumber(user.getPhoneNumber())
                 .photoUrl(user.getPhotoUrl())
                 .isNonLocked(user.isAccountNonLocked())
+                .suspensionReason(user.getSuspendReason() != null ? user.getSuspendReason() : null)
                 .build();
     }
 
@@ -525,7 +526,9 @@ public class TransactionServiceImpl implements TransactionService {
                 .email(partner.getUser().getEmail())
                 .phoneNumber(partner.getUser().getPhoneNumber())
                 .photoUrl(partner.getUser().getPhotoUrl())
+                .isActive(partner.isActive())
                 .isNonLocked(partner.getUser().isAccountNonLocked())
+                .suspensionReason(partner.getUser().getSuspendReason() != null ? partner.getUser().getSuspendReason() : null)
                 .location(
                         partner.getLocation() != null ?
                         PartnerDetailResponse.LocationResponse.builder()

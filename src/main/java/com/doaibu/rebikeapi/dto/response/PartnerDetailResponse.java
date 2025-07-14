@@ -13,7 +13,9 @@ public class PartnerDetailResponse {
     private String email;
     private String phoneNumber;
     private String photoUrl;
+    private boolean isActive;
     private boolean isNonLocked;
+    private String suspensionReason;
     private LocationResponse location;
     private String bankName;
     private String bankAccountName;

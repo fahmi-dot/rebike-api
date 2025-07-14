@@ -38,6 +38,7 @@ CREATE TABLE mst_partner (
                              bank_account_name VARCHAR(255),
                              bank_account_number VARCHAR(255),
                              is_verified BOOLEAN NOT NULL,
+                             is_active BOOLEAN NOT NULL,
                              location GEOGRAPHY(Point, 4326),
                              average_rating NUMERIC(2,1) DEFAULT 0.0,
                              review_count INT DEFAULT 0
