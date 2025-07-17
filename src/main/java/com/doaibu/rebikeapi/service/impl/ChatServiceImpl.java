@@ -23,6 +23,14 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     public ChatMessageResponse save(ChatMessage message) {
+
+        if (message.getSender() == null || message.getSender().getId() == null) {
+            throw new RuntimeException("Sender is missing or invalid");
+        }
+        if (message.getRecipient() == null || message.getRecipient().getId() == null) {
+            throw new RuntimeException("Recipient is missing or invalid");
+        }
+
         User sender = userRepository.findById(message.getSender().getId())
                 .orElseThrow(() -> new RuntimeException("Sender not found"));
         User recipient = userRepository.findById(message.getRecipient().getId())

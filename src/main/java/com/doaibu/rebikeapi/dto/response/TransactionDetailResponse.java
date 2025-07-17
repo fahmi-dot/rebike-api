@@ -1,6 +1,7 @@
 package com.doaibu.rebikeapi.dto.response;
 
 import com.doaibu.rebikeapi.constant.BookingStatus;
+import com.doaibu.rebikeapi.constant.NegotiationStatus;
 import com.doaibu.rebikeapi.constant.PaymentStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -27,5 +28,7 @@ public class TransactionDetailResponse {
     private PartnerDetailResponse partner;
     private UserResponse customer;
     private PickupPointResponse pickupPoint;
+    private BigDecimal offeredPrice;
+    private NegotiationStatus negotiationStatus;
     private LocalDateTime currentServerTime;
 }

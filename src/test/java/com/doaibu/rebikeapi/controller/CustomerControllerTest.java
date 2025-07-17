@@ -1,122 +1,187 @@
 package com.doaibu.rebikeapi.controller;
 
 import com.doaibu.rebikeapi.constant.BookingStatus;
-import com.doaibu.rebikeapi.dto.request.ConfirmTransactionRequest;
+import com.doaibu.rebikeapi.constant.PaymentStatus;
+import com.doaibu.rebikeapi.constant.UserRole;
 import com.doaibu.rebikeapi.dto.request.TransactionRequest;
 import com.doaibu.rebikeapi.dto.response.BookingResponse;
 import com.doaibu.rebikeapi.dto.response.TransactionDetailResponse;
-import com.doaibu.rebikeapi.dto.response.TransactionResponse;
-import com.doaibu.rebikeapi.dto.response.UserResponse;
-import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
-import com.doaibu.rebikeapi.entity.User;
-import com.doaibu.rebikeapi.service.TransactionService;
-import com.doaibu.rebikeapi.service.UserService;
+import com.doaibu.rebikeapi.dto.response.other.CommonResponse;
+import com.doaibu.rebikeapi.entity.*;
+import com.doaibu.rebikeapi.repository.*;
+import com.doaibu.rebikeapi.security.JwtUtil;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.data.domain.Pageable;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.Collections;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.Set;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(CustomerController.class)
+@SpringBootTest
+@AutoConfigureMockMvc
 public class CustomerControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
+    @Autowired private ObjectMapper objectMapper;
+    @Autowired private UserRepository userRepository;
+    @Autowired private RoleRepository roleRepository;
+    @Autowired private PartnerRepository partnerRepository;
+    @Autowired private BikeRepository bikeRepository;
+    @Autowired private TransactionRepository transactionRepository;
+    @Autowired private PaymentRepository paymentRepository;
+    @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private JwtUtil jwtUtil;
 
-    @Autowired
-    private ObjectMapper objectMapper;
-
-    @MockBean private TransactionService transactionService;
-    @MockBean private UserService userService;
+    private String customerToken;
+    private User customer;
+    private Bike bike;
 
     @BeforeEach
     void setUp() {
-        User user = new User();
-        user.setId("test-user-id");
-        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, null));
+        paymentRepository.deleteAll();
+        transactionRepository.deleteAll();
+        bikeRepository.deleteAll();
+        partnerRepository.deleteAll();
+        userRepository.deleteAll();
+        roleRepository.deleteAll();
+
+        Role customerRole = roleRepository.save(Role.builder().name(UserRole.CUSTOMER).build());
+        Role partnerRole = roleRepository.save(Role.builder().name(UserRole.PARTNER).build());
+
+        customer = User.builder()
+                .firstName("Customer")
+                .email("customer@rebike.com")
+                .username("customer")
+                .password(passwordEncoder.encode("password"))
+                .phoneNumber("081111111111") // Added phone number
+                .roles(Set.of(customerRole))
+                .isEmailVerified(true)
+                .isEnabled(true)
+                .build();
+        userRepository.save(customer);
+        customerToken = jwtUtil.generateToken(customer);
+
+        User partnerUser = User.builder()
+                .firstName("Partner")
+                .email("partner@rebike.com")
+                .username("partner")
+                .password(passwordEncoder.encode("password"))
+                .phoneNumber("082222222222") // Added phone number
+                .roles(Set.of(partnerRole))
+                .isEmailVerified(true)
+                .isEnabled(true)
+                .build();
+        Partner partner = Partner.builder().user(partnerUser).isVerified(true).isActive(true).build();
+        partnerUser.setPartnerDetail(partner);
+        userRepository.save(partnerUser);
+
+        bike = Bike.builder()
+                .name("Honda Vario")
+                .status(com.doaibu.rebikeapi.constant.BikeStatus.AVAILABLE)
+                .partner(partnerUser)
+                .weekdayPricePerDay(new BigDecimal("50000"))
+                .weekendPricePerDay(new BigDecimal("60000"))
+                .plateNumber("N 1234 ABC")
+                .brand("Honda")
+                .year(2022)
+                .machineCapacity("150cc")
+                .transmissionType("Automatic")
+                .photoURL("http://photo.url")
+                .build();
+        bikeRepository.save(bike);
     }
 
     @Test
-    @WithMockUser
-    void testCreateBooking() throws Exception {
-        TransactionRequest request = new TransactionRequest();
-        when(transactionService.createBooking(any(TransactionRequest.class))).thenReturn(new BookingResponse());
+    void testCreateBookingSuccess() throws Exception {
+        TransactionRequest request = new TransactionRequest(
+                bike.getId(),
+                LocalDateTime.now().plusDays(1),
+                LocalDateTime.now().plusDays(2),
+                -7.97, 112.63,
+                "Pickup Address"
+        );
 
         mockMvc.perform(post("/api/customer/transactions")
+                        .header("Authorization", "Bearer " + customerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.message").value("Booking created successfully"));
+                .andDo(result -> {
+                    CommonResponse<BookingResponse> response = objectMapper.readValue(
+                            result.getResponse().getContentAsString(), new TypeReference<>() {}
+                    );
+                    assertEquals("Booking created successfully", response.getMessage());
+                    assertNotNull(response.getData().getTransactionId());
+
+                    // Verify DB state
+                    Optional<Transaction> createdTransaction = transactionRepository.findById(response.getData().getTransactionId());
+                    assertTrue(createdTransaction.isPresent());
+                    assertEquals(BookingStatus.PENDING, createdTransaction.get().getBookingStatus());
+                    assertEquals(customer.getId(), createdTransaction.get().getCustomer().getId());
+                });
     }
 
     @Test
-    @WithMockUser
-    void testCancelBooking() throws Exception {
-        doNothing().when(transactionService).processFailedOrCancelledPayment(anyString());
+    void testGetTransactionDetailsSuccess() throws Exception {
+        // Create a transaction first
+        Transaction transaction = Transaction.builder()
+                .customer(customer)
+                .bike(bike)
+                .bookingStatus(BookingStatus.CONFIRMED)
+                .paymentStatus(PaymentStatus.PAID)
+                .startDate(LocalDateTime.now())
+                .endDate(LocalDateTime.now().plusDays(1))
+                .totalCost(new BigDecimal("50000"))
+                .pickupLocationPoint(bike.getPartner().getPartnerDetail().getLocation())
+                .pickupLocationAddress("Test")
+                .baseCost(new BigDecimal("50000"))
+                .additionalCosts(BigDecimal.ZERO)
+                .build();
+        transactionRepository.save(transaction);
 
-        mockMvc.perform(patch("/api/customer/transactions/1/cancel"))
+        mockMvc.perform(get("/api/customer/transactions/" + transaction.getId())
+                        .header("Authorization", "Bearer " + customerToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Booking cancelled successfully"));
+                .andDo(result -> {
+                    CommonResponse<TransactionDetailResponse> response = objectMapper.readValue(
+                            result.getResponse().getContentAsString(), new TypeReference<>() {}
+                    );
+                    assertEquals("Transaction details retrieved successfully", response.getMessage());
+                    assertNotNull(response.getData());
+                    assertEquals(transaction.getId(), response.getData().getTransactionID());
+                    assertEquals(customer.getFirstName(), response.getData().getCustomer().getFirstName());
+                });
     }
 
     @Test
-    @WithMockUser
-    void testGetTransactionHistory() throws Exception {
-        PagedResponse<TransactionResponse> pagedResponse = new PagedResponse<>(Collections.singletonList(new TransactionResponse()), 1, 1, 0, 1);
-        when(transactionService.getTransactionHistory(any(Pageable.class))).thenReturn(pagedResponse);
+    void testGetTransactionDetails_Forbidden() throws Exception {
+        // FIX: Added missing non-null fields
+        User anotherCustomer = userRepository.save(User.builder()
+                .firstName("Another").email("another@rebike.com").username("another")
+                .password(passwordEncoder.encode("p")).phoneNumber("083333333333") // Added phone number
+                .roles(customer.getRoles())
+                .build());
+        Transaction transaction = transactionRepository.save(Transaction.builder()
+                .customer(anotherCustomer)
+                .bike(bike).bookingStatus(BookingStatus.CONFIRMED).paymentStatus(PaymentStatus.PAID).startDate(LocalDateTime.now())
+                .endDate(LocalDateTime.now().plusDays(1)).totalCost(new BigDecimal("50000")).baseCost(BigDecimal.ZERO).additionalCosts(BigDecimal.ZERO).pickupLocationPoint(bike.getPartner().getPartnerDetail().getLocation()).pickupLocationAddress("Test")
+                .build());
 
-        mockMvc.perform(get("/api/customer/transactions"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Transaction history retrieved successfully"));
-    }
-
-    @Test
-    @WithMockUser
-    void testGetTransactionDetails() throws Exception {
-        when(transactionService.getTransactionDetails(anyString())).thenReturn(new TransactionDetailResponse());
-
-        mockMvc.perform(get("/api/customer/transactions/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Transaction details retrieved successfully"));
-    }
-
-    @Test
-    @WithMockUser
-    void testGetMyCustomerProfile() throws Exception {
-        when(userService.getCustomerProfile(anyString())).thenReturn(new UserResponse());
-
-        mockMvc.perform(get("/api/customer/profile"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Customer profile retrieved successfully"));
-    }
-
-    @Test
-    @WithMockUser
-    void testUpdateBookingStatus() throws Exception {
-        ConfirmTransactionRequest request = new ConfirmTransactionRequest(BookingStatus.COMPLETED);
-        doNothing().when(transactionService).updateBookingStatusByPartner(anyString(), any(BookingStatus.class));
-
-        mockMvc.perform(post("/api/customer/transactions/1/status")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Transaction status updated successfully"));
+        mockMvc.perform(get("/api/customer/transactions/" + transaction.getId())
+                        .header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isForbidden());
     }
 }

@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  postgres-db:
+    image: postgres:15-alpine
+    container_name: rebike-postgres-db
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: fp_rebike
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d fp_rebike"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rebike-api:
+    build: .
+    container_name: rebike-api-app
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres-db:5432/fp_rebike
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET_KEY: "super_secret_key_doaibu_rebike_260625"
+      JWT_EXPIRATION_MS: 86400000
+      MIDTRANS_SERVER_KEY: "SB-Mid-server-ausG-R15wBDyyPFJkiORbIij"
+      MIDTRANS_API_URL: "https://api.sandbox.midtrans.com/v2/charge"
+      CLOUDINARY_CLOUD_NAME: "dpqk0grzl"
+      CLOUDINARY_API_KEY: "416943934744559"
+      CLOUDINARY_API_SECRET: "8c1PpMSnUSrLCLxfnXy-l9-iPR4"
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

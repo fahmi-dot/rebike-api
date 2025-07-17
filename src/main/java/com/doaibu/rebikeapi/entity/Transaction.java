@@ -1,6 +1,7 @@
 package com.doaibu.rebikeapi.entity;
 
 import com.doaibu.rebikeapi.constant.BookingStatus;
+import com.doaibu.rebikeapi.constant.NegotiationStatus;
 import com.doaibu.rebikeapi.constant.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -68,6 +69,13 @@ public class Transaction {
 
     @Column(name = "fraud_flag_reason")
     private String fraudFlagReason;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "negotiation_status")
+    private NegotiationStatus negotiationStatus;
+
+    @Column(name = "offered_price")
+    private BigDecimal offeredPrice;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

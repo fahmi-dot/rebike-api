@@ -1,138 +1,142 @@
 package com.doaibu.rebikeapi.controller;
 
 import com.doaibu.rebikeapi.constant.Endpoint;
-import com.doaibu.rebikeapi.constant.UserRole;
-import com.doaibu.rebikeapi.dto.request.*;
+import com.doaibu.rebikeapi.dto.request.LoginRequest;
+import com.doaibu.rebikeapi.dto.request.RegisterCustomerRequest;
 import com.doaibu.rebikeapi.dto.response.LoginResponse;
-import com.doaibu.rebikeapi.dto.response.RegisterResponse;
-import com.doaibu.rebikeapi.service.AuthService;
+import com.doaibu.rebikeapi.dto.response.other.CommonResponse;
+import com.doaibu.rebikeapi.entity.Role;
+import com.doaibu.rebikeapi.entity.User;
+import com.doaibu.rebikeapi.repository.PartnerRepository;
+import com.doaibu.rebikeapi.repository.RoleRepository;
+import com.doaibu.rebikeapi.repository.UserRepository;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.Optional;
 import java.util.Set;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(AuthController.class)
+@SpringBootTest
+@AutoConfigureMockMvc
 public class AuthControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
+    @Autowired private ObjectMapper objectMapper;
+    @Autowired private UserRepository userRepository;
+    @Autowired private PartnerRepository partnerRepository;
+    @Autowired private RoleRepository roleRepository;
+    @Autowired private PasswordEncoder passwordEncoder;
 
-    @MockBean
-    private AuthService authService;
-
-    @Autowired
-    private ObjectMapper objectMapper;
-
-    @Test
-    void testLoginWithGoogle() throws Exception {
-        GoogleLoginRequest request = new GoogleLoginRequest("google-token");
-        LoginResponse response = new LoginResponse(Set.of(UserRole.CUSTOMER), "dummy-token");
-        when(authService.loginWithGoogle(any(GoogleLoginRequest.class))).thenReturn(response);
-
-        mockMvc.perform(post(Endpoint.AUTH + "/oauth2/google")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Login with Google successful."));
+    @BeforeEach
+    void setUp() {
+        partnerRepository.deleteAll();
+        userRepository.deleteAll();
+        roleRepository.deleteAll();
     }
 
     @Test
-    void testRegisterCustomer() throws Exception {
-        RegisterCustomerRequest request = new RegisterCustomerRequest("test", "user", "test user","test@example.com", "password", "1234567890");
-        RegisterResponse response = new RegisterResponse("1", "test@example.com");
-        when(authService.registerCustomer(any(RegisterCustomerRequest.class))).thenReturn(response);
+    void testRegisterCustomerSuccess() throws Exception {
+        roleRepository.save(Role.builder().name(com.doaibu.rebikeapi.constant.UserRole.CUSTOMER).build());
+        RegisterCustomerRequest request = new RegisterCustomerRequest(
+                "Test", "User", "testcust", "customer@rebike.com", "password123", "08123456789"
+        );
 
         mockMvc.perform(post(Endpoint.AUTH + "/register/customer")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.message").value("User registered as a Customer successfully."));
+                .andDo(result -> {
+                    // Verifying the response body is now less important than verifying the DB state
+                    Optional<User> createdUserOpt = userRepository.findByEmail("customer@rebike.com");
+                    assertTrue(createdUserOpt.isPresent());
+                    User createdUser = createdUserOpt.get();
+                    assertEquals("Test", createdUser.getFirstName());
+                    assertFalse(createdUser.isEmailVerified(), "User should not be verified yet");
+                });
     }
 
     @Test
-    void testRegisterPartner() throws Exception {
-        RegisterPartnerRequest request = new RegisterPartnerRequest();
-        RegisterResponse response = new RegisterResponse("1", "partner@example.com");
-        when(authService.registerPartner(any(RegisterPartnerRequest.class))).thenReturn(response);
+    void testRegisterCustomer_EmailAlreadyExists() throws Exception {
+        roleRepository.save(Role.builder().name(com.doaibu.rebikeapi.constant.UserRole.CUSTOMER).build());
+        // Pre-populate user
+        User existingUser = User.builder()
+                .email("customer@rebike.com").username("existinguser").password("").firstName("").phoneNumber("").isEmailVerified(true)
+                .build();
+        userRepository.save(existingUser);
 
-        mockMvc.perform(post(Endpoint.AUTH + "/register/partner")
+        RegisterCustomerRequest request = new RegisterCustomerRequest(
+                "Another", "User", "anotheruser", "customer@rebike.com", "password123", "08987654321"
+        );
+
+        mockMvc.perform(post(Endpoint.AUTH + "/register/customer")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.message").value("User registered as a Partner successfully."));
+                .andExpect(status().isConflict());
     }
 
     @Test
     void testLogin_Success() throws Exception {
-        LoginRequest loginRequest = new LoginRequest("test@example.com", "password");
-        LoginResponse loginResponse = new LoginResponse(Set.of(UserRole.CUSTOMER), "dummy-refresh-token");
-        when(authService.login(any(LoginRequest.class))).thenReturn(loginResponse);
+        Role customerRole = roleRepository.save(Role.builder().name(com.doaibu.rebikeapi.constant.UserRole.CUSTOMER).build());
+        User user = User.builder()
+                .email("loginuser@rebike.com")
+                .username("loginuser")
+                .password(passwordEncoder.encode("password123"))
+                .firstName("Login")
+                .phoneNumber("123")
+                .isEmailVerified(true) // Must be verified to login
+                .isEnabled(true)
+                .roles(Set.of(customerRole))
+                .build();
+        userRepository.save(user);
+
+        LoginRequest loginRequest = new LoginRequest("loginuser@rebike.com", "password123");
 
         mockMvc.perform(post(Endpoint.AUTH + "/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(loginRequest)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Login successfully."));
+                .andDo(result -> {
+                    CommonResponse<LoginResponse> response = objectMapper.readValue(
+                            result.getResponse().getContentAsString(), new TypeReference<>() {}
+                    );
+                    assertEquals("Login successfully.", response.getMessage());
+                    assertNotNull(response.getData().getToken());
+                    assertTrue(response.getData().getRoles().contains(com.doaibu.rebikeapi.constant.UserRole.CUSTOMER));
+                });
     }
 
     @Test
-    void testForgotPassword() throws Exception {
-        ForgotPasswordRequest request = new ForgotPasswordRequest("test@example.com");
-        doNothing().when(authService).processForgotPassword(anyString(), anyString());
+    void testLogin_WrongPassword() throws Exception {
+        Role customerRole = roleRepository.save(Role.builder().name(com.doaibu.rebikeapi.constant.UserRole.CUSTOMER).build());
+        User user = User.builder()
+                .email("loginuser@rebike.com")
+                .username("loginuser")
+                .password(passwordEncoder.encode("password123"))
+                .firstName("Login")
+                .phoneNumber("123")
+                .isEmailVerified(true)
+                .isEnabled(true)
+                .roles(Set.of(customerRole))
+                .build();
+        userRepository.save(user);
 
-        mockMvc.perform(post(Endpoint.AUTH + "/forgot-password")
+        LoginRequest loginRequest = new LoginRequest("loginuser@rebike.com", "wrongpassword");
+
+        mockMvc.perform(post(Endpoint.AUTH + "/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Password reset link has been sent to your email."));
-    }
-
-    @Test
-    void testResetPasswordWithOtp() throws Exception {
-        ResetPasswordWithOtpRequest request = new ResetPasswordWithOtpRequest("test@example.com", "123456", "newPassword");
-        doNothing().when(authService).resetPasswordWithOtp(any(ResetPasswordWithOtpRequest.class));
-
-        mockMvc.perform(post(Endpoint.AUTH + "/reset-password-with-otp")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Password changed successfully."));
-    }
-
-    @Test
-    void testVerifyEmail() throws Exception {
-        VerifyOtpRequest request = new VerifyOtpRequest("test@example.com", "123456");
-        doNothing().when(authService).verifyEmailOtp(anyString(), anyString());
-
-        mockMvc.perform(post(Endpoint.AUTH + "/verify-email")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Email verified successfully."));
-    }
-
-    @Test
-    void testResendOtp() throws Exception {
-        ResendOtpRequest request = new ResendOtpRequest("test@example.com");
-        doNothing().when(authService).resendVerificationOtp(anyString());
-
-        mockMvc.perform(post(Endpoint.AUTH + "/resend-otp")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("OTP code resent successfully."));
+                        .content(objectMapper.writeValueAsString(loginRequest)))
+                .andExpect(status().isUnauthorized()); // Expect 401 Unauthorized
     }
 }

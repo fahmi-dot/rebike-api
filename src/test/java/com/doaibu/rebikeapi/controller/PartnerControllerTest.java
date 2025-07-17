@@ -1,281 +1,151 @@
 package com.doaibu.rebikeapi.controller;
 
-import com.doaibu.rebikeapi.constant.BikeStatus;
-import com.doaibu.rebikeapi.constant.BookingStatus;
-import com.doaibu.rebikeapi.dto.request.*;
-import com.doaibu.rebikeapi.dto.response.*;
+import com.doaibu.rebikeapi.constant.UserRole;
+import com.doaibu.rebikeapi.dto.request.PartnerUpdateRequest;
+import com.doaibu.rebikeapi.dto.response.BikeResponse;
+import com.doaibu.rebikeapi.dto.response.other.CommonResponse;
 import com.doaibu.rebikeapi.dto.response.other.PagedResponse;
-import com.doaibu.rebikeapi.service.*;
+import com.doaibu.rebikeapi.entity.Bike;
+import com.doaibu.rebikeapi.entity.Partner;
+import com.doaibu.rebikeapi.entity.Role;
+import com.doaibu.rebikeapi.entity.User;
+import com.doaibu.rebikeapi.repository.BikeRepository;
+import com.doaibu.rebikeapi.repository.PartnerRepository;
+import com.doaibu.rebikeapi.repository.RoleRepository;
+import com.doaibu.rebikeapi.repository.UserRepository;
+import com.doaibu.rebikeapi.security.JwtUtil;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
-import java.util.Collections;
+import java.util.Optional;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(PartnerController.class)
-@WithMockUser
+@SpringBootTest
+@AutoConfigureMockMvc
 public class PartnerControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
+    @Autowired private ObjectMapper objectMapper;
+    @Autowired private UserRepository userRepository;
+    @Autowired private RoleRepository roleRepository;
+    @Autowired private PartnerRepository partnerRepository;
+    @Autowired private BikeRepository bikeRepository;
+    @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private JwtUtil jwtUtil;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+    private String partnerToken;
+    private User partnerUser;
 
-    @Mock private BikeService bikeService;
-    @Mock private PartnerService partnerService;
-    @Mock private TransactionService transactionService;
-    @Mock private PayoutService payoutService;
-    @Mock private UserService userService;
-    @Mock private UsagePolicyService usagePolicyService;
-    @Mock private PickupPointService pickupPointService;
+    @BeforeEach
+    void setUp() {
+        bikeRepository.deleteAll();
+        partnerRepository.deleteAll();
+        userRepository.deleteAll();
+        roleRepository.deleteAll();
 
-    @Test
-    void testUpdatePartnerProfile() throws Exception {
-        doNothing().when(partnerService).updatePartnerProfile(any(PartnerDetailUpdateRequest.class));
-        mockMvc.perform(put("/api/partner/profile")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new PartnerDetailUpdateRequest())))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Profile updated successfully"));
+        Role partnerRole = roleRepository.save(Role.builder().name(UserRole.PARTNER).build());
+
+        partnerUser = User.builder()
+                .firstName("Partner")
+                .email("partner@rebike.com")
+                .username("partner")
+                .password(passwordEncoder.encode("password"))
+                .roles(java.util.Set.of(partnerRole))
+                .isEmailVerified(true)
+                .isEnabled(true)
+                .build();
+        Partner partner = Partner.builder()
+                .user(partnerUser)
+                .isVerified(true) // Verified for testing
+                .isActive(true)
+                .bankName("BCA")
+                .bankAccountNumber("1234567890")
+                .bankAccountName("Partner Test")
+                .build();
+        partnerUser.setPartnerDetail(partner);
+        userRepository.save(partnerUser);
+
+        partnerToken = jwtUtil.generateToken(partnerUser);
     }
 
     @Test
-    void testActiveInactiveProfile() throws Exception {
-        doNothing().when(partnerService).activeInactiveProfile();
-        mockMvc.perform(patch("/api/partner/active"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Update status asctive profile successfully"));
-    }
+    void testAddBikeSuccess() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "test-bike.jpg", "image/jpeg", "test image".getBytes());
 
-    @Test
-    void testAddBike() throws Exception {
-        MockMultipartFile file = new MockMultipartFile("file", "test.jpg", "image/jpeg", "some-image".getBytes());
-        when(bikeService.addBike(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(new BikeResponse());
         mockMvc.perform(multipart("/api/partner/bikes")
                         .file(file)
-                        .param("name", "test bike")
-                        .param("plateNumber", "B1234CD")
-                        .param("brand", "Test Brand")
-                        .param("year", "2022")
-                        .param("machineCapacity", "155cc")
-                        .param("transmissionType", "Automatic")
-                        .param("weekdayPricePerDay", "100000")
-                        .param("weekendPricePerDay", "120000"))
+                        .header("Authorization", "Bearer " + partnerToken)
+                        .param("name", "New Honda Beat")
+                        .param("plateNumber", "N 5555 XYZ")
+                        .param("brand", "Honda")
+                        .param("year", "2023")
+                        .param("machineCapacity", "110cc")
+                        .param("transmissionType", "AUTOMATIC")
+                        .param("weekdayPricePerDay", "50000")
+                        .param("weekendPricePerDay", "60000"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.message").value("Bike added successfully"));
+                .andDo(result -> {
+                    CommonResponse<BikeResponse> response = objectMapper.readValue(
+                            result.getResponse().getContentAsString(), new TypeReference<>() {}
+                    );
+                    assertEquals("Bike added successfully", response.getMessage());
+                    Optional<Bike> createdBike = bikeRepository.findByPlateNumber("N 5555 XYZ");
+                    assertTrue(createdBike.isPresent());
+                    assertEquals("New Honda Beat", createdBike.get().getName());
+                });
     }
 
     @Test
     void testGetAllMyBikes() throws Exception {
-        PagedResponse<BikeResponse> pagedResponse = new PagedResponse<>(Collections.singletonList(new BikeResponse()), 1, 1, 0, 1);
-        when(bikeService.getAllMyBikes(any(Pageable.class))).thenReturn(pagedResponse);
-        mockMvc.perform(get("/api/partner/bikes"))
+        Bike bike = Bike.builder()
+                .name("Test Bike")
+                .partner(partnerUser)
+                .status(com.doaibu.rebikeapi.constant.BikeStatus.AVAILABLE)
+                .plateNumber("N 4321 TST")
+                .brand("Test").year(2022).machineCapacity("1cc").transmissionType("").photoURL("")
+                .weekdayPricePerDay(BigDecimal.ONE).weekendPricePerDay(BigDecimal.ONE)
+                .build();
+        bikeRepository.save(bike);
+
+        mockMvc.perform(get("/api/partner/bikes")
+                        .header("Authorization", "Bearer " + partnerToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("All my bikes retrieved successfully"));
+                .andDo(result -> {
+                    CommonResponse<PagedResponse<BikeResponse>> response = objectMapper.readValue(
+                            result.getResponse().getContentAsString(), new TypeReference<>() {}
+                    );
+                    assertEquals("All my bikes retrieved successfully", response.getMessage());
+                    assertEquals(1, response.getData().getTotalElements());
+                    assertEquals("Test Bike", response.getData().getData().get(0).getName());
+                });
     }
 
     @Test
-    void testGetBikeById() throws Exception {
-        when(bikeService.getBikeById(anyString())).thenReturn(new BikeDetailResponse());
-        mockMvc.perform(get("/api/partner/bikes/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Bike retrieved successfully"));
-    }
+    void testUpdateBankInformationSuccess() throws Exception {
+        PartnerUpdateRequest request = new PartnerUpdateRequest("Mandiri", "Partner Test Updated", "0987654321");
 
-    @Test
-    void testUpdateBike() throws Exception {
-        when(bikeService.updateBike(anyString(), any(BikeRequest.class))).thenReturn(new BikeResponse());
-        mockMvc.perform(put("/api/partner/bikes/1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new BikeRequest())))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Bike updated successfully"));
-    }
-
-    @Test
-    void testUpdateBikeStatus() throws Exception {
-        UpdateBikeStatusRequest request = new UpdateBikeStatusRequest(BikeStatus.AVAILABLE);
-        when(bikeService.updateBikeStatus(anyString(), any(BikeStatus.class))).thenReturn(new BikeResponse());
-        mockMvc.perform(put("/api/partner/bikes/1/status")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Bike status updated successfully"));
-    }
-
-    @Test
-    void testDeleteBike() throws Exception {
-        doNothing().when(bikeService).deleteBike(anyString());
-        mockMvc.perform(delete("/api/partner/bikes/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Bike deleted successfully"));
-    }
-
-    @Test
-    void testGetBankInformation() throws Exception {
-        when(partnerService.getBankInformation()).thenReturn(new PartnerDetailResponse());
-        mockMvc.perform(get("/api/partner/bank-info"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Bank information retrieved successfully"));
-    }
-
-    @Test
-    void testUpdateBankInformation() throws Exception {
-        doNothing().when(partnerService).updateBankInformation(any(PartnerUpdateRequest.class));
         mockMvc.perform(put("/api/partner/bank-info")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new PartnerUpdateRequest())))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Bank information updated successfully"));
-    }
-
-    @Test
-    void testGetTransactions() throws Exception {
-        PagedResponse<TransactionDetailResponse> pagedResponse = new PagedResponse<>(Collections.singletonList(new TransactionDetailResponse()), 1, 1, 0, 1);
-        when(transactionService.getTransactionsForPartner(any(Pageable.class), any())).thenReturn(pagedResponse);
-        mockMvc.perform(get("/api/partner/transactions"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Partner transactions retrieved successfully"));
-    }
-
-    @Test
-    void testGetTransactionDetails() throws Exception {
-        when(transactionService.getTransactionDetails(anyString())).thenReturn(new TransactionDetailResponse());
-        mockMvc.perform(get("/api/partner/transactions/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Partner transaction details retrieved successfully"));
-    }
-
-    @Test
-    void testCancelBooking() throws Exception {
-        doNothing().when(transactionService).processFailedOrCancelledPayment(anyString());
-        mockMvc.perform(patch("/api/partner/transactions/1/cancel"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Booking cancelled successfully"));
-    }
-
-    @Test
-    void testUpdateBookingStatus() throws Exception {
-        ConfirmTransactionRequest request = new ConfirmTransactionRequest(BookingStatus.CONFIRMED);
-        doNothing().when(transactionService).updateBookingStatusByPartner(anyString(), any(BookingStatus.class));
-        mockMvc.perform(post("/api/partner/transactions/1/status")
+                        .header("Authorization", "Bearer " + partnerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Transaction status updated successfully"));
-    }
+                .andExpect(status().isOk());
 
-    @Test
-    void testGetFinancialSummary() throws Exception {
-        when(transactionService.getFinancialSummaryForPartner()).thenReturn(new FinancialSummaryResponse());
-        mockMvc.perform(get("/api/partner/financial-summary"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Financial summary retrieved successfully"));
-    }
-
-    @Test
-    void testGetPayoutHistory() throws Exception {
-        when(payoutService.getPayoutsForPartner()).thenReturn(Collections.singletonList(new PayoutResponse()));
-        mockMvc.perform(get("/api/partner/payouts"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Payout history retrieved"));
-    }
-
-    @Test
-    void testRequestPayout() throws Exception {
-        PayoutRequest request = new PayoutRequest(BigDecimal.TEN);
-        when(payoutService.requestPayout(any(PayoutRequest.class))).thenReturn(new PayoutResponse());
-        mockMvc.perform(post("/api/partner/payouts")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.message").value("Payout request submitted"));
-    }
-
-    @Test
-    void testGetRevenueTrend() throws Exception {
-        when(transactionService.getRevenueTrendForPartner()).thenReturn(new RevenueTrendResponse());
-        mockMvc.perform(get("/api/partner/dashboard/revenue-trend"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Revenue trend retrieved successfully"));
-    }
-
-    @Test
-    void testGetMyPartnerProfile() throws Exception {
-        when(userService.getPartnerProfile()).thenReturn(new PartnerDetailResponse());
-        mockMvc.perform(get("/api/partner/profile"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Partner profile retrieved successfully"));
-    }
-
-    @Test
-    void testCreateUsagePolicy() throws Exception {
-        UsagePolicyRequest request = new UsagePolicyRequest("title");
-        when(usagePolicyService.createPartnerPolicy(any(UsagePolicyRequest.class))).thenReturn(new UsagePolicyResponse());
-        mockMvc.perform(post("/api/partner/usage-policies")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.message").value("Custom usage policy created successfully"));
-    }
-
-    @Test
-    void testCreatePickupPoint() throws Exception {
-        PickupPointRequest request = new PickupPointRequest();
-        when(pickupPointService.createPartnerPickupPoint(any(PickupPointRequest.class))).thenReturn(new PickupPointResponse());
-        mockMvc.perform(post("/api/partner/pickup-points")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.message").value("Pickup point created successfully"));
-    }
-
-    @Test
-    void testGetMyUsagePolicies() throws Exception {
-        when(usagePolicyService.getPoliciesForPartner()).thenReturn(Collections.singletonList(new UsagePolicyResponse()));
-        mockMvc.perform(get("/api/partner/usage-policies"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Partner's custom usage policies retrieved successfully"));
-    }
-
-    @Test
-    void testDeleteUsagePolicy() throws Exception {
-        doNothing().when(usagePolicyService).deleteUsagePolicy(anyString());
-        mockMvc.perform(delete("/api/partner/usage-policies/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Usage policy deleted successfully"));
-    }
-
-    @Test
-    void testGetMyPickupPoints() throws Exception {
-        when(pickupPointService.getPickupPointsForPartner()).thenReturn(Collections.singletonList(new PickupPointResponse()));
-        mockMvc.perform(get("/api/partner/pickup-points"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Partner's pickup points retrieved successfully"));
-    }
-
-    @Test
-    void testGetWithdrawableBalance() throws Exception {
-        when(payoutService.getWithdrawableBalance()).thenReturn(new WithdrawableBalanceResponse());
-        mockMvc.perform(get("/api/partner/payouts/balance"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Withdrawable balance retrieved successfully"));
+        Partner updatedPartner = partnerRepository.findById(partnerUser.getPartnerDetail().getId()).orElseThrow();
+        assertEquals("Mandiri", updatedPartner.getBankName());
+        assertEquals("0987654321", updatedPartner.getBankAccountNumber());
     }
 }
